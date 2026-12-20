@@ -1,0 +1,2185 @@
+/*! CALMness v0.1.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/* CALMness behaviours — dependency-free, framework-agnostic.
+   Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
+   and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
+   Icons: Lucide (ISC licence) — https://lucide.dev */
+(function (global) {
+  'use strict';
+  var ICONS = {"arrow-down":"<path d=\"M12 5v14\" /> <path d=\"m19 12-7 7-7-7\" />","arrow-left":"<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />","arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />","arrow-up":"<path d=\"m5 12 7-7 7 7\" /> <path d=\"M12 19V5\" />","audio-lines":"<path d=\"M2 10v3\" /><path d=\"M6 6v11\" /><path d=\"M10 3v18\" /><path d=\"M14 8v7\" /><path d=\"M18 5v13\" /><path d=\"M22 10v3\" />","baby":"<path d=\"M9 12h.01\" /> <path d=\"M15 12h.01\" /> <path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\" /> <path d=\"M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\" />","banknote":"<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><path d=\"M6 12h.01M18 12h.01\" />","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />","blinds":"<path d=\"M3 3h18\" /> <path d=\"M20 7H8\" /> <path d=\"M20 11H8\" /> <path d=\"M10 19h10\" /> <path d=\"M8 15h12\" /> <path d=\"M4 3v14\" /> <circle cx=\"4\" cy=\"19\" r=\"2\" />","bus":"<path d=\"M8 6v6\" /><path d=\"M15 6v6\" /><path d=\"M2 12h19.6\" /><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\" /><circle cx=\"7\" cy=\"18\" r=\"2\" /><path d=\"M9 18h5\" /><circle cx=\"16\" cy=\"18\" r=\"2\" />","calendar":"<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" />","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\" /><circle cx=\"12\" cy=\"13\" r=\"3\" />","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\" /><circle cx=\"7\" cy=\"17\" r=\"2\" /><path d=\"M9 17h6\" /><circle cx=\"17\" cy=\"17\" r=\"2\" />","chart-pie":"<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\" /> <path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","chevron-down":"<path d=\"m6 9 6 6 6-6\" />","chevron-left":"<path d=\"m15 18-6-6 6-6\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /><path d=\"M12 17h.01\" />","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />","cloud-sun":"<path d=\"M12 2v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"M20 12h2\" /> <path d=\"m19.07 4.93-1.41 1.41\" /> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\" />","coffee":"<path d=\"M10 2v2\" /> <path d=\"M14 2v2\" /> <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" /> <path d=\"M6 2v2\" />","command":"<path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\" />","cpu":"<path d=\"M12 20v2\" /> <path d=\"M12 2v2\" /> <path d=\"M17 20v2\" /> <path d=\"M17 2v2\" /> <path d=\"M2 12h2\" /> <path d=\"M2 17h2\" /> <path d=\"M2 7h2\" /> <path d=\"M20 12h2\" /> <path d=\"M20 17h2\" /> <path d=\"M20 7h2\" /> <path d=\"M7 20v2\" /> <path d=\"M7 2v2\" /> <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" /> <rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\" />","credit-card":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\" /><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","eye-off":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\" /> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\" /> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\" /> <path d=\"m2 2 20 20\" />","fan":"<path d=\"M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z\" /> <path d=\"M12 12v.01\" />","film":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M7 3v18\" /> <path d=\"M3 7.5h4\" /> <path d=\"M3 12h18\" /> <path d=\"M3 16.5h4\" /> <path d=\"M17 3v18\" /> <path d=\"M17 7.5h4\" /> <path d=\"M17 16.5h4\" />","gift":"<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\" /><path d=\"M12 8v13\" /><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\" /><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\" />","heart":"<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\" />","heart-pulse":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" /> <path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\" />","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","info":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />","keyboard":"<path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" />","landmark":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\" /><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\" /><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\" /><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\" /><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\" /><polygon points=\"12 2 20 7 4 7\" />","layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" /><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" /><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />","loader":"<path d=\"M12 2v4\" /> <path d=\"m16.2 7.8 2.9-2.9\" /> <path d=\"M18 12h4\" /> <path d=\"m16.2 16.2 2.9 2.9\" /> <path d=\"M12 18v4\" /> <path d=\"m4.9 19.1 2.9-2.9\" /> <path d=\"M2 12h4\" /> <path d=\"m4.9 4.9 2.9 2.9\" />","loader-circle":"<path d=\"M21 12a9 9 0 1 1-6.219-8.56\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","mic":"<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\" /><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\" /><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\" />","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /> <line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /> <line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\" />","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />","piggy-bank":"<path d=\"M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z\" /> <path d=\"M2 9v1c0 1.1.9 2 2 2h1\" /> <path d=\"M16 11h.01\" />","pin":"<path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" />","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\" />","plus":"<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />","receipt":"<path d=\"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z\" /> <path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\" /> <path d=\"M12 17.5v-11\" />","refrigerator":"<path d=\"M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z\" /> <path d=\"M5 10h14\" /> <path d=\"M15 7v6\" />","repeat":"<path d=\"m17 2 4 4-4 4\" /><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /><path d=\"m7 22-4-4 4-4\" /><path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />","search":"<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />","shirt":"<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\" />","shopping-cart":"<circle cx=\"8\" cy=\"21\" r=\"1\" /><circle cx=\"19\" cy=\"21\" r=\"1\" /><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\" />","sparkles":"<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />","store":"<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" /> <path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" /> <path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" />","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","thermometer":"<path d=\"M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z\" />","train-front":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\" /> <path d=\"m9 15-1-1\" /> <path d=\"m15 15 1-1\" /> <path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\" /> <path d=\"m8 19-2 3\" /> <path d=\"m16 19 2 3\" />","trending-down":"<polyline points=\"22 17 13.5 8.5 8.5 13.5 2 7\" /> <polyline points=\"16 17 22 17 22 11\" />","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\" /> <polyline points=\"16 7 22 7 22 13\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","undo-2":"<path d=\"M9 14 4 9l5-5\" /><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\" />","utensils":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /><path d=\"M7 2v20\" /><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\" />","volume-x":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /><line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\" /><line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\" />","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />","washing-machine":"<path d=\"M3 6h3\" /> <path d=\"M17 6h.01\" /> <rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\" /> <circle cx=\"12\" cy=\"13\" r=\"5\" /> <path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\" />","wifi":"<path d=\"M12 20h.01\" /><path d=\"M2 8.82a15 15 0 0 1 20 0\" /><path d=\"M5 12.859a10 10 0 0 1 14 0\" /><path d=\"M8.5 16.429a5 5 0 0 1 7 0\" />","x":"<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\" />"};
+  var doc = global.document;
+  var reduced = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener: function () {} };
+  var DONE = '__calm';
+  var listeners = [];
+
+  // Anything inside [data-calm-managed] belongs to a framework (e.g. @calmness/react): calmness.js never touches it.
+  function managed(el) { return !!(el.closest && el.closest('[data-calm-managed]')); }
+  function $$(root, sel) {
+    var out = []; if (root.matches && root.matches(sel)) out.push(root);
+    return out.concat([].slice.call(root.querySelectorAll ? root.querySelectorAll(sel) : [])).filter(function (el) { return !managed(el); });
+  }
+  function once(el, key) { el[DONE] = el[DONE] || {}; if (el[DONE][key]) return false; el[DONE][key] = true; return true; }
+  function emit(el, name, detail) { el.dispatchEvent(new CustomEvent('calm:' + name, { bubbles: true, detail: detail })); }
+
+  // ---------- icons ----------
+  function icon(name, extra) {
+    var body = ICONS[name]; if (!body) return '';
+    return '<svg class="calm-icon' + (extra ? ' ' + extra : '') + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  }
+  function initIcons(root) {
+    $$(root, '[data-icon]').forEach(function (el) {
+      // Only placeholders become icons; an <option data-icon> (smart dropdown) keeps its text.
+      if (el.tagName === 'svg' || el.tagName === 'OPTION' || el.tagName === 'SELECT' || !once(el, 'icon')) return;
+      var html = icon(el.getAttribute('data-icon'), el.getAttribute('class') || '');
+      if (el.getAttribute('style')) html = html.replace('<svg ', '<svg style="' + el.getAttribute('style').replace(/"/g, '&quot;') + '" ');
+      el.outerHTML = html;
+    });
+  }
+
+  // ---------- sliding indicator (segmented + tabs + nav) ----------
+  function moveInk(container, active, ink) {
+    if (!active || !ink) return;
+    var c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
+    ink.style.setProperty('--_x', (a.left - c.left + container.scrollLeft) + 'px');
+    ink.style.setProperty('--_w', a.width + 'px');
+  }
+  function initSeg(root) {
+    $$(root, '.calm-seg').forEach(function (seg) {
+      if (!once(seg, 'seg')) return;
+      var thumb = seg.querySelector('.calm-seg__thumb');
+      if (!thumb) { thumb = doc.createElement('span'); thumb.className = 'calm-seg__thumb'; seg.prepend(thumb); }
+      var opts = [].slice.call(seg.querySelectorAll('.calm-seg__opt'));
+      function sync() { moveInk(seg, seg.querySelector('[aria-pressed="true"]') || opts[0], thumb); }
+      opts.forEach(function (o) {
+        o.addEventListener('click', function () {
+          opts.forEach(function (x) { x.setAttribute('aria-pressed', String(x === o)); });
+          sync(); emit(seg, 'change', { value: o.value || o.textContent.trim() });
+        });
+      });
+      thumb.style.transition = 'none'; sync(); thumb.offsetWidth; thumb.style.transition = '';
+      new ResizeObserver(sync).observe(seg);
+    });
+  }
+  function initTabs(root) {
+    $$(root, '.calm-tabs').forEach(function (tabs) {
+      if (!once(tabs, 'tabs')) return;
+      var list = tabs.querySelector('.calm-tabs__list');
+      var ink = list.querySelector('.calm-tabs__ink');
+      if (!ink) { ink = doc.createElement('span'); ink.className = 'calm-tabs__ink'; list.appendChild(ink); }
+      var tabEls = [].slice.call(list.querySelectorAll('.calm-tabs__tab'));
+      function select(t, focus) {
+        tabEls.forEach(function (x) {
+          var on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
+          var p = doc.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !on;
+        });
+        if (focus) t.focus();
+        moveInk(list, t, ink); emit(tabs, 'change', { tab: t.id });
+      }
+      tabEls.forEach(function (t, i) {
+        t.setAttribute('role', 'tab');
+        t.addEventListener('click', function () { select(t); });
+        t.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (d) { e.preventDefault(); select(tabEls[(i + d + tabEls.length) % tabEls.length], true); }
+        });
+      });
+      list.setAttribute('role', 'tablist');
+      ink.style.transition = 'none';
+      select(list.querySelector('[aria-selected="true"]') || tabEls[0]);
+      ink.offsetWidth; ink.style.transition = '';
+      new ResizeObserver(function () { moveInk(list, list.querySelector('[aria-selected="true"]'), ink); }).observe(list);
+    });
+  }
+
+  // ---------- switch & device tile ----------
+  function initToggles(root) {
+    $$(root, '.calm-switch__track').forEach(function (t) {
+      if (!once(t, 'switch')) return;
+      t.setAttribute('role', 'switch');
+      if (!t.hasAttribute('aria-checked')) t.setAttribute('aria-checked', 'false');
+      t.addEventListener('click', function () {
+        var on = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(on)); emit(t, 'change', { checked: on });
+      });
+    });
+    $$(root, '.calm-tile').forEach(function (t) {
+      if (!once(t, 'tile')) return;
+      if (!t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', 'false');
+      t.addEventListener('pointerdown', function (e) {
+        var r = t.getBoundingClientRect();
+        t.style.setProperty('--_x', (e.clientX - r.left) + 'px'); t.style.setProperty('--_y', (e.clientY - r.top) + 'px');
+      });
+      t.addEventListener('click', function () {
+        var on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', String(on));
+        var s = t.querySelector('.calm-tile__state'); if (s && s.dataset.on) s.textContent = on ? s.dataset.on : s.dataset.off;
+        emit(t, 'change', { on: on });
+      });
+    });
+  }
+
+  // ---------- in-view: reveals, counters, rings, bars ----------
+  var io = global.IntersectionObserver ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.1 }) : null;
+
+  function play(el) {
+    if (el.classList.contains('calm-reveal')) el.setAttribute('data-in', '');
+    if (el.hasAttribute('data-calm-count')) countUp(el);
+    if (el.classList.contains('calm-bar')) { var f = el.querySelector('.calm-bar__fill'); if (f) f.style.setProperty('--_v', Math.min(1, +el.dataset.value || 0)); }
+    if (el.classList.contains('calm-ring')) { var c = el.querySelector('.calm-ring__value'); if (c) c.style.strokeDashoffset = c.dataset.target; }
+  }
+  function fmt(el, n) {
+    var dp = +(el.dataset.decimals || 0);
+    var s = Number(n).toLocaleString('en-AU', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    return (el.dataset.prefix || '') + s + (el.dataset.suffix || '');
+  }
+  function countUp(el) {
+    var target = +el.getAttribute('data-calm-count');
+    if (reduced.matches) { el.textContent = fmt(el, target); return; }
+    var start = performance.now(), dur = 900;
+    (function step(now) {
+      var t = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - t, 3);
+      el.textContent = fmt(el, target * e);
+      if (t < 1) requestAnimationFrame(step);
+    })(start);
+  }
+  function initInView(root) {
+    $$(root, '[data-stagger]').forEach(function (p) {
+      [].slice.call(p.children).forEach(function (c, i) { c.style.setProperty('--_i', i); });
+    });
+    $$(root, '.calm-ring').forEach(function (r) {
+      if (!once(r, 'ring')) return;
+      var size = +(r.dataset.size || 96), stroke = +(r.dataset.stroke || 8), v = Math.max(0, Math.min(1, +r.dataset.value || 0));
+      var rad = (size - stroke) / 2, len = 2 * Math.PI * rad;
+      var label = r.innerHTML;
+      r.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" fill="none" stroke-width="' + stroke + '">' +
+        '<circle class="calm-ring__track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + rad + '"/>' +
+        '<circle class="calm-ring__value" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + rad + '" stroke-dasharray="' + len + '" stroke-dashoffset="' + len + '" data-target="' + len * (1 - v) + '"/></svg>' +
+        '<div class="calm-ring__label">' + label + '</div>';
+    });
+    $$(root, '.calm-reveal, [data-calm-count], .calm-bar, .calm-ring').forEach(function (el) {
+      if (!once(el, 'view')) return;
+      if (el.hasAttribute('data-calm-count')) el.textContent = fmt(el, 0);
+      if (io && !reduced.matches) io.observe(el); else play(el);
+    });
+  }
+
+  // ---------- carousel ----------
+  function initCarousels(root) {
+    $$(root, '.calm-carousel').forEach(function (car) {
+      if (!once(car, 'carousel')) return;
+      var track = car.querySelector('.calm-carousel__track');
+      var slides = [].slice.call(track.children);
+      var dots = car.querySelector('.calm-carousel__dots');
+      var current = 0, timer = null, paused = false;
+      if (dots) {
+        dots.innerHTML = '';
+        slides.forEach(function (s, i) {
+          var b = doc.createElement('button'); b.type = 'button'; b.className = 'calm-carousel__dot';
+          b.setAttribute('aria-label', 'Slide ' + (i + 1)); b.addEventListener('click', function () { go(i); }); dots.appendChild(b);
+        });
+      }
+      function mark(i) {
+        current = i;
+        if (dots) [].slice.call(dots.children).forEach(function (d, j) { d.setAttribute('aria-current', String(i === j)); });
+        emit(car, 'change', { index: i });
+      }
+      function go(i) {
+        i = (i + slides.length) % slides.length;
+        track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft - 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+        mark(i);
+      }
+      var obs = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting && e.intersectionRatio > 0.6) mark(slides.indexOf(e.target)); });
+      }, { root: track, threshold: [0.6] });
+      slides.forEach(function (s) { obs.observe(s); });
+      var prev = car.querySelector('[data-calm-prev]'), next = car.querySelector('[data-calm-next]');
+      if (prev) prev.addEventListener('click', function () { go(current - 1); });
+      if (next) next.addEventListener('click', function () { go(current + 1); });
+      track.tabIndex = 0;
+      track.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+      });
+      var ms = +car.dataset.autoplay;
+      function tick() { if (!paused && !reduced.matches && !doc.hidden) go(current + 1); }
+      function setAuto() { clearInterval(timer); timer = null; if (ms && !reduced.matches) timer = setInterval(tick, ms); }
+      ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { car.addEventListener(ev, function () { paused = true; }, { passive: true }); });
+      ['pointerleave', 'focusout'].forEach(function (ev) { car.addEventListener(ev, function () { paused = false; }); });
+      car.addEventListener('touchend', function () { setTimeout(function () { paused = false; }, ms || 0); }, { passive: true });
+      listeners.push(setAuto); setAuto(); mark(0);
+    });
+  }
+
+  // ---------- dialogs & sheets ----------
+  function initDialogs(root) {
+    $$(root, '[data-calm-open]').forEach(function (b) {
+      if (!once(b, 'open')) return;
+      b.addEventListener('click', function () { var d = doc.querySelector(b.getAttribute('data-calm-open')); if (d && d.showModal) d.showModal(); });
+    });
+    $$(root, 'dialog.calm-dialog').forEach(function (d) {
+      if (!once(d, 'dialog')) return;
+      d.addEventListener('click', function (e) {
+        if (e.target.closest('[data-calm-close]')) { d.close(e.target.closest('[data-calm-close]').value || ''); return; }
+        if (e.target === d) { var r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); }
+      });
+    });
+  }
+
+  // ---------- popovers: menus & tooltips (anchored by JS for wide support) ----------
+  function place(pop, anchor, where) {
+    var a = anchor.getBoundingClientRect(), p = pop.getBoundingClientRect(), gap = 6;
+    if (where === 'right') {
+      pop.style.setProperty('--_top', (a.top + a.height / 2 - p.height / 2) + 'px');
+      pop.style.setProperty('--_left', (a.right + 10 + p.width / 2) + 'px');
+      return;
+    }
+    if (where === 'bottom') {
+      var cx = Math.min(Math.max(a.left + a.width / 2, p.width / 2 + 8), global.innerWidth - p.width / 2 - 8);
+      var by = a.bottom + 8;
+      if (by + p.height > global.innerHeight - 8) { by = a.top - p.height - 8; pop.setAttribute('data-flipped', ''); } else pop.removeAttribute('data-flipped');
+      pop.style.setProperty('--_top', by + 'px'); pop.style.setProperty('--_left', cx + 'px');
+      return;
+    }
+    var top = where === 'top' ? a.top - p.height - gap : a.bottom + gap;
+    var left = where === 'top' ? a.left + a.width / 2 : a.left;
+    if (where !== 'top' && left + p.width > global.innerWidth - 8) left = Math.max(8, a.right - p.width);
+    if (where !== 'top' && top + p.height > global.innerHeight - 8) top = Math.max(8, a.top - p.height - gap);
+    pop.style.setProperty('--_top', top + 'px'); pop.style.setProperty('--_left', left + 'px');
+  }
+  // Pointed bubble: above or below the button (whichever has room), centred on it, kept on screen, tip aimed at its centre.
+  function placeBubble(pop, anchor) {
+    var a = anchor.getBoundingClientRect(), vw = global.innerWidth, vh = global.innerHeight, gap = 12, m = 8;
+    var room = { below: vh - a.bottom - gap - m, above: a.top - gap - m };
+    var body = pop.querySelector('.calm-menu__body');
+    pop.style.setProperty('--_maxh', Math.max(room.below, room.above) + 'px');
+    var h = pop.getBoundingClientRect().height, w = pop.getBoundingClientRect().width;
+    var up = h > room.below && room.above > room.below;
+    if (body) body.style.setProperty('--_maxh', (up ? room.above : room.below) + 'px');
+    h = pop.getBoundingClientRect().height;
+    var cx = a.left + a.width / 2, left = Math.min(Math.max(cx - w / 2, m), vw - w - m);
+    pop.setAttribute('data-side', up ? 'top' : 'bottom');
+    pop.style.setProperty('--_top', (up ? a.top - gap - h : a.bottom + gap) + 'px');
+    pop.style.setProperty('--_left', left + 'px');
+    pop.style.setProperty('--_tip', Math.min(Math.max(cx - left, 22), w - 22) + 'px');
+  }
+  var invoker = {};
+  if (doc) doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[popovertarget]'); if (b) invoker[b.getAttribute('popovertarget')] = b;
+  }, true);
+  function initPopovers(root) {
+    $$(root, '.calm-menu[popover]').forEach(function (m) {
+      if (!once(m, 'menu')) return;
+      if (m.hasAttribute('data-pointed') && !m.querySelector(':scope > .calm-menu__body')) {
+        var body = doc.createElement('div'); body.className = 'calm-menu__body';
+        while (m.firstChild) body.appendChild(m.firstChild);
+        m.appendChild(body);
+      }
+      [].forEach.call(m.querySelectorAll('.calm-menu__sep'), function (sep) {
+        sep.setAttribute('role', 'separator');
+        if (sep.textContent.trim()) sep.setAttribute('aria-label', sep.textContent.trim());
+      });
+      var anchorOf = function (e) { return (e && e.source) || invoker[m.id] || doc.querySelector('[popovertarget="' + m.id + '"]'); };
+      var reposition = function () { var t = anchorOf(); if (t && m.matches(':popover-open')) placeBubble(m, t); };
+      m.addEventListener('calm:reposition', function () { requestAnimationFrame(reposition); });
+      m.addEventListener('beforetoggle', function (e) {
+        if (e.newState !== 'open') { global.removeEventListener('resize', reposition); doc.removeEventListener('scroll', reposition, true); return; }
+        var trig = anchorOf(e);
+        if (!trig) return;
+        if (m.hasAttribute('data-pointed')) { requestAnimationFrame(function () { placeBubble(m, trig); }); global.addEventListener('resize', reposition); doc.addEventListener('scroll', reposition, true); }
+        else requestAnimationFrame(function () { place(m, trig, 'bottom'); });
+      });
+      m.addEventListener('toggle', function (e) {
+        if (e.newState === 'open') {
+          // A search at the top gets focus where there's a keyboard; on touch, focus the current place (no keyboard popping up).
+          var srch = m.querySelector('.calm-search__input'), fine = global.matchMedia && global.matchMedia('(any-pointer: fine)').matches && !(m.closest('[data-calm-input="voice"]'));
+          var f = (srch && fine && srch) || m.querySelector('.calm-menu__item[aria-current="page"]') || m.querySelector('.calm-menu__item:not(.calm-menu__back)');
+          if (f) f.focus({ preventScroll: true });
+        }
+      });
+      m.addEventListener('click', function (e) {
+        var it = e.target.closest('.calm-menu__item'); if (!it) return;
+        if (it.getAttribute('role') === 'menuitemradio') {
+          [].slice.call(m.querySelectorAll('[role="menuitemradio"]')).forEach(function (x) { x.setAttribute('aria-checked', String(x === it)); });
+        }
+        emit(m, 'select', { value: it.dataset.value || it.textContent.trim() });
+        if (!it.hasAttribute('data-keep-open')) m.hidePopover();
+      });
+      m.addEventListener('keydown', function (e) {
+        var items = [].slice.call(m.querySelectorAll('.calm-menu__item')).filter(function (x) { return x.offsetParent !== null; }), i = items.indexOf(doc.activeElement);
+        if (!items.length) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+        if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+        if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+      });
+    });
+    // Tooltips: any element with data-calm-tip, plus side-nav items (they get a tip only while collapsed).
+    $$(root, '[data-calm-tip], .calm-sidenav__item').forEach(function (el) {
+      if (!once(el, 'tip') || !HTMLElement.prototype.showPopover) return;
+      var t;
+      function show() {
+        var text = el.getAttribute('data-calm-tip'); if (!text) return;
+        clearTimeout(t);
+        t = setTimeout(function () {
+          var tip = sharedTip(); tip.textContent = text;
+          var side = el.getAttribute('data-calm-tip-side') || (el.closest('.calm-sidenav') ? 'right' : 'bottom');
+          tip.setAttribute('data-side', side);
+          if (!tip.matches(':popover-open')) tip.showPopover();
+          place(tip, el, side);
+        }, el.closest('.calm-sidenav') ? 120 : 350);
+      }
+      function hide() { clearTimeout(t); var tip = doc.querySelector('.calm-tip'); if (tip && tip.matches(':popover-open')) tip.hidePopover(); }
+      el.addEventListener('pointerenter', show); el.addEventListener('focus', show);
+      el.addEventListener('pointerleave', hide); el.addEventListener('blur', hide); el.addEventListener('click', hide);
+    });
+  }
+  function sharedTip() {
+    var tip = doc.querySelector('.calm-tip');
+    if (!tip) { tip = doc.createElement('div'); tip.className = 'calm-tip'; tip.setAttribute('popover', 'manual'); tip.setAttribute('role', 'tooltip'); doc.body.appendChild(tip); }
+    return tip;
+  }
+
+  // ---------- toasts ----------
+  function toaster() {
+    var t = doc.querySelector('.calm-toaster');
+    if (!t) { t = doc.createElement('div'); t.className = 'calm-toaster'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); if (t.showPopover) t.setAttribute('popover', 'manual'); doc.body.appendChild(t); }
+    // re-enter the top layer so toasts sit above any open dialog
+    if (t.showPopover) { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); }
+    return t;
+  }
+  // Toasts. Calm.toast({ title, body, tone, icon, duration, actions, undo, loading, id, position })
+  //   tone: info | success | warning | danger (danger is announced assertively and waits until dismissed)
+  //   actions: [{ label, onClick, variant }]; undo: fn adds an "Undo" action and shows the time left to use it
+  //   loading: true shows a spinner and waits; update it later with t.update({ title, tone, loading: false })
+  //   id: a toast with the same id is updated in place instead of stacking a new one
+  //   Timers pause while the pointer or focus is on the toast, or the page is hidden.
+  var TONE_ICON = { success: 'circle-check', danger: 'triangle-alert', warning: 'triangle-alert', info: 'info' };
+  var live = {};
+  function toast(opts) {
+    opts = typeof opts === 'string' ? { title: opts } : Object.assign({}, opts || {});
+    if (opts.id && live[opts.id]) return live[opts.id].update(opts);
+    var el = doc.createElement('div'); el.className = 'calm-toast';
+    var urgent = false, timer = null, left = 0, started = 0, total = 0, paused = false, api;
+    el.innerHTML = '<span class="calm-toast__icon"></span><div class="calm-toast__text"><div class="calm-toast__title"></div><div class="calm-toast__body"></div></div>' +
+      '<div class="calm-toast__actions"></div><button class="calm-btn calm-toast__close" data-variant="ghost" data-size="sm" data-icon-only aria-label="Dismiss" data-calm-tip="Dismiss">' + icon('x') + '</button>' +
+      '<span class="calm-toast__time" aria-hidden="true"></span>';
+    function render(o) {
+      var tone = o.tone || el.dataset.tone || 'info';
+      el.dataset.tone = tone;
+      el.toggleAttribute('data-loading', !!o.loading);
+      urgent = tone === 'danger';
+      el.setAttribute('role', urgent ? 'alert' : 'status');
+      el.querySelector('.calm-toast__icon').innerHTML = o.loading ? icon('loader-circle') : icon(o.icon || TONE_ICON[tone] || 'info');
+      if (o.title != null) el.querySelector('.calm-toast__title').textContent = o.title;
+      var b = el.querySelector('.calm-toast__body'); if (o.body !== undefined) { b.textContent = o.body || ''; b.hidden = !o.body; }
+      var acts = o.actions ? o.actions.slice() : null;
+      if (o.undo) (acts = acts || []).unshift({ label: 'Undo', onClick: o.undo, variant: 'soft' });
+      if (acts) {
+        var box = el.querySelector('.calm-toast__actions'); box.innerHTML = '';
+        acts.forEach(function (a) {
+          var btn = doc.createElement('button'); btn.className = 'calm-btn'; btn.dataset.size = 'sm'; btn.dataset.variant = a.variant || 'ghost'; btn.textContent = a.label;
+          btn.addEventListener('click', function () { var keep = a.onClick && a.onClick(api) === false; if (!keep) dismiss('action'); });
+          box.appendChild(btn);
+        });
+        el.toggleAttribute('data-has-actions', acts.length > 0);
+      }
+      // timing: loading and danger wait for you; undo gets longer by default
+      var ms = o.duration != null ? o.duration : (o.loading || urgent) ? 0 : (o.undo ? 6000 : (acts && acts.length) ? 8000 : 4200);
+      start(ms);
+    }
+    function start(ms) {
+      clearTimeout(timer); total = left = ms; el.toggleAttribute('data-timed', ms > 0);
+      var bar = el.querySelector('.calm-toast__time'); bar.style.animation = 'none'; void bar.offsetWidth;
+      if (ms > 0) { bar.style.animation = 'calm-toast-time ' + ms + 'ms linear forwards'; resume(); }
+    }
+    function pause() { if (!total || paused) return; paused = true; clearTimeout(timer); left -= Date.now() - started; el.setAttribute('data-paused', ''); }
+    function resume() { if (!total) return; paused = false; el.removeAttribute('data-paused'); started = Date.now(); clearTimeout(timer); timer = setTimeout(function () { dismiss('timeout'); }, Math.max(0, left)); }
+    function dismiss(why) {
+      if (el.hasAttribute('data-leaving')) return; clearTimeout(timer); el.setAttribute('data-leaving', '');
+      if (opts.id) delete live[opts.id];
+      setTimeout(function () { el.remove(); }, reduced.matches ? 0 : 240);
+      if (opts.onDismiss) opts.onDismiss(why || 'closed');
+    }
+    el.querySelector('.calm-toast__close').addEventListener('click', function () { dismiss('closed'); });
+    ['pointerenter', 'focusin'].forEach(function (t) { el.addEventListener(t, pause); });
+    el.addEventListener('pointerleave', function () { if (!el.contains(doc.activeElement)) resume(); });
+    el.addEventListener('focusout', function (e) { if (!el.contains(e.relatedTarget)) resume(); });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) pause(); else if (!el.matches(':hover')) resume(); });
+    var x0 = null;
+    el.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; x0 = e.clientX; el.setPointerCapture(e.pointerId); el.setAttribute('data-dragging', ''); });
+    el.addEventListener('pointermove', function (e) { if (x0 !== null) el.style.setProperty('--_dx', (e.clientX - x0) + 'px'); });
+    el.addEventListener('pointerup', function (e) {
+      if (x0 === null) return; var dx = e.clientX - x0; x0 = null; el.removeAttribute('data-dragging');
+      if (Math.abs(dx) > 80) { el.style.setProperty('--_dx', (dx > 0 ? 480 : -480) + 'px'); dismiss('swiped'); } else el.style.setProperty('--_dx', '0px');
+    });
+    var host = toaster(); if (opts.position) host.dataset.position = opts.position;
+    host.appendChild(el);
+    // three at most: the oldest goes first, but an alert waiting for an answer is never pushed out by a confirmation
+    while (host.children.length > 3) { var kids = [].slice.call(host.children); (kids.filter(function (k) { return k.getAttribute('role') !== 'alert'; })[0] || kids[0]).remove(); }
+    api = { el: el, dismiss: function () { dismiss('api'); }, update: function (o) { o = typeof o === 'string' ? { title: o } : o || {}; if (o.loading === undefined) o.loading = false; render(o); return api; }, pause: pause, resume: resume };
+    if (opts.id) live[opts.id] = api;
+    render(opts);
+    return api;
+  }
+  // Calm.toast.promise(p, { loading, success, error }) → one toast that follows the promise.
+  toast.promise = function (p, msgs) {
+    msgs = msgs || {};
+    var t = toast(Object.assign({ loading: true }, typeof msgs.loading === 'string' ? { title: msgs.loading } : msgs.loading || { title: 'Working…' }));
+    var as = function (m, v, tone) { m = typeof m === 'function' ? m(v) : m; return Object.assign({ tone: tone }, typeof m === 'string' ? { title: m } : m || { title: tone === 'success' ? 'Done' : 'Something went wrong' }); };
+    Promise.resolve(p).then(function (v) { t.update(as(msgs.success, v, 'success')); }, function (e) { t.update(as(msgs.error, e, 'danger')); });
+    return t;
+  };
+  toast.clear = function () { var h = doc.querySelector('.calm-toaster'); if (h) [].slice.call(h.children).forEach(function (c) { c.remove(); }); live = {}; };
+
+  // ---------- table sorting ----------
+  function initTables(root) {
+    $$(root, '.calm-table').forEach(function (tbl) {
+      if (!once(tbl, 'table')) return;
+      [].slice.call(tbl.querySelectorAll('th[data-sort]')).forEach(function (th) {
+        if (!th.querySelector('.calm-icon')) th.insertAdjacentHTML('beforeend', ' ' + icon('arrow-up'));
+        th.addEventListener('click', function () {
+          var dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+          [].slice.call(tbl.querySelectorAll('th')).forEach(function (x) { x.removeAttribute('aria-sort'); });
+          th.setAttribute('aria-sort', dir);
+          var idx = [].indexOf.call(th.parentNode.children, th), body = tbl.tBodies[0];
+          var num = th.dataset.sort === 'number';
+          var rows = [].slice.call(body.rows).sort(function (a, b) {
+            var x = a.cells[idx], y = b.cells[idx];
+            var vx = x.dataset.value != null ? x.dataset.value : x.textContent.trim();
+            var vy = y.dataset.value != null ? y.dataset.value : y.textContent.trim();
+            var r = num ? (+vx - +vy) : vx.localeCompare(vy);
+            return dir === 'ascending' ? r : -r;
+          });
+          body.removeAttribute('data-sorting');
+          rows.forEach(function (r, i) { r.style.setProperty('--_i', i); body.appendChild(r); });
+          body.offsetWidth; body.setAttribute('data-sorting', '');
+          emit(tbl, 'sort', { column: idx, direction: dir });
+        });
+      });
+    });
+  }
+
+  // ---------- header, toggles, clock ----------
+  var headers = [];
+  function initChrome(root) {
+    $$(root, '.calm-header').forEach(function (h) { if (once(h, 'header')) headers.push(h); });
+    $$(root, '[data-calm-toggle]').forEach(function (b) {
+      if (!once(b, 'toggle')) return;
+      b.addEventListener('click', function () {
+        var t = doc.querySelector(b.getAttribute('data-calm-toggle')), attr = b.getAttribute('data-calm-attr') || 'data-open';
+        if (!t) return; var on = !t.hasAttribute(attr); t.toggleAttribute(attr, on); b.setAttribute('aria-expanded', String(on));
+        if (attr === 'data-collapsed') [].forEach.call(t.querySelectorAll('.calm-sidenav__item'), function (it) {
+          var txt = it.querySelector('.calm-sidenav__text'); if (!txt) return;
+          if (on) { it.setAttribute('data-calm-tip', txt.textContent.trim()); it.setAttribute('aria-label', txt.textContent.trim()); } else { it.removeAttribute('data-calm-tip'); it.removeAttribute('aria-label'); }
+        });
+      });
+    });
+    $$(root, '[data-calm="clock"]').forEach(function (c) {
+      if (!once(c, 'clock')) return;
+      var withSecs = c.hasAttribute('data-seconds');
+      function tick() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        var hh = c.hasAttribute('data-24h') ? String(h).padStart(2, '0') : String(((h + 11) % 12) + 1);
+        c.innerHTML = hh + '<span class="calm-ambient__colon">:</span>' + String(m).padStart(2, '0') + (withSecs ? ':' + String(d.getSeconds()).padStart(2, '0') : '');
+      }
+      tick(); setInterval(tick, 1000);
+    });
+    $$(root, '[data-calm="date"]').forEach(function (c) {
+      c.textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+    });
+  }
+  global.addEventListener('scroll', function () {
+    var s = global.scrollY > 4; headers.forEach(function (h) { h.toggleAttribute('data-scrolled', s); });
+  }, { passive: true });
+
+  // ---------- page transitions & preferences ----------
+  function transition(update) {
+    if (!doc.startViewTransition || reduced.matches) { update(); return Promise.resolve(); }
+    // A newer transition skips the one in flight; that is expected, not an error, so swallow the rejections.
+    var vt = doc.startViewTransition(update), noop = function () {};
+    vt.ready.catch(noop); vt.updateCallbackDone.catch(noop);
+    return vt.finished.catch(noop);
+  }
+  function setTheme(mode) {
+    var html = doc.documentElement;
+    transition(function () { if (mode === 'auto') html.removeAttribute('data-theme'); else html.setAttribute('data-theme', mode); });
+  }
+  function setApp(app) { doc.documentElement.setAttribute('data-app', app); }
+  function setDensity(d) { doc.documentElement.setAttribute('data-density', d); }
+  /** Accent theme: 'indigo' | 'tide' | 'sage' | 'ember' | 'purple' | 'orange', or null to follow the app. */
+  // Accent themes (purple | orange) only re-tint the CALMness default; an app keeps its one accent.
+  function setAccent(a, el) {
+    el = el || doc.documentElement;
+    if (a !== 'purple' && a !== 'orange') { el.removeAttribute('data-accent'); return; }
+    var app = el.closest('[data-app]'); app = app && app.getAttribute('data-app');
+    if (app && app !== 'calm' && global.console) console.warn('[calm] data-accent is ignored inside data-app="' + app + '"; each app keeps its own accent.');
+    el.setAttribute('data-accent', a);
+  }
+
+
+  // ---------- date picker ----------
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DOW = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parseIso(s) { if (!s) return null; var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function same(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function nice(d) { return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+  function short(d) { return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); }
+
+  function Calendar(host, opts) {
+    var range = opts.mode === 'range';
+    var min = parseIso(opts.min), max = parseIso(opts.max);
+    var start = parseIso(opts.start), end = parseIso(opts.end), hover = null;
+    var view = new Date((start || new Date()).getFullYear(), (start || new Date()).getMonth(), 1);
+    var focusDay = start || new Date();
+    host.classList.add('calm-calendar');
+    host.innerHTML =
+      '<div class="calm-calendar__head"><button type="button" class="calm-btn" data-variant="ghost" data-size="sm" data-icon-only aria-label="Previous month" data-nav="-1">' + icon('chevron-left') + '</button>' +
+      '<span class="calm-calendar__title" aria-live="polite"></span>' +
+      '<button type="button" class="calm-btn" data-variant="ghost" data-size="sm" data-icon-only aria-label="Next month" data-nav="1">' + icon('chevron-right') + '</button></div>' +
+      '<div class="calm-calendar__dow">' + DOW.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
+      '<div class="calm-calendar__grid" role="grid"></div>' +
+      '<div class="calm-calendar__foot"><button type="button" class="calm-btn" data-variant="ghost" data-size="sm" data-act="clear">Clear</button>' +
+      '<button type="button" class="calm-btn" data-variant="soft" data-size="sm" data-act="today">Today</button></div>';
+    var grid = host.querySelector('.calm-calendar__grid'), title = host.querySelector('.calm-calendar__title');
+    function disabled(d) { return (min && d < min) || (max && d > max); }
+    function render(dir) {
+      title.textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
+      var first = (view.getDay() + 6) % 7, day = new Date(view.getFullYear(), view.getMonth(), 1 - first), today = new Date(), html = '';
+      var lo = start, hi = end || (range && start && hover ? hover : null);
+      if (lo && hi && hi < lo) { var t = lo; lo = hi; hi = t; }
+      for (var i = 0; i < 42; i++) {
+        var cls = ['calm-calendar__day'];
+        if (day.getMonth() !== view.getMonth()) cls.push('is-out');
+        if (same(day, today)) cls.push('is-today');
+        if (same(day, start) || same(day, end)) cls.push('is-selected');
+        if (range && lo && hi && day > lo && day < hi) cls.push('is-between');
+        if (range && lo && hi && same(day, lo)) cls.push('is-start');
+        if (range && lo && hi && same(day, hi)) cls.push('is-end');
+        html += '<button type="button" role="gridcell" class="' + cls.join(' ') + '" data-date="' + iso(day) + '"' + (disabled(day) ? ' disabled' : '') +
+          ' tabindex="' + (same(day, focusDay) ? 0 : -1) + '" aria-label="' + nice(day) + '"' + (cls.indexOf('is-selected') > -1 ? ' aria-selected="true"' : '') + '>' + day.getDate() + '</button>';
+        day.setDate(day.getDate() + 1);
+      }
+      grid.innerHTML = html;
+      if (dir && !reduced.matches) { grid.removeAttribute('data-dir'); grid.offsetWidth; grid.setAttribute('data-dir', dir > 0 ? 'next' : 'prev'); }
+    }
+    function go(n) { view = new Date(view.getFullYear(), view.getMonth() + n, 1); render(n); }
+    function commit() {
+      opts.onChange && opts.onChange(start, end);
+      emit(host, 'change', { value: start ? iso(start) : null, start: start ? iso(start) : null, end: end ? iso(end) : null });
+    }
+    function pick(d) {
+      if (disabled(d)) return;
+      if (!range) { start = d; end = null; render(); commit(); return; }
+      if (!start || end) { start = d; end = null; render(); return; }
+      if (d < start) { end = start; start = d; } else end = d;
+      hover = null; render(); commit();
+    }
+    host.addEventListener('click', function (e) {
+      var nav = e.target.closest('[data-nav]'); if (nav) { go(+nav.dataset.nav); return; }
+      var act = e.target.closest('[data-act]');
+      if (act && act.dataset.act === 'clear') { start = end = null; render(); commit(); return; }
+      if (act && act.dataset.act === 'today') { var t = new Date(); view = new Date(t.getFullYear(), t.getMonth(), 1); focusDay = t; pick(new Date(t.getFullYear(), t.getMonth(), t.getDate())); return; }
+      var b = e.target.closest('.calm-calendar__day'); if (b && !b.disabled) { focusDay = parseIso(b.dataset.date); pick(focusDay); }
+    });
+    if (range) grid.addEventListener('pointerover', function (e) {
+      var b = e.target.closest('.calm-calendar__day'); if (!b || !start || end) return;
+      var d = parseIso(b.dataset.date); if (!same(d, hover)) { hover = d; render(); }
+    });
+    grid.addEventListener('keydown', function (e) {
+      var k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); go(e.key === 'PageUp' ? -1 : 1); return; }
+      if (e.key === 'Enter' || e.key === ' ') { var b = e.target.closest('.calm-calendar__day'); if (b) { e.preventDefault(); b.click(); } return; }
+      if (!k) return; e.preventDefault();
+      var cur = parseIso((e.target.closest('.calm-calendar__day') || {}).dataset ? e.target.dataset.date : null) || focusDay;
+      focusDay = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + k);
+      if (focusDay.getMonth() !== view.getMonth() || focusDay.getFullYear() !== view.getFullYear()) { view = new Date(focusDay.getFullYear(), focusDay.getMonth(), 1); render(k > 0 ? 1 : -1); } else render();
+      var f = grid.querySelector('[data-date="' + iso(focusDay) + '"]'); if (f) f.focus();
+    });
+    render();
+    return { focus: function () { var f = grid.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true }); }, render: render };
+  }
+
+  function initDates(root) {
+    // Inline calendars
+    $$(root, '.calm-calendar[data-inline]').forEach(function (c) {
+      if (!once(c, 'cal')) return;
+      Calendar(c, { mode: c.dataset.mode, min: c.dataset.min, max: c.dataset.max, start: c.dataset.value || c.dataset.start, end: c.dataset.end });
+    });
+    // Fields: <input data-calm-date> or <input data-calm-date="range">
+    $$(root, 'input[data-calm-date]').forEach(function (input) {
+      if (!once(input, 'date') || !HTMLElement.prototype.showPopover) return;
+      var mode = input.getAttribute('data-calm-date') === 'range' ? 'range' : 'single';
+      input.readOnly = true; input.setAttribute('inputmode', 'none'); input.setAttribute('aria-haspopup', 'dialog');
+      var pop = doc.createElement('div'); pop.setAttribute('popover', 'auto'); pop.className = 'calm-calendar-pop';
+      doc.body.appendChild(pop);
+      var anchor = input.closest('.calm-field__control') || input;
+      function show(s, e) {
+        input.dataset.value = s ? iso(s) : ''; input.dataset.end = e ? iso(e) : '';
+        input.value = !s ? '' : mode === 'range' ? (e ? short(s) + ' – ' + short(e) + ' ' + e.getFullYear() : short(s) + ' – …') : nice(s);
+      }
+      var cal = Calendar(pop, {
+        mode: mode, min: input.dataset.min, max: input.dataset.max, start: input.dataset.value, end: input.dataset.end,
+        onChange: function (s, e) {
+          show(s, e); input.dispatchEvent(new Event('change', { bubbles: true }));
+          emit(input, 'change', { value: s ? iso(s) : null, start: s ? iso(s) : null, end: e ? iso(e) : null });
+          if (s && (mode === 'single' || e)) setTimeout(function () { pop.hidePopover(); }, reduced.matches ? 0 : 160);
+        }
+      });
+      show(parseIso(input.dataset.value), parseIso(input.dataset.end));
+      function open() { if (!pop.matches(':popover-open')) { pop.showPopover(); place(pop, anchor, 'below'); cal.focus(); } }
+      input.addEventListener('click', open);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); open(); } });
+      anchor.addEventListener('click', function (e) { if (e.target !== input) open(); });
+      pop.addEventListener('toggle', function (e) { anchor.toggleAttribute('data-open', e.newState === 'open'); if (e.newState === 'closed') input.focus({ preventScroll: true }); });
+    });
+  }
+
+
+  // ---------- privacy: hide $ figures and other sensitive content ----------
+  // Mark content with data-calm-sensitive (optionally a spoken name, e.g. data-calm-sensitive="Balance hidden").
+  // Calm.privacy(true) masks it everywhere; the choice is remembered on this device.
+  var PKEY = 'calm:private', docEl = doc && doc.documentElement;
+  try { if (docEl && !docEl.hasAttribute('data-calm-private') && global.localStorage.getItem(PKEY) === '1') docEl.setAttribute('data-calm-private', ''); } catch (e) {}
+  function isPrivate() { return !!docEl && docEl.hasAttribute('data-calm-private'); }
+  function maskEl(el, on) {
+    if (el.matches('.calm-chart, [data-calm-chart], svg, canvas, img, input')) {
+      // Charts keep their shape for sighted people; their numbers are blurred in CSS and the tooltip is muted for screen readers.
+      [].forEach.call(el.querySelectorAll('.calm-chart__tip'), function (t) { if (on) t.setAttribute('aria-hidden', 'true'); else t.removeAttribute('aria-hidden'); });
+      return;
+    }
+    if (on) {
+      if (el.hasAttribute('data-calm-masked')) return;
+      el.setAttribute('data-calm-masked', JSON.stringify([el.getAttribute('role'), el.getAttribute('aria-label')]));
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', el.getAttribute('data-calm-sensitive') || 'Hidden');
+    } else if (el.hasAttribute('data-calm-masked')) {
+      var was = JSON.parse(el.getAttribute('data-calm-masked'));
+      if (was[0] == null) el.removeAttribute('role'); else el.setAttribute('role', was[0]);
+      if (was[1] == null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', was[1]);
+      el.removeAttribute('data-calm-masked');
+    }
+  }
+  function syncPrivacyButton(b) {
+    var on = isPrivate();
+    var label = on ? (b.getAttribute('data-show-label') || 'Show amounts') : (b.getAttribute('data-hide-label') || 'Hide amounts');
+    b.setAttribute('aria-label', label);
+    if (b.hasAttribute('data-calm-tip')) b.setAttribute('data-calm-tip', label);
+    var ic = b.querySelector('.calm-icon, [data-icon]'), html = icon(on ? 'eye-off' : 'eye');
+    if (ic) ic.outerHTML = html; else b.insertAdjacentHTML('afterbegin', html);
+    var text = b.querySelector('.calm-privacy__text'); if (text) text.textContent = label;
+  }
+  function applyPrivacy(root) {
+    var on = isPrivate(), list = $$(root, '[data-calm-sensitive]');
+    if (root.nodeType === 1 && root.matches('[data-calm-sensitive]')) list.unshift(root);
+    list.forEach(function (el) { maskEl(el, on); });
+    var btns = $$(root, '.calm-privacy');
+    if (root.nodeType === 1 && root.matches('.calm-privacy')) btns.unshift(root);
+    btns.forEach(function (b) {
+      syncPrivacyButton(b);
+      if (once(b, 'privacy')) b.addEventListener('click', function () { privacy(!isPrivate()); });
+    });
+  }
+  function privacy(on) {
+    if (on === undefined) return isPrivate();
+    on = !!on;
+    if (on !== isPrivate()) {
+      if (on) docEl.setAttribute('data-calm-private', ''); else docEl.removeAttribute('data-calm-private');
+      try { global.localStorage.setItem(PKEY, on ? '1' : '0'); } catch (e) {}
+      applyPrivacy(doc);
+      emit(docEl, 'private', { private: on });
+      if (global.Calm && global.Calm.voice) global.Calm.voice.announce(on ? 'Amounts hidden' : 'Amounts shown');
+    }
+    return on;
+  }
+
+  // ---------- init ----------
+  // Plugins (e.g. charts) register an init function; it runs on every init, and at once if the page already started.
+  var plugins = [], started = false;
+  function use(fn) { plugins.push(fn); if (started) fn(doc); }
+  function init(root) {
+    root = root || doc;
+    plugins.forEach(function (fn) { fn(root); });
+    initIcons(root); initSeg(root); initTabs(root); initToggles(root); initInView(root);
+    initCarousels(root); initDialogs(root); initPopovers(root); initTables(root); initChrome(root); initDates(root); applyPrivacy(root);
+  }
+  reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
+
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.1.0' };
+  global.Calm = Calm;
+
+  if (doc) {
+    var start = function () {
+      started = true;
+      init(doc);
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) init(n); }); });
+      }).observe(doc.body, { childList: true, subtree: true });
+    };
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
+  }
+})(typeof window !== 'undefined' ? window : this);
+
+/* CALMness charts — dependency-free, interactive SVG charts that use the CALMness tokens.
+   Types: line, area, bar (grouped, stacked, horizontal, combo with line), donut, pie, sparkline, gauge, heatmap, scatter.
+   Calm.chart(el, { type, data, options }) or <div data-calm-chart="line"><script type="application/json">{…}</script></div>
+   Colours come from CSS variables, so charts follow light/dark and the app accent without re-rendering. */
+(function (global) {
+  'use strict';
+  var doc = global.document, Calm = global.Calm;
+  if (!doc || !Calm) return;
+
+  var reduced = Calm.reduced || { matches: false };
+  var uid = 0;
+  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var r1 = function (v) { return Math.round(v * 10) / 10; };
+
+  // ---------- colours ----------
+  // 'chart-3' | 'accent' | 'gain' | 'loss' | 'warning' | 'danger' | 'success' | any CSS colour
+  var TONES = { accent: 'var(--calm-accent-9)', gain: 'var(--calm-gain)', loss: 'var(--calm-loss)', warning: 'var(--calm-warning)', danger: 'var(--calm-danger)', success: 'var(--calm-success)', muted: 'var(--calm-ink-faint)' };
+  function color(c, i, single) {
+    if (c == null) return single ? TONES.accent : 'var(--calm-chart-' + ((i % 7) + 1) + ')';
+    if (TONES[c]) return TONES[c];
+    if (/^chart-\d$/.test(c)) return 'var(--calm-' + c + ')';
+    if (/^[a-z]+-\d{1,2}$/.test(c)) return 'var(--calm-' + c + ')';
+    return c;
+  }
+
+  // ---------- formatting ----------
+  var fmts = {};
+  function nf(key, o) { return fmts[key] || (fmts[key] = new Intl.NumberFormat('en-AU', o)); }
+  function fmt(v, f, compact) {
+    if (v == null || isNaN(v)) return '–';
+    if (typeof f === 'function') return f(v, compact);
+    var big = Math.abs(v) >= 10000;
+    if (f === 'currency') return compact
+      ? nf('cc', { style: 'currency', currency: 'AUD', notation: 'compact', maximumFractionDigits: 1 }).format(v)
+      : (big || Number.isInteger(v) ? nf('c0', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }) : nf('c2', { style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2 })).format(v);
+    if (f === 'percent') return nf('p', { maximumFractionDigits: 1 }).format(v) + '%';
+    if (typeof f === 'string' && f.indexOf('unit:') === 0) return nf('u', { maximumFractionDigits: 1 }).format(v) + f.slice(5);
+    return compact ? nf('nc', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : nf('n', { maximumFractionDigits: 2 }).format(v);
+  }
+  var ISO = /^\d{4}-\d{2}(-\d{2})?(T|$)/;
+  function asDate(s) { return typeof s === 'string' && ISO.test(s) ? new Date(s.length === 7 ? s + '-01T00:00' : s.length === 10 ? s + 'T00:00' : s) : null; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var LMON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // mode: 'long' (tooltips), 'year' (axis label that also needs the year), default short axis label
+  function fmtLabel(s, mode) {
+    var d = asDate(s); if (!d) return String(s);
+    if (s.length === 7) return mode === 'long' ? LMON[d.getMonth()] + ' ' + d.getFullYear() : MON[d.getMonth()] + (mode === 'year' ? ' ' + String(d.getFullYear()).slice(2) : '');
+    if (s.length > 10) { var hh = d.getHours(), mm = ('0' + d.getMinutes()).slice(-2); return (mode === 'long' ? d.getDate() + ' ' + MON[d.getMonth()] + ', ' : '') + ((hh % 12) || 12) + ':' + mm + (hh < 12 ? 'am' : 'pm'); }
+    return mode === 'long' ? WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() : d.getDate() + ' ' + MON[d.getMonth()] + (mode === 'year' ? ' ' + String(d.getFullYear()).slice(2) : '');
+  }
+  // Axis labels: add the year where it changes (and on the first label) when the range crosses years.
+  function axisLabels(labels, custom) {
+    if (custom) return labels.map(custom);
+    var ds = labels.map(asDate), multi = ds[0] && ds[ds.length - 1] && ds[0].getFullYear() !== ds[ds.length - 1].getFullYear();
+    return labels.map(function (l, i) { var d = ds[i]; if (!d) return String(l); var yr = multi && (i === 0 || ds[i - 1] && ds[i - 1].getFullYear() !== d.getFullYear()); return fmtLabel(l, yr ? 'year' : ''); });
+  }
+
+  // ---------- text width (for axis padding and label thinning) ----------
+  var ctx;
+  function textW(s) {
+    if (!ctx) { ctx = doc.createElement('canvas').getContext('2d'); }
+    ctx.font = '500 12px "Atkinson Hyperlegible Next", "Atkinson Fallback", system-ui, sans-serif';
+    return ctx.measureText(String(s)).width;
+  }
+
+  // ---------- scales ----------
+  function nice(lo, hi, count) {
+    if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+    if (lo === hi) { var d = Math.abs(lo) || 1; lo -= d * 0.5; hi += d * 0.5; }
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / count))), err = count / span * step;
+    if (err <= 0.15) step *= 10; else if (err <= 0.35) step *= 5; else if (err <= 0.75) step *= 2;
+    var a = Math.floor(lo / step + 1e-9) * step, b = Math.ceil(hi / step - 1e-9) * step, ticks = [];
+    for (var v = a; v <= b + step / 2; v += step) ticks.push(Math.abs(v) < step / 1e6 ? 0 : +v.toPrecision(12));
+    return { lo: a, hi: b, ticks: ticks };
+  }
+
+  // Largest-Triangle-Three-Buckets: keeps the shape of long series with far fewer points. Returns kept indices.
+  function lttb(vals, keep) {
+    var n = vals.length; if (keep >= n || keep < 3) return vals.map(function (_, i) { return i; });
+    var out = [0], every = (n - 2) / (keep - 2), a = 0;
+    for (var i = 0; i < keep - 2; i++) {
+      var s = Math.floor((i + 1) * every) + 1, e = Math.min(Math.floor((i + 2) * every) + 1, n), ax = 0, ay = 0, c = 0;
+      for (var j = s; j < e; j++) if (vals[j] != null) { ax += j; ay += vals[j]; c++; }
+      if (c) { ax /= c; ay /= c; }
+      var rs = Math.floor(i * every) + 1, re = Math.floor((i + 1) * every) + 1, best = -1, pick = rs;
+      for (var k = rs; k < re; k++) {
+        if (vals[k] == null) continue;
+        var ar = Math.abs((a - ax) * (vals[k] - vals[a]) - (a - k) * (ay - vals[a]));
+        if (ar > best) { best = ar; pick = k; }
+      }
+      out.push(pick); a = pick;
+    }
+    out.push(n - 1); return out;
+  }
+
+  // ---------- paths ----------
+  // Monotone cubic (Fritsch–Carlson): smooth without overshooting the data.
+  function monotone(p) {
+    var n = p.length; if (n < 3) return linear(p);
+    var m = [], t = [], k;
+    for (k = 0; k < n - 1; k++) m[k] = (p[k + 1][1] - p[k][1]) / ((p[k + 1][0] - p[k][0]) || 1);
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (k = 1; k < n - 1; k++) t[k] = m[k - 1] * m[k] <= 0 ? 0 : (m[k - 1] + m[k]) / 2;
+    for (k = 0; k < n - 1; k++) {
+      if (m[k] === 0) { t[k] = t[k + 1] = 0; continue; }
+      var a = t[k] / m[k], b = t[k + 1] / m[k], s = a * a + b * b;
+      if (s > 9) { var tau = 3 / Math.sqrt(s); t[k] = tau * a * m[k]; t[k + 1] = tau * b * m[k]; }
+    }
+    var d = 'M' + r1(p[0][0]) + ',' + r1(p[0][1]);
+    for (k = 0; k < n - 1; k++) {
+      var dx = (p[k + 1][0] - p[k][0]) / 3;
+      d += 'C' + r1(p[k][0] + dx) + ',' + r1(p[k][1] + t[k] * dx) + ' ' + r1(p[k + 1][0] - dx) + ',' + r1(p[k + 1][1] - t[k + 1] * dx) + ' ' + r1(p[k + 1][0]) + ',' + r1(p[k + 1][1]);
+    }
+    return d;
+  }
+  function linear(p) { return p.map(function (q, i) { return (i ? 'L' : 'M') + r1(q[0]) + ',' + r1(q[1]); }).join(''); }
+  function step(p) {
+    return p.map(function (q, i) { return i ? 'H' + r1((p[i - 1][0] + q[0]) / 2) + 'V' + r1(q[1]) + (i === p.length - 1 ? 'H' + r1(q[0]) : '') : 'M' + r1(q[0]) + ',' + r1(q[1]); }).join('');
+  }
+  function curveFn(c) { return c === 'linear' ? linear : c === 'step' ? step : monotone; }
+  // Split a series into runs of non-null points (gaps stay gaps).
+  function runs(pts) { var out = [], cur = []; pts.forEach(function (p) { if (p[1] == null || isNaN(p[1])) { if (cur.length) out.push(cur); cur = []; } else cur.push(p); }); if (cur.length) out.push(cur); return out; }
+  function arc(cx, cy, r, a0, a1) {
+    var x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0), x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+    return { x0: x0, y0: y0, x1: x1, y1: y1, large: a1 - a0 > Math.PI ? 1 : 0 };
+  }
+  function slice(cx, cy, ro, ri, a0, a1) {
+    if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+    var o = arc(cx, cy, ro, a0, a1);
+    var d = 'M' + r1(o.x0) + ',' + r1(o.y0) + 'A' + ro + ',' + ro + ' 0 ' + o.large + ' 1 ' + r1(o.x1) + ',' + r1(o.y1);
+    if (ri > 0) { var i = arc(cx, cy, ri, a0, a1); d += 'L' + r1(i.x1) + ',' + r1(i.y1) + 'A' + ri + ',' + ri + ' 0 ' + i.large + ' 0 ' + r1(i.x0) + ',' + r1(i.y0) + 'Z'; }
+    else d += 'L' + cx + ',' + cy + 'Z';
+    return d;
+  }
+  // Bar with rounded outer end (top for positive, bottom for negative, right when horizontal).
+  function bar(x, y, w, h, r, dir) {
+    if (w <= 0 || h <= 0) return '';
+    r = Math.min(r, w / 2, h);
+    if (dir === 'right') return 'M' + r1(x) + ',' + r1(y) + 'H' + r1(x + w - r) + 'Q' + r1(x + w) + ',' + r1(y) + ' ' + r1(x + w) + ',' + r1(y + r) + 'V' + r1(y + h - r) + 'Q' + r1(x + w) + ',' + r1(y + h) + ' ' + r1(x + w - r) + ',' + r1(y + h) + 'H' + r1(x) + 'Z';
+    if (dir === 'down') return 'M' + r1(x) + ',' + r1(y) + 'H' + r1(x + w) + 'V' + r1(y + h - r) + 'Q' + r1(x + w) + ',' + r1(y + h) + ' ' + r1(x + w - r) + ',' + r1(y + h) + 'H' + r1(x + r) + 'Q' + r1(x) + ',' + r1(y + h) + ' ' + r1(x) + ',' + r1(y + h - r) + 'Z';
+    if (dir === 'none') return 'M' + r1(x) + ',' + r1(y) + 'h' + r1(w) + 'v' + r1(h) + 'h' + r1(-w) + 'Z';
+    return 'M' + r1(x) + ',' + r1(y + h) + 'V' + r1(y + r) + 'Q' + r1(x) + ',' + r1(y) + ' ' + r1(x + r) + ',' + r1(y) + 'H' + r1(x + w - r) + 'Q' + r1(x + w) + ',' + r1(y) + ' ' + r1(x + w) + ',' + r1(y + r) + 'V' + r1(y + h) + 'Z';
+  }
+
+  // ---------- normalise input ----------
+  function normalise(type, data) {
+    data = data || {};
+    var labels = data.labels || [], series = data.series;
+    if (!series && data.values) series = [{ name: data.name || '', values: data.values }];
+    series = (series || []).map(function (s, i) { return { name: s.name != null ? s.name : 'Series ' + (i + 1), values: (s.values || []).map(function (v) { return v == null ? null : +v; }), points: s.points, color: s.color, type: s.type, dashed: !!s.dashed, forecastFrom: s.forecastFrom, area: s.area, format: s.format, icon: s.icon }; });
+    if (!labels.length && series[0] && series[0].values) labels = series[0].values.map(function (_, i) { return i + 1; });
+    return { labels: labels, series: series };
+  }
+
+  // ---------- the chart ----------
+  var DEFAULT_H = { line: 240, area: 240, bar: 240, scatter: 240, sparkline: 36 };
+
+  function Chart(host, cfg) {
+    this.host = host; this.id = 'cc' + (++uid);
+    this.hidden = {}; this.active = -1; this.p = 1;
+    host.classList.add('calm-chart');
+    host.innerHTML = '';
+    this.plot = doc.createElement('div'); this.plot.className = 'calm-chart__plot';
+    this.svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg.setAttribute('class', 'calm-chart__svg');
+    this.over = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.over.setAttribute('class', 'calm-chart__over'); this.over.setAttribute('aria-hidden', 'true');
+    this.tip = doc.createElement('div'); this.tip.className = 'calm-chart__tip'; this.tip.hidden = true;
+    this.plot.append(this.svg, this.over, this.tip);
+    host.append(this.plot);
+    this.set(cfg, true);
+    this.bind();
+    var self = this;
+    if (global.ResizeObserver) {
+      var lastW = 0;
+      this.ro = new ResizeObserver(function () { var w = self.plot.clientWidth; if (Math.abs(w - lastW) > 0.5) { lastW = w; self.draw(); } });
+      this.ro.observe(this.plot);
+    }
+    this.intro();
+  }
+
+  Chart.prototype.set = function (cfg, first) {
+    cfg = cfg || {};
+    this.type = cfg.type || this.type || 'line';
+    this.o = Object.assign({}, this.o || {}, cfg.options || {});
+    this.data = normalise(this.type, cfg.data || this.data);
+    this.host.setAttribute('data-type', this.type);
+    if (this.type !== 'sparkline') { this.plot.tabIndex = 0; this.plot.setAttribute('role', 'img'); }
+    this.plot.setAttribute('aria-label', this.o.label || this.o.title || (this.type + ' chart'));
+    this.legend();
+    if (!first) this.draw();
+  };
+
+  // Tween between the drawn state and a new one (values, axis range, series visibility).
+  Chart.prototype.update = function (data, options) {
+    var from = this.snap();
+    this.set({ data: data || this.data, options: options });
+    this.tween(from);
+    return this;
+  };
+  // Live data: append one point (label + one value per series); keeps the last `max` points.
+  Chart.prototype.push = function (label, values, max) {
+    var d = this.data; d.labels.push(label);
+    d.series.forEach(function (s, i) { s.values.push(Array.isArray(values) ? values[i] : values); });
+    max = max || this.o.max;
+    if (max) while (d.labels.length > max) { d.labels.shift(); d.series.forEach(function (s) { s.values.shift(); }); }
+    var from = this.snap(); from.vals = null; // positions shift, so only the axis range tweens
+    this.tween(from, 300);
+    return this;
+  };
+  Chart.prototype.destroy = function () { if (this.ro) this.ro.disconnect(); if (this.io) this.io.disconnect(); this.host.innerHTML = ''; delete this.host._calmChart; };
+
+  Chart.prototype.snap = function () { return this.last ? JSON.parse(JSON.stringify(this.last)) : null; };
+  Chart.prototype.tween = function (from, dur) {
+    var self = this;
+    if (!from || reduced.matches) { this.draw(); return; }
+    var start = performance.now(); dur = dur || 360;
+    cancelAnimationFrame(this.raf);
+    (function frame(now) {
+      var t = ease(clamp((now - start) / dur, 0, 1));
+      self.draw(from, t);
+      if (t < 1) self.raf = requestAnimationFrame(frame);
+    })(start);
+  };
+  Chart.prototype.intro = function () {
+    var self = this;
+    if (reduced.matches || this.o.animate === false || !global.IntersectionObserver) { this.p = 1; this.draw(); return; }
+    this.p = 0; this.draw();
+    this.io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      self.io.disconnect();
+      var start = performance.now(), dur = self.type === 'sparkline' ? 500 : 700;
+      (function frame(now) { self.p = ease(clamp((now - start) / dur, 0, 1)); self.draw(); if (self.p < 1) requestAnimationFrame(frame); })(start);
+    }, { threshold: 0.25 });
+    this.io.observe(this.host);
+  };
+
+  // ---------- legend ----------
+  Chart.prototype.legend = function () {
+    var self = this, o = this.o, t = this.type;
+    if (this.keys) this.keys.remove();
+    var round = t === 'donut' || t === 'pie';
+    var items = round ? this.data.labels : this.data.series.map(function (s) { return s.name; });
+    var show = o.legend != null ? o.legend : (round || (items.length > 1 && t !== 'sparkline' && t !== 'heatmap' && t !== 'gauge'));
+    if (!show) { this.keys = null; return; }
+    var ul = doc.createElement('div'); ul.className = 'calm-chart__legend'; ul.setAttribute('role', 'group');
+    var total = round ? this.vals0().reduce(function (a, b) { return a + (b || 0); }, 0) : 0;
+    items.forEach(function (name, i) {
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'calm-chart__key';
+      var s = round ? null : self.data.series[i];
+      b.style.setProperty('--c', color(round ? (o.colors || [])[i] : s.color, i, !round && items.length === 1));
+      b.setAttribute('aria-pressed', String(!self.hidden[i]));
+      var extra = round && o.legendValues !== false ? '<span class="calm-chart__key-val">' + esc(fmt(self.vals0()[i], o.format)) + (total && o.format !== 'percent' ? ' · ' + Math.round(self.vals0()[i] / total * 100) + '%' : '') + '</span>' : '';
+      b.innerHTML = '<span class="calm-chart__swatch"' + (s && (s.dashed || s.type === 'line' && t === 'bar') ? ' data-line' : '') + '></span><span class="calm-chart__key-name">' + esc(name) + '</span>' + extra;
+      b.addEventListener('click', function () {
+        var visible = items.filter(function (_, j) { return !self.hidden[j]; }).length;
+        if (!self.hidden[i] && visible === 1) return; // keep at least one
+        var from = self.snap();
+        self.hidden[i] = !self.hidden[i]; b.setAttribute('aria-pressed', String(!self.hidden[i]));
+        self.tween(from, 300);
+        self.host.dispatchEvent(new CustomEvent('calm:toggle', { bubbles: true, detail: { index: i, name: name, visible: !self.hidden[i] } }));
+      });
+      ul.append(b);
+    });
+    if (o.legendPosition === 'top') this.host.insertBefore(ul, this.plot); else this.host.append(ul);
+    this.keys = ul;
+  };
+  Chart.prototype.vals0 = function () { var d = this.data; return d.series[0] ? d.series[0].values : []; };
+
+  // ---------- drawing ----------
+  Chart.prototype.size = function () {
+    var w = Math.max(40, this.plot.clientWidth || this.host.clientWidth || 320), t = this.type, o = this.o, h;
+    if (o.height) h = o.height;
+    else if (t === 'donut' || t === 'pie') h = Math.min(w, o.size || 220);
+    else if (t === 'gauge') h = Math.min(w * 0.52, 170);
+    else if (t === 'heatmap') h = 0;
+    else if (t === 'bar' && o.horizontal) h = this.data.labels.length * (o.barSize || 30) + 8;
+    else h = DEFAULT_H[t] ? (w < 420 && t !== 'sparkline' ? DEFAULT_H[t] - 40 : DEFAULT_H[t]) : 240;
+    return { w: w, h: h };
+  };
+  Chart.prototype.draw = function (from, t) {
+    var sz = this.size(), out;
+    if (this.type === 'donut' || this.type === 'pie') out = this.round(sz, from, t);
+    else if (this.type === 'gauge') out = this.gauge(sz, from, t);
+    else if (this.type === 'heatmap') out = this.heatmap(sz);
+    else if (this.type === 'scatter') out = this.scatter(sz, from, t);
+    else if (this.type === 'bar' && this.o.horizontal) out = this.hbar(sz, from, t);
+    else out = this.cartesian(sz, from, t);
+    this.svg.setAttribute('viewBox', '0 0 ' + sz.w + ' ' + out.h);
+    this.svg.setAttribute('width', sz.w); this.svg.setAttribute('height', out.h);
+    this.over.setAttribute('viewBox', '0 0 ' + sz.w + ' ' + out.h);
+    this.over.setAttribute('width', sz.w); this.over.setAttribute('height', out.h);
+    this.plot.style.height = out.h + 'px';
+    this.svg.innerHTML = out.svg;
+    if (this.active >= 0 && this.hover) this.hover(this.active, true);
+  };
+
+  // Line, area, vertical bar and combos.
+  Chart.prototype.cartesian = function (sz, from, t) {
+    var self = this, o = this.o, d = this.data, n = d.labels.length, spark = this.type === 'sparkline';
+    var isBar = function (s) { return (s.type || self.type) === 'bar'; };
+    var stacked = !!o.stacked;
+    var vis = d.series.map(function (_, i) { return self.hidden[i] ? 0 : 1; });
+    // target values (bars grow from the baseline on intro)
+    var tv = d.series.map(function (s) { return s.values.slice(); });
+    // axis range from visible series (stacked: sums)
+    var lo = Infinity, hi = -Infinity;
+    var stackPos = [], stackNeg = [];
+    for (var i = 0; i < n; i++) {
+      stackPos[i] = 0; stackNeg[i] = 0;
+      d.series.forEach(function (s, k) {
+        if (!vis[k]) return; var v = tv[k][i]; if (v == null) return;
+        if (stacked && isBar(s) || stacked && self.type === 'area') { if (v >= 0) stackPos[i] += v; else stackNeg[i] += v; }
+        else { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      });
+      if (stacked) { hi = Math.max(hi, stackPos[i]); lo = Math.min(lo, stackNeg[i]); }
+    }
+    (o.lines || []).forEach(function (l) { lo = Math.min(lo, l.value); hi = Math.max(hi, l.value); });
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    var zero = o.zero != null ? o.zero : (this.type !== 'line' && !spark) || d.series.some(isBar);
+    if (zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+    if (o.yMin != null) lo = o.yMin; if (o.yMax != null) hi = o.yMax;
+    var H = sz.h, W = sz.w, axis = !spark && o.axis !== false;
+    var sc = spark ? { lo: lo - (hi - lo) * 0.08, hi: hi + (hi - lo) * 0.08, ticks: [] } : nice(lo, hi, H < 200 ? 3 : 4);
+    if (spark && lo === hi) sc = { lo: lo - 1, hi: hi + 1, ticks: [] };
+    var target = { lo: sc.lo, hi: sc.hi, vis: vis, vals: tv };
+    this.last = target;
+    // interpolate from previous state
+    var S = target;
+    if (from && t != null && t < 1) {
+      S = { lo: lerp(from.lo, target.lo, t), hi: lerp(from.hi, target.hi, t), vis: vis.map(function (v, k) { return lerp(from.vis && from.vis[k] != null ? from.vis[k] : v, v, t); }), vals: tv };
+      if (from.vals && from.vals.length === tv.length) S.vals = tv.map(function (arr, k) { var f = from.vals[k] || []; return arr.length === f.length ? arr.map(function (v, j) { return v == null || f[j] == null ? v : lerp(f[j], v, t); }) : arr; });
+    }
+    // layout
+    var fy = function (v) { return fmt(v, o.format, true); };
+    var left = axis ? Math.ceil(Math.max.apply(null, sc.ticks.map(function (v) { return textW(fy(v)); }).concat([16]))) + 10 : (spark ? 3 : 0);
+    var top = spark ? 4 : 10, right = spark ? 5 : 8, bottom = axis ? 26 : (spark ? 4 : 2);
+    var pw = Math.max(10, W - left - right), ph = Math.max(10, H - top - bottom);
+    var anyBar = d.series.some(isBar);
+    var band = anyBar ? pw / Math.max(1, n) : 0;
+    var X = anyBar ? function (i) { return left + band * (i + 0.5); } : function (i) { return left + (n > 1 ? pw * i / (n - 1) : pw / 2); };
+    var Y = function (v) { return top + ph - (v - S.lo) / ((S.hi - S.lo) || 1) * ph; };
+    this.geo = { X: X, Y: Y, left: left, top: top, pw: pw, ph: ph, band: band, n: n, W: W, H: H, S: S };
+    var svg = '<g class="calm-chart__under"></g>';
+    // grid + y axis
+    if (axis) {
+      svg += '<g class="calm-chart__grid">' + sc.ticks.map(function (v) { var y = r1(Y(v)); return y < top - 1 || y > top + ph + 1 ? '' : '<line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"' + (v === 0 ? ' data-zero' : '') + '/>'; }).join('') + '</g>';
+      svg += '<g class="calm-chart__axis" data-y>' + sc.ticks.map(function (v) { var y = Y(v); return y < top - 1 || y > top + ph + 1 ? '' : '<text x="' + (left - 8) + '" y="' + r1(y) + '" dy="0.32em" text-anchor="end">' + esc(fy(v)) + '</text>'; }).join('') + '</g>';
+      // x labels, thinned so they never collide
+      var lab = axisLabels(d.labels, o.xFormat), xs = '', lastEnd = -Infinity;
+      var ws = lab.map(textW), avg = ws.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, ws.length) + 16;
+      var every = Math.max(1, Math.ceil(avg / (anyBar ? band : pw / Math.max(1, n - 1))));
+      for (var j = 0; j < n; j += every) {
+        var lw = ws[j], cxl = clamp(X(j), lw / 2, W - lw / 2), x0l = cxl - lw / 2;
+        if (x0l < lastEnd + 10) continue;
+        lastEnd = x0l + lw;
+        xs += '<text x="' + r1(cxl) + '" y="' + (top + ph + 18) + '" text-anchor="middle">' + esc(lab[j]) + '</text>';
+      }
+      svg += '<g class="calm-chart__axis" data-x>' + xs + '</g>';
+    }
+    // reference lines and bands
+    (o.bands || []).forEach(function (b) { var y0 = Y(b.to), y1 = Y(b.from); svg += '<rect class="calm-chart__band" x="' + left + '" width="' + pw + '" y="' + r1(Math.min(y0, y1)) + '" height="' + r1(Math.abs(y1 - y0)) + '" style="--c:' + color(b.tone || 'accent') + '"/>'; });
+    // bars
+    var bars = d.series.map(function (s, k) { return isBar(s) ? k : -1; }).filter(function (k) { return k >= 0; });
+    if (bars.length) {
+      var groups = stacked ? 1 : bars.length, gap = Math.max(2, band * 0.22), inner = band - gap, bw = Math.min(o.barMax || 40, inner / groups);
+      var base = Y(Math.max(S.lo, Math.min(0, S.hi)));
+      for (var i2 = 0; i2 < n; i2++) {
+        var cx = X(i2), accP = 0, accN = 0;
+        bars.forEach(function (k, gi) {
+          var s = d.series[k], v = S.vals[k][i2], vf = S.vis[k];
+          if (v == null || vf <= 0) return;
+          var val = v * vf * self.p, x0, y0, y1, dir;
+          if (stacked) {
+            x0 = cx - bw / 2;
+            if (val >= 0) { y0 = Y(accP + val); y1 = Y(accP); accP += val; } else { y0 = Y(accN); y1 = Y(accN + val); accN += val; }
+            var topmost = bars.slice(gi + 1).every(function (k2) { var v2 = S.vals[k2][i2]; return !v2 || S.vis[k2] <= 0 || (v2 >= 0) !== (val >= 0); });
+            dir = topmost ? (val >= 0 ? 'up' : 'down') : 'none';
+          } else {
+            x0 = cx - groups * bw / 2 + gi * bw + (groups > 1 ? 1 : 0);
+            y0 = Math.min(Y(val), base); y1 = Math.max(Y(val), base); dir = val >= 0 ? 'up' : 'down';
+          }
+          svg += '<path class="calm-chart__bar" data-i="' + i2 + '" data-s="' + k + '" style="--c:' + color(s.color, k, d.series.length === 1) + ';opacity:' + clamp(vf, 0, 1) + '" d="' + bar(x0, y0, Math.max(1, bw - (groups > 1 ? 2 : 0) - (stacked ? 0 : 0)), Math.max(0, y1 - y0 - (stacked && dir === 'none' ? 1 : 0)), stacked && dir === 'none' ? 0 : 4, dir) + '"/>';
+        });
+      }
+    }
+    // lines and areas (with clip for the intro reveal)
+    var clip = this.id + 'c';
+    svg += '<defs><clipPath id="' + clip + '"><rect x="0" y="0" width="' + r1(left + pw * this.p + (spark ? 6 : 8)) + '" height="' + H + '"/></clipPath></defs>';
+    var cum = [];
+    d.series.forEach(function (s, k) {
+      if (isBar(s)) return;
+      var vf = S.vis[k]; if (vf <= 0.01) return;
+      var c = color(s.color, k, d.series.length === 1 || (spark && !s.color)), vals = S.vals[k];
+      var stackA = stacked && self.type === 'area';
+      var shown = vals.map(function (v, i) { if (v == null) return null; var b = stackA ? (cum[i] || 0) : 0; return b + v * (stackA ? vf : 1); });
+      var keep = shown.length > pw * 1.5 ? lttb(shown, Math.round(pw * 1.2)) : null;
+      var idx = keep || shown.map(function (_, i) { return i; });
+      var pts = idx.map(function (i) { return [X(i), shown[i] == null ? null : Y(shown[i])]; });
+      var cf = curveFn(o.curve), area = s.area != null ? s.area : (self.type === 'area' || (spark && o.area !== false));
+      var g = '<g class="calm-chart__series" data-s="' + k + '" style="--c:' + c + ';opacity:' + r1(clamp(vf, 0, 1) * 10) / 10 + '" clip-path="url(#' + clip + ')">';
+      if (area) {
+        var gid = self.id + 'g' + k;
+        g += '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="calm-chart__stop" data-a/><stop offset="1" class="calm-chart__stop"/></linearGradient></defs>';
+        runs(pts).forEach(function (r) {
+          var baseY = stackA ? null : Y(Math.max(S.lo, Math.min(0, S.hi)));
+          var back = stackA ? r.slice().reverse().map(function (p) { var i = idx[pts.indexOf(p)]; return [p[0], Y(cum[i] || 0)]; }) : null;
+          var dA = cf(r) + (back ? 'L' + back.map(function (p) { return r1(p[0]) + ',' + r1(p[1]); }).join('L') : 'L' + r1(r[r.length - 1][0]) + ',' + r1(baseY) + 'L' + r1(r[0][0]) + ',' + r1(baseY)) + 'Z';
+          g += '<path class="calm-chart__area" fill="url(#' + gid + ')" d="' + dA + '"/>';
+        });
+      }
+      var ff = s.forecastFrom != null ? s.forecastFrom : -1;
+      runs(pts).forEach(function (r) {
+        if (ff >= 0) {
+          var cut = idx.indexOf(ff), solid = r.filter(function (p) { return idx[pts.indexOf(p)] <= ff; }), fut = r.filter(function (p) { return idx[pts.indexOf(p)] >= ff; });
+          if (solid.length > 1) g += '<path class="calm-chart__line" d="' + cf(solid) + '"/>';
+          if (fut.length > 1) g += '<path class="calm-chart__line" data-dashed d="' + cf(fut) + '"/>';
+          void cut;
+        } else g += '<path class="calm-chart__line"' + (s.dashed ? ' data-dashed' : '') + ' d="' + cf(r) + '"/>';
+      });
+      if (spark && o.dot !== false) { var lp = pts.filter(function (p) { return p[1] != null; }).pop(); if (lp && self.p >= 1) g += '<circle class="calm-chart__dot" cx="' + r1(lp[0]) + '" cy="' + r1(lp[1]) + '" r="2.75"/>'; }
+      if (o.points && !spark) pts.forEach(function (p) { if (p[1] != null) g += '<circle class="calm-chart__pt" cx="' + r1(p[0]) + '" cy="' + r1(p[1]) + '" r="3"/>'; });
+      svg += g + '</g>';
+      if (stackA) shown.forEach(function (v, i) { if (v != null) cum[i] = v; });
+    });
+    (o.lines || []).forEach(function (l) {
+      var y = r1(Y(l.value)), c = color(l.tone || 'muted');
+      svg += '<g class="calm-chart__ref" style="--c:' + c + '"><line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"/>' + (l.label ? '<text x="' + (left + 4) + '" y="' + (y - 6) + '">' + esc(l.label) + '</text>' : '') + '</g>';
+    });
+    (o.marks || []).forEach(function (m) {
+      var i = typeof m.at === 'number' ? m.at : d.labels.indexOf(m.at); if (i < 0) return;
+      var x = r1(X(i));
+      svg += '<g class="calm-chart__ref" data-v style="--c:' + color(m.tone || 'muted') + '"><line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (top + ph) + '"/>' + (m.label ? '<text x="' + (x + 5) + '" y="' + (top + 10) + '">' + esc(m.label) + '</text>' : '') + '</g>';
+    });
+    if (spark && o.label) this.plot.title = o.label;
+    return { svg: svg, h: H };
+  };
+
+  // Horizontal bars: rankings (top merchants, categories by spend).
+  Chart.prototype.hbar = function (sz, from, t) {
+    var self = this, o = this.o, d = this.data, s = d.series[0] || { values: [] }, n = d.labels.length;
+    var vals = s.values, max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat([o.max || 0, 1]));
+    var labW = Math.min(sz.w * 0.38, Math.max.apply(null, d.labels.map(function (l) { return textW(fmtLabel(l)); }).concat([20])) + 12);
+    var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)); }).concat([20])) + 10;
+    var bs = o.barSize || 30, bh = Math.max(8, bs - 12), pw = Math.max(20, sz.w - labW - valW);
+    var prev = from && from.vals && from.vals[0] && from.vals[0].length === n ? from.vals[0] : null;
+    this.last = { lo: 0, hi: max, vis: [1], vals: [vals.slice()] };
+    var svg = '';
+    for (var i = 0; i < n; i++) {
+      var v = vals[i] || 0; if (prev && t != null) v = lerp(prev[i] || 0, v, t);
+      var y = 4 + i * bs, w = pw * Math.abs(v) / max * this.p;
+      var c = color((o.colors || [])[i] || s.color, o.colors ? i : 0, !o.colors && !o.multicolor);
+      if (o.multicolor) c = color(null, i, false);
+      svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
+        '<text class="calm-chart__hlabel" x="0" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmtLabel(d.labels[i])) + '</text>' +
+        '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
+        '<path class="calm-chart__bar" d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
+        '<text class="calm-chart__hval" x="' + r1(labW + pw + 8) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>';
+    }
+    this.geo = { hbar: true, bs: bs, n: n };
+    return { svg: svg, h: n * bs + 8 };
+  };
+
+  // Donut and pie.
+  Chart.prototype.round = function (sz, from, t) {
+    var self = this, o = this.o, d = this.data, vals = this.vals0(), n = vals.length;
+    var vis = vals.map(function (_, i) { return self.hidden[i] ? 0 : 1; });
+    var V = vals.map(function (v, i) { return Math.max(0, v || 0); });
+    if (from && from.vis && t != null) vis = vis.map(function (v, i) { return lerp(from.vis[i] != null ? from.vis[i] : v, v, t); });
+    this.last = { vis: vals.map(function (_, i) { return self.hidden[i] ? 0 : 1; }), vals: [V.slice()] };
+    var shown = V.map(function (v, i) { return v * vis[i]; }), total = shown.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var size = Math.min(sz.w, sz.h), cx = sz.w / 2, cy = size / 2, ro = size / 2 - 6, ri = this.type === 'pie' ? 0 : ro * (o.thickness ? 1 - o.thickness : 0.64);
+    var a = 0, sweep = Math.PI * 2 * this.p, svg = '<g class="calm-chart__slices">';
+    this.geo = { round: true, cx: cx, cy: cy, ro: ro, ri: ri, angles: [] };
+    shown.forEach(function (v, i) {
+      var a1 = a + v / total * sweep;
+      self.geo.angles.push([a, a1]);
+      if (a1 - a > 0.0005) svg += '<path class="calm-chart__slice" data-i="' + i + '" style="--c:' + color((o.colors || [])[i], i, false) + '" d="' + slice(cx, cy, ro, ri, a, a1) + '"/>';
+      a = a1;
+    });
+    svg += '</g>';
+    if (ri > 0 && o.center !== false) {
+      var tv = this.last.vals[0].reduce(function (s, v, i) { return s + (self.hidden[i] ? 0 : v); }, 0);
+      svg += '<g class="calm-chart__center"><text class="calm-chart__center-val" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(o.centerValue != null ? o.centerValue : fmt(tv, o.format, tv >= 100000)) + '</text>' +
+        '<text class="calm-chart__center-label" x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle">' + esc(o.centerLabel || 'Total') + '</text></g>';
+    }
+    return { svg: svg, h: size };
+  };
+
+  // Gauge: a semicircle with optional tone bands (e.g. budget used).
+  Chart.prototype.gauge = function (sz, from, t) {
+    var o = this.o, min = o.min || 0, max = o.max != null ? o.max : 100, v = o.value != null ? o.value : (this.vals0()[0] || 0);
+    var pv = from && from.value != null && t != null ? lerp(from.value, v, t) : v;
+    this.last = { value: v };
+    var w = sz.w, r = Math.min(w / 2 - 12, sz.h - 44, 150), cx = w / 2, th = Math.max(10, r * 0.15), cy = r + th / 2 + 4;
+    var frac = clamp((pv - min) / ((max - min) || 1), 0, 1) * this.p;
+    var tone = o.tone || 'accent';
+    (o.bands || []).some(function (b) { if (b.to == null || v <= b.to) { tone = b.tone; return true; } return false; });
+    var a0 = -Math.PI / 2, a1 = a0 + Math.PI * frac;
+    var svg = '<path class="calm-chart__track-arc" style="stroke-width:' + th + '" d="' + arcPath(cx, cy, r, a0, Math.PI / 2) + '"/>';
+    if (frac > 0.002) svg += '<path class="calm-chart__gauge" style="--c:' + color(tone) + ';stroke-width:' + th + '" d="' + arcPath(cx, cy, r, a0, a1) + '"/>';
+    svg += '<text class="calm-chart__center-val" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">' + esc(o.centerValue != null ? o.centerValue : fmt(v, o.format)) + '</text>';
+    svg += '<text class="calm-chart__center-label" x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle">' + esc(o.centerLabel || '') + '</text>';
+    svg += '<text class="calm-chart__axis-end" x="' + (cx - r) + '" y="' + r1(cy + th / 2 + 16) + '" text-anchor="middle">' + esc(fmt(min, o.format, true)) + '</text><text class="calm-chart__axis-end" x="' + (cx + r) + '" y="' + r1(cy + th / 2 + 16) + '" text-anchor="middle">' + esc(fmt(max, o.format, true)) + '</text>';
+    this.geo = null;
+    return { svg: svg, h: r1(cy + th / 2 + 22) };
+  };
+  function arcPath(cx, cy, r, a0, a1) { var p = arc(cx, cy, r, a0, a1); return 'M' + r1(p.x0) + ',' + r1(p.y0) + 'A' + r + ',' + r + ' 0 ' + p.large + ' 1 ' + r1(p.x1) + ',' + r1(p.y1); }
+
+  // Heatmap calendar: one cell per day, Monday-first weeks (spend per day, sleep, energy use).
+  Chart.prototype.heatmap = function (sz) {
+    var o = this.o, d = this.data, vals = this.vals0(), days = d.labels.map(asDate);
+    if (!days.length || !days[0]) return { svg: '', h: 0 };
+    var first = days[0], off = (first.getDay() + 6) % 7, cells = vals.length + off, weeks = Math.ceil(cells / 7);
+    var left = 30, top = 18, gap = o.gap != null ? o.gap : 3;
+    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || 18);
+    var max = o.max || Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1])), steps = 5;
+    var svg = '<g class="calm-chart__axis">' + ['Mon', '', 'Wed', '', 'Fri', '', ''].map(function (l, i) { return l ? '<text x="0" y="' + r1(top + i * (cs + gap) + cs / 2) + '" dy="0.32em">' + l + '</text>' : ''; }).join('');
+    var lastM = -1, lastX = null;
+    for (var w = 0; w < weeks; w++) {
+      var dt = new Date(first); dt.setDate(first.getDate() + w * 7 - off);
+      if (dt.getMonth() !== lastM && w < weeks - 1 && (w === 0 ? dt.getDate() <= 7 || weeks < 3 : true) && (lastX == null || w - lastX >= 3)) { lastM = dt.getMonth(); lastX = w; svg += '<text x="' + (left + w * (cs + gap)) + '" y="10">' + MON[dt.getMonth()] + '</text>'; }
+    }
+    svg += '</g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
+    vals.forEach(function (v, i) {
+      var k = i + off, x = left + Math.floor(k / 7) * (cs + gap), y = top + (k % 7) * (cs + gap);
+      var lvl = v == null ? -1 : v <= 0 ? 0 : Math.min(steps - 1, Math.ceil(v / max * (steps - 1)));
+      svg += '<rect class="calm-chart__cell" data-i="' + i + '" data-l="' + lvl + '" x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" rx="' + Math.min(4, cs / 4) + '"/>';
+    });
+    svg += '</g>';
+    var ly = top + 7 * (cs + gap) + 8, lx = left;
+    svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
+    for (var s = 0; s < steps; s++) svg += '<rect class="calm-chart__cell" data-l="' + s + '" x="' + (lx + 34 + s * 14) + '" y="' + ly + '" width="11" height="11" rx="3"/>';
+    svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>';
+    this.geo = { heat: true, cs: cs, gap: gap, left: left, top: top, off: off };
+    this.plot.style.opacity = String(this.p < 1 ? 0.2 + this.p * 0.8 : 1);
+    return { svg: svg, h: ly + 16 };
+  };
+
+  // Scatter: numeric x and y (e.g. amount vs day of month).
+  Chart.prototype.scatter = function (sz) {
+    var self = this, o = this.o, d = this.data, all = [];
+    d.series.forEach(function (s, k) { if (!self.hidden[k]) (s.points || []).forEach(function (p) { all.push(p); }); });
+    var xs = nice(Math.min.apply(null, all.map(function (p) { return p.x; }).concat(o.xMin != null ? [o.xMin] : [])), Math.max.apply(null, all.map(function (p) { return p.x; })), 5);
+    var ys = nice(Math.min.apply(null, all.map(function (p) { return p.y; }).concat(o.zero === false ? [] : [0])), Math.max.apply(null, all.map(function (p) { return p.y; })), 4);
+    var fy = function (v) { return fmt(v, o.format, true); }, fx = function (v) { return fmt(v, o.xFormatNumber || 'number', true); };
+    var left = Math.ceil(Math.max.apply(null, ys.ticks.map(function (v) { return textW(fy(v)); }))) + 10, top = 10, right = 12, bottom = 26;
+    var pw = sz.w - left - right, ph = sz.h - top - bottom;
+    var X = function (v) { return left + (v - xs.lo) / ((xs.hi - xs.lo) || 1) * pw; }, Y = function (v) { return top + ph - (v - ys.lo) / ((ys.hi - ys.lo) || 1) * ph; };
+    var svg = '<g class="calm-chart__grid">' + ys.ticks.map(function (v) { return '<line x1="' + left + '" x2="' + (left + pw) + '" y1="' + r1(Y(v)) + '" y2="' + r1(Y(v)) + '"/>'; }).join('') + '</g>';
+    svg += '<g class="calm-chart__axis">' + ys.ticks.map(function (v) { return '<text x="' + (left - 8) + '" y="' + r1(Y(v)) + '" dy="0.32em" text-anchor="end">' + esc(fy(v)) + '</text>'; }).join('') +
+      xs.ticks.map(function (v) { return '<text x="' + r1(X(v)) + '" y="' + (top + ph + 18) + '" text-anchor="middle">' + esc(fx(v)) + '</text>'; }).join('') + '</g>';
+    var pts = [];
+    d.series.forEach(function (s, k) {
+      if (self.hidden[k]) return;
+      svg += '<g class="calm-chart__series" style="--c:' + color(s.color, k, d.series.length === 1) + '">';
+      (s.points || []).forEach(function (p, j) {
+        var x = X(p.x), y = Y(p.y), r = (p.r || o.radius || 4.5) * self.p;
+        pts.push({ x: x, y: y, s: k, j: j, p: p });
+        svg += '<circle class="calm-chart__pt" data-filled cx="' + r1(x) + '" cy="' + r1(y) + '" r="' + r1(r) + '"/>';
+      });
+      svg += '</g>';
+    });
+    this.last = null;
+    this.geo = { scatter: true, pts: pts };
+    return { svg: svg, h: sz.h };
+  };
+
+  // ---------- interaction ----------
+  Chart.prototype.bind = function () {
+    var self = this, plot = this.plot, pinned = false;
+    function local(e) { var r = plot.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function pick(pt) {
+      var g = self.geo; if (!g) return -1;
+      if (g.round) {
+        var dx = pt.x - g.cx, dy = pt.y - g.cy, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > g.ro + 4 || dist < g.ri - 4) return -1;
+        var a = Math.atan2(dx, -dy); if (a < 0) a += Math.PI * 2;
+        for (var i = 0; i < g.angles.length; i++) if (a >= g.angles[i][0] && a < g.angles[i][1]) return i;
+        return -1;
+      }
+      if (g.hbar) { var i2 = Math.floor((pt.y - 4) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
+      if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= 0 && k < self.vals0().length ? k : -1; }
+      if (g.scatter) { var best = -1, bd = 24 * 24; g.pts.forEach(function (p, i) { var dd = (p.x - pt.x) * (p.x - pt.x) + (p.y - pt.y) * (p.y - pt.y); if (dd < bd) { bd = dd; best = i; } }); return best; }
+      if (pt.x < g.left - 6 || pt.x > g.left + g.pw + 6) return -1;
+      if (g.band) return clamp(Math.floor((pt.x - g.left) / g.band), 0, g.n - 1);
+      return clamp(Math.round((pt.x - g.left) / (g.pw / Math.max(1, g.n - 1))), 0, g.n - 1);
+    }
+    plot.addEventListener('pointermove', function (e) { if (pinned && e.pointerType !== 'mouse' && !e.buttons) return; self.hover(pick(local(e))); });
+    plot.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { pinned = true; self.hover(pick(local(e))); } });
+    plot.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') self.hover(-1); });
+    plot.addEventListener('click', function (e) {
+      var i = pick(local(e)); if (i < 0) return;
+      self.host.dispatchEvent(new CustomEvent('calm:select', { bubbles: true, detail: self.detail(i) }));
+    });
+    doc.addEventListener('pointerdown', function (e) { if (pinned && !plot.contains(e.target)) { pinned = false; self.hover(-1); } });
+    plot.addEventListener('keydown', function (e) {
+      var n = self.geo && self.geo.scatter ? self.geo.pts.length : self.data.labels.length || self.vals0().length; if (!n) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); self.hover(self.active < 0 ? 0 : Math.min(n - 1, self.active + 1)); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); self.hover(self.active < 0 ? n - 1 : Math.max(0, self.active - 1)); }
+      else if (e.key === 'Home') { e.preventDefault(); self.hover(0); } else if (e.key === 'End') { e.preventDefault(); self.hover(n - 1); }
+      else if (e.key === 'Escape') self.hover(-1);
+      else if ((e.key === 'Enter' || e.key === ' ') && self.active >= 0) { e.preventDefault(); self.host.dispatchEvent(new CustomEvent('calm:select', { bubbles: true, detail: self.detail(self.active) })); }
+    });
+    plot.addEventListener('blur', function () { self.hover(-1); });
+  };
+
+  Chart.prototype.detail = function (i) {
+    var d = this.data, g = this.geo || {};
+    if (g.scatter) { var p = g.pts[i]; return { index: p.j, series: d.series[p.s].name, point: p.p }; }
+    return { index: i, label: d.labels[i], values: d.series.map(function (s) { return { name: s.name, value: s.values[i] }; }) };
+  };
+
+  Chart.prototype.hover = function (i, redraw) {
+    var self = this, o = this.o, d = this.data, g = this.geo, tip = this.tip, over = '';
+    if (this.type === 'sparkline' || this.type === 'gauge' || !g) i = -1;
+    if (i === this.active && !redraw) return;
+    this.active = i;
+    [].forEach.call(this.svg.querySelectorAll('[data-active]'), function (el) { el.removeAttribute('data-active'); });
+    this.host.toggleAttribute('data-hovering', i >= 0);
+    var und = this.svg.querySelector('.calm-chart__under'); if (und) und.innerHTML = '';
+    if (i < 0) { this.over.innerHTML = ''; tip.hidden = true; if (g && g.round && !redraw) this.draw(); return; }
+    var rows = [], title = '', ax = 0, ay = 0;
+    function row(c, name, val, strong) { return '<div class="calm-chart__tip-row"' + (strong ? ' data-strong' : '') + '><span class="calm-chart__swatch" style="--c:' + c + '"></span><span>' + esc(name) + '</span><span class="calm-chart__tip-val">' + esc(val) + '</span></div>'; }
+    if (g.round) {
+      var v = this.vals0()[i], tot = this.vals0().reduce(function (s, x, k) { return s + (self.hidden[k] ? 0 : (x || 0)); }, 0);
+      title = fmtLabel(d.labels[i]);
+      rows.push(row(color((o.colors || [])[i], i, false), fmt(v, o.format), tot ? Math.round(v / tot * 100) + '%' : ''));
+      [].forEach.call(this.svg.querySelectorAll('.calm-chart__slice[data-i="' + i + '"]'), function (el) { el.setAttribute('data-active', ''); });
+      var mid = (g.angles[i][0] + g.angles[i][1]) / 2; ax = g.cx + Math.sin(mid) * (g.ro + 6); ay = g.cy - Math.cos(mid) * (g.ro + 6);
+      if (g.ri > 0 && o.center !== false) {
+        var cv = this.svg.querySelector('.calm-chart__center-val'), cl = this.svg.querySelector('.calm-chart__center-label');
+        if (cv) { cv.textContent = fmt(v, o.format, v >= 100000); cl.textContent = fmtLabel(d.labels[i]); }
+        tip.hidden = true; return;
+      }
+    } else if (g.hbar) {
+      title = fmtLabel(d.labels[i]); rows.push(row(color(d.series[0].color, 0, true), d.series[0].name || 'Value', fmt(d.series[0].values[i], o.format)));
+      var hr = this.svg.querySelector('.calm-chart__hrow[data-i="' + i + '"]'); if (hr) hr.setAttribute('data-active', '');
+      ax = this.plot.clientWidth / 2; ay = 4 + i * g.bs;
+    } else if (g.heat) {
+      title = fmtLabel(d.labels[i], 'long'); rows.push(row(color(o.color || 'accent'), o.valueLabel || 'Value', fmt(this.vals0()[i], o.format)));
+      var cell = this.svg.querySelector('.calm-chart__cell[data-i="' + i + '"]'); if (cell) cell.setAttribute('data-active', '');
+      var k = i + g.off; ax = g.left + Math.floor(k / 7) * (g.cs + g.gap) + g.cs / 2; ay = g.top + (k % 7) * (g.cs + g.gap);
+    } else if (g.scatter) {
+      var p = g.pts[i], s = d.series[p.s];
+      title = p.p.label || s.name; rows.push(row(color(s.color, p.s, d.series.length === 1), o.xLabel || 'x', fmt(p.p.x, o.xFormatNumber || 'number')), row(color(s.color, p.s, d.series.length === 1), o.yLabel || 'y', fmt(p.p.y, o.format)));
+      over += '<circle class="calm-chart__hdot" style="--c:' + color(s.color, p.s, d.series.length === 1) + '" cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="7"/>';
+      ax = p.x; ay = p.y;
+    } else {
+      var X = g.X(i), sum = 0, isBarChart = !!g.band;
+      title = o.xFormat ? o.xFormat(d.labels[i]) : fmtLabel(d.labels[i], 'long');
+      var under = this.svg.querySelector('.calm-chart__under');
+      if (isBarChart && under) under.innerHTML = '<rect class="calm-chart__hband" x="' + r1(g.left + g.band * i) + '" y="' + g.top + '" width="' + r1(g.band) + '" height="' + r1(g.ph) + '" rx="6"/>';
+      else over += '<line class="calm-chart__cross" x1="' + r1(X) + '" x2="' + r1(X) + '" y1="' + g.top + '" y2="' + (g.top + g.ph) + '"/>';
+      var cum = 0, minY = Infinity;
+      d.series.forEach(function (s, k) {
+        if (self.hidden[k]) return; var v = s.values[i]; var c = color(s.color, k, d.series.length === 1);
+        rows.push(row(c, s.name, fmt(v, s.format || o.format)));
+        if (v != null) sum += v;
+        if ((s.type || self.type) !== 'bar' && v != null) {
+          var yv = o.stacked && self.type === 'area' ? (cum += v) : v, y = g.Y(yv);
+          minY = Math.min(minY, y);
+          over += '<circle class="calm-chart__hdot" style="--c:' + c + '" cx="' + r1(X) + '" cy="' + r1(y) + '" r="4.5"/>';
+        } else if (v != null) minY = Math.min(minY, g.Y(Math.max(0, v)));
+      });
+      [].forEach.call(this.svg.querySelectorAll('.calm-chart__bar[data-i="' + i + '"]'), function (el) { el.setAttribute('data-active', ''); });
+      if (o.stacked && rows.length > 1) rows.push(row('transparent', 'Total', fmt(sum, o.format), true));
+      ax = X; ay = isFinite(minY) ? minY : g.top;
+    }
+    this.over.innerHTML = over;
+    tip.innerHTML = '<div class="calm-chart__tip-title">' + esc(title) + '</div>' + rows.join('');
+    tip.hidden = false;
+    // place: beside the crosshair, flip near the right edge, keep inside the plot
+    var pw = this.plot.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight, gapX = 14;
+    var left = ax + gapX; if (left + tw > pw - 2) left = ax - gapX - tw; left = clamp(left, 2, Math.max(2, pw - tw - 2));
+    var top = clamp(ay - th - 10, 0, Math.max(0, this.plot.clientHeight - th));
+    if (g.round || g.heat || g.hbar || g.scatter) { left = clamp(ax - tw / 2, 2, Math.max(2, pw - tw - 2)); top = ay - th - 10; if (top < 0) top = ay + (g.heat ? g.cs : 24) + 8; }
+    else if (!g.band) top = clamp(g.top, 0, this.plot.clientHeight - th);
+    tip.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+  };
+
+  // ---------- public API + declarative init ----------
+  function chart(host, cfg) {
+    if (typeof host === 'string') host = doc.querySelector(host);
+    if (!host) return null;
+    if (host._calmChart) { if (cfg) host._calmChart.update(cfg.data, cfg.options); return host._calmChart; }
+    host._calmChart = new Chart(host, cfg || {});
+    return host._calmChart;
+  }
+  function readDecl(el) {
+    var src = el.querySelector('script[type="application/json"]'), json = {};
+    try { json = JSON.parse(src ? src.textContent : el.getAttribute('data-chart') || '{}'); } catch (e) { if (global.console) console.warn('[calm] bad chart JSON', e); }
+    var data = json.data || { labels: json.labels, series: json.series, values: json.values, name: json.name };
+    var opts = Object.assign({}, json.options || {});
+    ['format', 'curve', 'height', 'label'].forEach(function (k) { var v = el.getAttribute('data-' + k); if (v != null) opts[k] = k === 'height' ? +v : v; });
+    ['stacked', 'horizontal', 'area', 'points', 'multicolor'].forEach(function (k) { if (el.hasAttribute('data-' + k)) opts[k] = el.getAttribute('data-' + k) !== 'false'; });
+    if (el.hasAttribute('data-legend')) opts.legend = el.getAttribute('data-legend') !== 'false';
+    if (el.hasAttribute('data-value')) opts.value = +el.getAttribute('data-value');
+    if (el.hasAttribute('data-min')) opts.min = +el.getAttribute('data-min');
+    if (el.hasAttribute('data-max')) opts.max = +el.getAttribute('data-max');
+    if (el.hasAttribute('data-tone')) opts.tone = el.getAttribute('data-tone');
+    return { type: el.getAttribute('data-calm-chart') || 'line', data: data, options: opts };
+  }
+  function initCharts(root) {
+    var list = root.matches && root.matches('[data-calm-chart]') ? [root] : [];
+    list = list.concat([].slice.call(root.querySelectorAll ? root.querySelectorAll('[data-calm-chart]') : []));
+    list.forEach(function (el) { if (el._calmChart || (Calm.managed && Calm.managed(el))) return; chart(el, readDecl(el)); });
+  }
+
+  Calm.chart = chart;
+  Calm.Chart = Chart;
+  Calm.format = fmt;
+  Calm.use(initCharts);
+})(typeof window !== 'undefined' ? window : this);
+
+/* CALMness voice — "say what you see", built on accessible names.
+   Every visible button, link, tab, chip and field is a voice command named by its accessible name, the same
+   name screen readers and Apple Voice Control use (WCAG 2.5.3 Label in Name). Nothing to register: if a control
+   has a good name, it can be spoken to.
+
+   Calm.voice.run('remove weekends')   → finds and presses the control, or asks "which one?" with numbers
+   Calm.voice.commands()               → the current list of speakable controls
+   Calm.voice.setEngine(engine)        → plug in speech recognition (local Whisper, etc.)
+   Calm.voice.listen() / .stop()       → start/stop the engine; partial words arrive as calm:transcript events
+   Calm.voice.announce('Saved')        → polite screen-reader announcement (aria-live)
+   data-calm-say="pin|save view"       → extra spoken names for a control; data-calm-voice="off" leaves a control out
+
+   Requests that match no control (questions like "eating out last 3 months") come back as status "none" so the
+   app's intent layer can handle them. */
+(function (global) {
+  'use strict';
+  var doc = global.document, Calm = global.Calm;
+  if (!doc || !Calm) return;
+
+  var SELECTOR = 'button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], ' +
+    '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"]';
+  var NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, won: 1, to: 2, too: 2, for: 4, ate: 8 };
+  var VERBS = /^(please\s+)?(tap|click|press|hit|push|open|go to|goto|show me|show|select|choose|pick|toggle|switch to|turn on|turn off|check|uncheck)\s+/;
+
+  // ---------- accessible name (the parts of the W3C algorithm that matter here) ----------
+  function textOf(node) {
+    if (node.nodeType === 3) return node.nodeValue;
+    if (node.nodeType !== 1) return '';
+    if (node.getAttribute('aria-hidden') === 'true' || node.hidden) return '';
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEMPLATE') return '';
+    if (tag === 'svg' || tag === 'SVG') { var t = node.querySelector('title'); return t ? t.textContent : ''; }
+    if (tag === 'IMG') return node.getAttribute('alt') || '';
+    if (node.getAttribute('aria-label')) return ' ' + node.getAttribute('aria-label') + ' ';
+    var s = '';
+    for (var c = node.firstChild; c; c = c.nextSibling) s += textOf(c);
+    var block = global.getComputedStyle && /^(block|flex|grid|list-item|table)/.test(global.getComputedStyle(node).display);
+    return block ? ' ' + s + ' ' : s;
+  }
+  function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function nameOf(el) {
+    var by = el.getAttribute('aria-labelledby');
+    if (by) { var n = clean(by.split(/\s+/).map(function (id) { var r = doc.getElementById(id); return r ? textOf(r) : ''; }).join(' ')); if (n) return n; }
+    var al = clean(el.getAttribute('aria-label')); if (al) return al;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+      if (el.labels && el.labels.length) { var l = clean([].map.call(el.labels, textOf).join(' ')); if (l) return l; }
+      if (el.type === 'button' || el.type === 'submit') return clean(el.value);
+      return clean(el.getAttribute('placeholder') || el.getAttribute('title'));
+    }
+    var own = clean(textOf(el)); if (own) return own;
+    return clean(el.getAttribute('title'));
+  }
+  // Text a sighted person sees on the control (for the label-in-name check).
+  function visibleText(el) {
+    var s = '';
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) s += c.nodeValue;
+        else if (c.nodeType === 1 && c.getAttribute('aria-hidden') !== 'true' && !c.hidden && !/^(SCRIPT|STYLE|SVG|svg)$/.test(c.tagName)) walk(c);
+      }
+    })(el);
+    return clean(s);
+  }
+
+  function visible(el) {
+    if (el.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+    if (el.checkVisibility) return el.checkVisibility({ checkVisibilityCSS: true });
+    return el.getClientRects().length > 0;
+  }
+  function onScreen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < global.innerHeight && r.left < global.innerWidth && r.width > 0; }
+  function commands(root) {
+    root = root || doc;
+    var open = doc.querySelector('dialog[open], [popover]:popover-open, .calm-sheet[open]');
+    var scope = root === doc && open ? open : root; // an open dialog or sheet is the whole world
+    return [].slice.call(scope.querySelectorAll(SELECTOR))
+      .filter(function (el) { return visible(el) && !(Calm.managed && Calm.managed(el)) && !el.closest('[data-calm-voice="off"]'); })
+      .map(function (el) { return { el: el, name: nameOf(el), say: (el.getAttribute('data-calm-say') || '').split('|').filter(Boolean), onScreen: onScreen(el) }; })
+      .filter(function (c) { return c.name || c.say.length; });
+  }
+
+  // ---------- matching ----------
+  function norm(s) { return clean(String(s).toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s.$]/gu, ' ')); }
+  function lev(a, b) {
+    if (a === b) return 0; var m = a.length, n = b.length; if (!m || !n) return m || n;
+    var d = [], i, j; for (i = 0; i <= m; i++) { d[i] = [i]; } for (j = 0; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[m][n];
+  }
+  function tokSim(a, b) { if (a === b) return 1; if (a.length > 3 && (b.indexOf(a) === 0 || a.indexOf(b) === 0)) return .9; var d = lev(a, b), L = Math.max(a.length, b.length); return L < 4 ? (d === 0 ? 1 : 0) : Math.max(0, 1 - d / L * 1.3); }
+  function score(query, name) {
+    var q = norm(query), n = norm(name); if (!q || !n) return 0;
+    if (q === n) return 1;
+    var qt = q.split(' '), nt = n.split(' ');
+    // how well each name word is covered by the query, and vice versa (fuzzy, for misheard words)
+    var cover = nt.reduce(function (s, w) { return s + Math.max.apply(null, qt.map(function (x) { return tokSim(x, w); })); }, 0) / nt.length;
+    var prec = qt.reduce(function (s, w) { return s + Math.max.apply(null, nt.map(function (x) { return tokSim(x, w); })); }, 0) / qt.length;
+    var sc = 0.65 * cover + 0.35 * prec;
+    var extra = qt.length - nt.length;
+    if (n.indexOf(q) === 0 || (q.indexOf(n) === 0 && extra <= 1)) sc = Math.max(sc, .88);
+    // a much longer request is a question, not a button press: leave it to the intent layer
+    if (extra > 2) sc = Math.min(sc, .58);
+    return Math.min(.99, sc);
+  }
+  function match(text, root) {
+    var q = norm(text).replace(VERBS, '');
+    return commands(root).map(function (c) {
+      var s = Math.max.apply(null, [score(q, c.name)].concat(c.say.map(function (x) { return score(q, x); })));
+      return { el: c.el, name: c.name, onScreen: c.onScreen, score: Math.round(s * 100) / 100 };
+    }).filter(function (m) { return m.score >= .55; }).sort(function (a, b) { return b.score - a.score || b.onScreen - a.onScreen; });
+  }
+
+  // ---------- numbers (for duplicates, or "show numbers") ----------
+  var layer, numbered = [];
+  function clearNumbers() { numbered = []; if (layer) layer.innerHTML = ''; doc.removeEventListener('scroll', place, true); global.removeEventListener('resize', place); }
+  function showNumbers(items) {
+    if (!layer) { layer = doc.createElement('div'); layer.className = 'calm-voice-layer'; layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer); }
+    numbered = items.slice(0, 99);
+    layer.innerHTML = numbered.map(function (m, i) { return '<span class="calm-voice-num">' + (i + 1) + '</span>'; }).join('');
+    place();
+    doc.addEventListener('scroll', place, true); global.addEventListener('resize', place);
+  }
+  function place() {
+    if (!layer) return;
+    [].forEach.call(layer.children, function (b, i) {
+      var r = numbered[i] && numbered[i].el.getBoundingClientRect(); if (!r) return;
+      b.style.transform = 'translate(' + Math.max(2, Math.round(r.left - 8)) + 'px,' + Math.max(2, Math.round(r.top - 8)) + 'px)';
+    });
+  }
+  function pickNumber(q) {
+    var w = norm(q).replace(/^(number|no)\s+/, ''), n = NUM_WORDS[w] || (/^\d+$/.test(w) ? +w : 0);
+    return n && numbered[n - 1] ? numbered[n - 1] : null;
+  }
+
+  // ---------- doing it ----------
+  function activate(m) {
+    var el = m.el;
+    clearNumbers();
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !/^(button|submit|checkbox|radio)$/.test(el.type)) { el.focus(); announce(m.name); return 'focused'; }
+    el.focus({ preventScroll: true });
+    el.click();
+    announce(m.name);
+    return 'pressed';
+  }
+  function emit(detail) { doc.dispatchEvent(new CustomEvent('calm:voice', { detail: detail })); return detail; }
+
+  // Run one spoken (or typed) command. Returns { status, text, matches, target }.
+  //   pressed / focused — done.  ask — several matched; numbers are showing, say or run('2').  none — not a control (use your intent layer).
+  function run(text, opts) {
+    opts = opts || {};
+    var q = norm(text);
+    if (!q) return emit({ status: 'none', text: text, matches: [] });
+    if (/^(show|show me) (the )?numbers$/.test(q)) { var all = commands(opts.root).filter(function (c) { return c.onScreen; }).map(function (c) { return { el: c.el, name: c.name }; }); showNumbers(all); announce(all.length + ' numbers shown. Say a number.'); return emit({ status: 'ask', text: text, matches: all }); }
+    if (/^(hide|clear) (the )?numbers$|^cancel$/.test(q)) { clearNumbers(); return emit({ status: 'cancelled', text: text, matches: [] }); }
+    if (/^(go )?back$/.test(q)) { clearNumbers(); doc.dispatchEvent(new CustomEvent('calm:back', { cancelable: true })) && global.history.back(); return emit({ status: 'back', text: text, matches: [] }); }
+    var pick = numbered.length && pickNumber(q);
+    if (pick) return emit({ status: activate(pick), text: text, target: pick, matches: [pick] });
+
+    var ms = match(text, opts.root), bare = q.replace(VERBS, '');
+    // what's on screen wins over what isn't: say what you see
+    var seen = ms.filter(function (m) { return m.onScreen; }); if (seen.length && seen[0].score >= ms[0].score - .05) ms = seen.concat(ms.filter(function (m) { return !m.onScreen; }));
+    var top = ms[0], second = ms[1];
+    var exact = top && norm(top.name) === bare && !(second && norm(second.name) === bare && second.onScreen === top.onScreen);
+    var clear = top && (exact || (top.score >= (opts.threshold || .75) || !second && top.score >= .65) && (!second || top.score - second.score >= .12 || top.onScreen && !second.onScreen));
+    if (clear) return emit({ status: activate(top), text: text, target: top, matches: ms });
+    if (top && top.score >= .6) {
+      var close = ms.filter(function (m) { return top.score - m.score < .12 && m.onScreen === top.onScreen; });
+      showNumbers(close);
+      announce(close.length + ' matches for ' + text + '. Say a number.');
+      return emit({ status: 'ask', text: text, matches: close });
+    }
+    clearNumbers();
+    return emit({ status: 'none', text: text, matches: ms });
+  }
+
+  // ---------- announcements ----------
+  var live;
+  function announce(msg) {
+    if (!live) { live = doc.createElement('div'); live.className = 'calm-sr-only'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status'); doc.body.append(live); }
+    live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30);
+  }
+
+  // ---------- speech engine (pluggable; none by default, so nothing listens unless you add one) ----------
+  // engine = { start(handlers: { partial(text), final(text), error(err) }), stop() }
+  var engine = null, listening = false;
+  function setEngine(e) { engine = e; doc.documentElement.toggleAttribute('data-calm-voice', !!e); }
+  function listen(opts) {
+    if (!engine) { emit({ status: 'no-engine', text: '', matches: [] }); return false; }
+    listening = true;
+    engine.start({
+      partial: function (t) { doc.dispatchEvent(new CustomEvent('calm:transcript', { detail: { text: t, final: false } })); },
+      final: function (t) { listening = false; doc.dispatchEvent(new CustomEvent('calm:transcript', { detail: { text: t, final: true } })); if (!opts || opts.run !== false) run(t, opts); },
+      error: function (err) { listening = false; emit({ status: 'error', text: '', matches: [], error: err }); }
+    });
+    return true;
+  }
+  function stop() { if (engine && listening) engine.stop(); listening = false; }
+  function available() { return !!engine; }
+  // For fields: send the words straight to handlers (no command run, no calm:voice). Returns a stop function, or null with no engine.
+  function capture(h) {
+    if (!engine) return null;
+    if (listening) stop();
+    listening = true;
+    var done = false, end = function () { done = true; listening = false; };
+    try {
+      engine.start({
+        partial: function (t) { if (!done) { h.partial && h.partial(t); doc.dispatchEvent(new CustomEvent('calm:transcript', { detail: { text: t, final: false } })); } },
+        final: function (t) { if (done) return; end(); h.final && h.final(t); doc.dispatchEvent(new CustomEvent('calm:transcript', { detail: { text: t, final: true } })); },
+        error: function (err) { if (done) return; end(); h.error && h.error(err); }
+      });
+    } catch (err) { end(); h.error && h.error(err); return null; }
+    return function () { if (!done) { end(); try { engine.stop(); } catch (e) {} } };
+  }
+  // Opt-in browser engine. Note: Safari and Chrome may send audio to Apple or Google; prefer a local engine.
+  function webSpeech(lang) {
+    var SR = global.SpeechRecognition || global.webkitSpeechRecognition; if (!SR) return null;
+    var rec;
+    return {
+      start: function (h) {
+        rec = new SR(); rec.lang = lang || 'en-AU'; rec.interimResults = true; rec.continuous = false;
+        rec.onresult = function (e) { var t = [].map.call(e.results, function (r) { return r[0].transcript; }).join(''); if (e.results[e.results.length - 1].isFinal) h.final(t); else h.partial(t); };
+        rec.onerror = function (e) { h.error(e.error); };
+        rec.start();
+      },
+      stop: function () { if (rec) rec.stop(); }
+    };
+  }
+
+  // Live audit of the current page, including controls scripts created (chart legends, toasts...).
+  // Returns [{ el, problem, name, label }]. Problems: 'no name', 'label not in name'.
+  function audit(root) {
+    var squash = function (x) { return norm(x).replace(/\s/g, ''); };
+    return [].slice.call((root || doc).querySelectorAll(SELECTOR)).filter(visible).map(function (el) {
+      var name = nameOf(el), label = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? '' : visibleText(el);
+      if (!name) return { el: el, problem: 'no name', name: name, label: label };
+      if (label && squash(name).indexOf(squash(label)) < 0) return { el: el, problem: 'label not in name', name: name, label: label };
+      return null;
+    }).filter(Boolean);
+  }
+
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && numbered.length) clearNumbers(); });
+
+  Calm.voice = { run: run, audit: audit, match: match, commands: commands, nameOf: nameOf, visibleText: visibleText, showNumbers: function () { return run('show numbers'); }, clearNumbers: clearNumbers,
+    announce: announce, setEngine: setEngine, listen: listen, stop: stop, available: available, capture: capture, engines: { webSpeech: webSpeech } };
+})(typeof window !== 'undefined' ? window : this);
+
+/* CALMness pick: finding and choosing things.
+   - Search field (.calm-search): a search box with a mic. On touch with a speech engine, tapping it listens;
+     the words appear live, and the end button switches between voice and keyboard. Typing is the fallback.
+   - All bubble levels and search (.calm-menu[data-pointed]): sections show their first few, then a row that
+     drills into a second level; a search at the top finds any place across levels.
+   - Smart dropdown (select[data-calm-combo]): pick from a list, or pick or add ("create").
+   Needs calmness.js; uses Calm.voice when it is loaded. */
+(function (global) {
+  'use strict';
+  var doc = global.document, Calm = global.Calm;
+  if (!doc || !Calm) return;
+  var uid = 0, DONE = '__calmPick';
+  function once(el, key) { el[DONE] = el[DONE] || {}; if (el[DONE][key]) return false; el[DONE][key] = true; return true; }
+  function $$(root, sel) {
+    var list = [].slice.call((root.querySelectorAll ? root : doc).querySelectorAll(sel));
+    if (root.nodeType === 1 && root.matches(sel)) list.unshift(root);
+    return list.filter(function (el) { return !Calm.managed(el); });
+  }
+  function emit(el, name, detail, cancelable) { var e = new CustomEvent('calm:' + name, { bubbles: true, cancelable: !!cancelable, detail: detail }); el.dispatchEvent(e); return e; }
+  function mm(q) { return !!(global.matchMedia && global.matchMedia(q).matches); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9$]+/g, ' ').trim(); }
+  function announce(t) { if (Calm.voice) Calm.voice.announce(t); }
+
+  // ---------- matching: whole label > label start > word start > anywhere ----------
+  function score(label, q) {
+    var l = norm(label), n = norm(q); if (!n) return 0;
+    if (l === n) return 4;
+    if (l.indexOf(n) === 0) return 3;
+    if ((' ' + l).indexOf(' ' + n) >= 0) return 2;
+    if (l.indexOf(n) >= 0) return 1;
+    var words = n.split(' '), lw = l.split(' '); // every typed word starts some word of the label
+    if (words.length > 1 && words.every(function (w) { return (' ' + l).indexOf(' ' + w) >= 0; })) return 1;
+    // near: a typed word and a label word share their first 4+ letters ("grocery" ~ "Groceries", "coffee beans" ~ "Coffee")
+    return words.some(function (w) { return lw.some(function (x) { var k = 0; while (k < w.length && k < x.length && w[k] === x[k]) k++; return k >= 4 || (k >= 3 && k === Math.min(w.length, x.length)); }); }) ? 0.5 : 0;
+  }
+  function markNear(label, q) { // bold the shared start of the closest word
+    var words = norm(q).split(' '), best = null;
+    label.split(/(\s+)/).forEach(function (part, i, all) {
+      var p = norm(part); if (!p) return;
+      words.forEach(function (w) { var k = 0; while (k < w.length && k < p.length && w[k] === p[k]) k++; if (k >= 3 && (!best || k > best.k)) best = { i: i, k: k }; });
+    });
+    if (!best) return esc(label);
+    var parts = label.split(/(\s+)/);
+    return parts.map(function (part, i) { return i === best.i ? '<mark class="calm-hit">' + esc(part.slice(0, best.k)) + '</mark>' + esc(part.slice(best.k)) : esc(part); }).join('');
+  }
+  function mark(label, q) {
+    var n = String(q || '').trim(); if (!n) return esc(label);
+    var i = label.toLowerCase().indexOf(n.toLowerCase());
+    if (i < 0) return markNear(label, q);
+    return esc(label.slice(0, i)) + '<mark class="calm-hit">' + esc(label.slice(i, i + n.length)) + '</mark>' + esc(label.slice(i + n.length));
+  }
+
+  // ---------- voice-first or keyboard-first ----------
+  // Touch-only devices start with voice; anything with a fine pointer (iPad with trackpad, Mac) starts with the keyboard.
+  // data-calm-input="voice" | "keyboard" on any ancestor overrides it (mockups of a phone on a desktop page).
+  function prefersVoice(el) {
+    var o = el.closest && el.closest('[data-calm-input]');
+    if (o) return o.getAttribute('data-calm-input') === 'voice';
+    return mm('(pointer: coarse)') && !mm('(any-pointer: fine)');
+  }
+  function voiceOn() { return !!(Calm.voice && Calm.voice.available && Calm.voice.available()); }
+
+  // ---------- search field ----------
+  function searchField(wrap, onText) {
+    if (wrap.__calmSearch) { wrap.__calmSearch.onText = onText; return wrap.__calmSearch; }
+    var ph = wrap.getAttribute('data-placeholder') || 'Search';
+    var vph = wrap.getAttribute('data-voice-placeholder') || ('Tap and say it, or type');
+    var input = wrap.querySelector('input');
+    if (!input) {
+      wrap.innerHTML = Calm.icon('search') + '<input class="calm-search__input" type="search" autocomplete="off" spellcheck="false">';
+      input = wrap.querySelector('input');
+    } else input.classList.add('calm-search__input');
+    if (!input.getAttribute('aria-label') && !input.id) input.setAttribute('aria-label', wrap.getAttribute('data-label') || ph);
+    var btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'calm-search__mode'; wrap.appendChild(btn);
+    var note = doc.createElement('div'); note.className = 'calm-search__note'; note.setAttribute('aria-live', 'polite');
+    wrap.insertAdjacentElement('afterend', note);
+    var api = { input: input, onText: onText, mode: 'keyboard', stop: null, silence: 0 };
+
+    function setBtn() {
+      var listening = wrap.hasAttribute('data-listening');
+      var showMic = api.mode === 'voice' ? !listening : voiceOn() && prefersVoice(wrap);
+      btn.hidden = !(listening || showMic);
+      var label = listening ? 'Type instead' : (api.mode === 'voice' ? 'Say it' : 'Use voice');
+      btn.innerHTML = Calm.icon(listening ? 'keyboard' : 'mic'); btn.setAttribute('aria-label', label); btn.title = label;
+    }
+    function setMode(mode) {
+      api.mode = mode;
+      wrap.toggleAttribute('data-voice-first', mode === 'voice');
+      input.readOnly = mode === 'voice';
+      input.placeholder = mode === 'voice' ? vph : ph;
+      setBtn();
+    }
+    function endListening() {
+      clearTimeout(api.silence); api.silence = 0;
+      if (api.stop) { var s = api.stop; api.stop = null; s(); }
+      wrap.removeAttribute('data-listening'); setBtn();
+      input.placeholder = api.mode === 'voice' ? vph : ph;
+    }
+    function fail(why) {
+      endListening();
+      note.innerHTML = esc(why === 'no-engine' ? "Voice isn't available here." : "Didn't catch that.") + ' <button type="button">Type instead</button>';
+      note.querySelector('button').addEventListener('click', function () { toKeyboard(true); });
+    }
+    function listen() {
+      note.textContent = '';
+      if (!voiceOn()) { setMode('keyboard'); fail('no-engine'); return; }
+      endListening();
+      wrap.setAttribute('data-listening', ''); input.placeholder = 'Listening…'; setBtn();
+      var heard = false;
+      var arm = function () { clearTimeout(api.silence); api.silence = setTimeout(function () { if (!heard) fail('silence'); else if (api.stop) endListening(); }, 5000); };
+      api.stop = Calm.voice.capture({
+        partial: function (t) { heard = true; arm(); input.value = t; api.onText(t, { final: false, voice: true }); },
+        final: function (t) { api.stop = null; endListening(); input.value = t; if (!t.trim()) { fail('silence'); return; } api.onText(t, { final: true, voice: true }); },
+        error: function () { api.stop = null; fail('error'); }
+      });
+      if (!api.stop) { wrap.removeAttribute('data-listening'); fail('no-engine'); return; }
+      arm();
+    }
+    function toKeyboard(focus) {
+      endListening(); setMode('keyboard'); note.textContent = '';
+      if (focus) { input.focus(); var n = input.value.length; try { input.setSelectionRange(n, n); } catch (e) {} }
+    }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (wrap.hasAttribute('data-listening')) toKeyboard(true);
+      else { setMode('voice'); listen(); }
+    });
+    input.addEventListener('click', function () { if (api.mode === 'voice' && !wrap.hasAttribute('data-listening')) listen(); });
+    input.addEventListener('keydown', function (e) { if (api.mode === 'voice' && e.key === 'Enter' && !wrap.hasAttribute('data-listening')) { e.preventDefault(); listen(); } });
+    input.addEventListener('input', function () { if (api.mode === 'keyboard') api.onText(input.value, { final: false, voice: false }); });
+    api.reset = function () { endListening(); note.textContent = ''; input.value = ''; setMode(voiceOn() && prefersVoice(wrap) ? 'voice' : 'keyboard'); };
+    api.listen = listen; api.toKeyboard = toKeyboard; api.end = endListening;
+    api.reset();
+    wrap.__calmSearch = api;
+    return api;
+  }
+
+  // ---------- All bubble: sections, levels, search ----------
+  function itemLabel(it) {
+    var l = it.querySelector(':scope > .calm-menu__label');
+    if (l) return l;
+    var texts = [].filter.call(it.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (!texts.length) return null;
+    l = doc.createElement('span'); l.className = 'calm-menu__label';
+    l.textContent = texts.map(function (n) { return n.textContent; }).join('').trim();
+    it.insertBefore(l, texts[0]); texts.forEach(function (n) { n.remove(); });
+    return l;
+  }
+  function initNavMenu(m) {
+    if (!once(m, 'nav')) return;
+    var body = m.querySelector(':scope > .calm-menu__body');
+    if (!body) { body = doc.createElement('div'); body.className = 'calm-menu__body'; while (m.firstChild) body.appendChild(m.firstChild); m.appendChild(body); }
+    var reposition = function () { m.dispatchEvent(new CustomEvent('calm:reposition')); };
+
+    // sections: a separator with text starts one; an empty separator ends it
+    var sections = {}, cur = null, n = 0, defMax = m.hasAttribute('data-section-max') ? +m.getAttribute('data-section-max') : Infinity;
+    [].slice.call(body.children).forEach(function (el) {
+      if (el.classList.contains('calm-menu__sep')) {
+        var name = el.textContent.trim();
+        cur = name ? { id: 's' + (n++), name: name, sep: el, items: [], max: el.hasAttribute('data-max') ? +el.getAttribute('data-max') || Infinity : defMax, more: el.getAttribute('data-more') } : null;
+        if (cur) sections[cur.id] = cur;
+        return;
+      }
+      if (!el.classList.contains('calm-menu__item')) return;
+      var lab = itemLabel(el);
+      el.__label = lab ? lab.textContent : el.textContent.trim();
+      if (cur) {
+        el.setAttribute('data-section', cur.id); cur.items.push(el);
+        var inn = doc.createElement('span'); inn.className = 'calm-menu__in'; inn.textContent = cur.name;
+        (lab || el).insertAdjacentElement('afterend', inn);
+      }
+    });
+    Object.keys(sections).forEach(function (id) {
+      var s = sections[id];
+      if (s.items.length <= s.max + 1) return; // hiding just one isn't worth a level
+      s.items.forEach(function (it, i) { if (i >= s.max) it.setAttribute('data-overflow', ''); });
+      var more = doc.createElement('button'); more.type = 'button';
+      more.className = 'calm-menu__item calm-menu__more'; more.setAttribute('role', 'menuitem'); more.setAttribute('data-keep-open', '');
+      more.setAttribute('aria-haspopup', 'menu');
+      more.innerHTML = '<span class="calm-menu__label">' + esc(s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase())) + '</span>' + Calm.icon('chevron-right');
+      more.addEventListener('click', function () { openLevel(s); });
+      s.items[s.items.length - 1].insertAdjacentElement('afterend', more);
+      s.moreBtn = more;
+    });
+
+    // back row, empty state, "opening…" row
+    var back = doc.createElement('button'); back.type = 'button';
+    back.className = 'calm-menu__item calm-menu__back'; back.setAttribute('role', 'menuitem'); back.setAttribute('data-keep-open', '');
+    back.addEventListener('click', function () { closeLevel(); });
+    var empty = doc.createElement('div'); empty.className = 'calm-menu__empty';
+    var going = doc.createElement('div'); going.className = 'calm-menu__going'; going.setAttribute('role', 'status');
+    body.insertBefore(going, body.firstChild); body.insertBefore(back, body.firstChild);
+    body.appendChild(empty);
+
+    // search
+    var field = null, head = null;
+    if (m.hasAttribute('data-search')) {
+      head = doc.createElement('div'); head.className = 'calm-menu__head';
+      var w = doc.createElement('div'); w.className = 'calm-search';
+      w.setAttribute('data-placeholder', m.getAttribute('data-search') || 'Find a place');
+      w.setAttribute('data-voice-placeholder', m.getAttribute('data-voice-search') || 'Tap and say a place');
+      head.appendChild(w); body.insertBefore(head, body.firstChild);
+      field = searchField(w, search);
+      field.input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); var f = visible()[0]; if (f) f.focus(); }
+        if (e.key === 'Enter' && field.mode === 'keyboard') { var h = hits()[0]; if (h) { e.preventDefault(); h.click(); } }
+        if (e.key === 'Backspace' && !field.input.value && m.hasAttribute('data-level')) { e.preventDefault(); closeLevel(); }
+      });
+    }
+    var level = null, timer = 0;
+    function items() { return [].slice.call(body.querySelectorAll(':scope > .calm-menu__item:not(.calm-menu__more):not(.calm-menu__back)')); }
+    function visible() { return [].slice.call(body.querySelectorAll(':scope > .calm-menu__item')).filter(function (i) { return i.offsetParent !== null; }); }
+    function hits() { return items().filter(function (i) { return i.hasAttribute('data-hit'); }).sort(function (a, b) { return a.__rank - b.__rank; }); }
+    function openLevel(s) {
+      cancelGoing(); if (field && field.input.value) { field.input.value = ''; search(''); }
+      level = s; m.setAttribute('data-level', s.id); m.removeAttribute('data-level-out');
+      s.items.forEach(function (it) { it.setAttribute('data-in-level', ''); });
+      back.innerHTML = Calm.icon('chevron-left') + '<span class="calm-menu__label">' + esc(s.name) + '</span>';
+      back.setAttribute('aria-label', 'Back from ' + s.name);
+      reposition(); (s.items[0] || back).focus({ preventScroll: true });
+      announce(s.name + ', ' + s.items.length + ' places');
+    }
+    function closeLevel() {
+      if (!level) return; var s = level; level = null;
+      m.removeAttribute('data-level'); m.setAttribute('data-level-out', '');
+      setTimeout(function () { m.removeAttribute('data-level-out'); }, 260);
+      items().forEach(function (it) { it.removeAttribute('data-in-level'); });
+      reposition(); if (s.moreBtn) s.moreBtn.focus({ preventScroll: true });
+    }
+    function cancelGoing() { clearTimeout(timer); timer = 0; going.removeAttribute('data-show'); going.textContent = ''; }
+    function search(text, how) {
+      how = how || {};
+      cancelGoing();
+      var q = String(text || '').trim();
+      if (level && q) { level.items.forEach(function (it) { it.removeAttribute('data-in-level'); }); level = null; m.removeAttribute('data-level'); }
+      m.toggleAttribute('data-searching', !!q);
+      var count = 0;
+      items().forEach(function (it, i) {
+        var lab = it.querySelector(':scope > .calm-menu__label'), sc = q ? score(it.__label, q) : 0;
+        if (lab) lab.innerHTML = q && sc ? mark(it.__label, q) : esc(it.__label);
+        if (q && sc) { it.setAttribute('data-hit', ''); it.__rank = (5 - sc) * 100 + i; it.style.setProperty('--_rank', it.__rank); count++; }
+        else { it.removeAttribute('data-hit'); it.style.removeProperty('--_rank'); }
+      });
+      if (q && !count) {
+        empty.innerHTML = '<span>No place called “' + esc(q) + '”.</span><button type="button" class="calm-btn" data-variant="soft" data-size="sm">' + Calm.icon('audio-lines') + 'Ask instead</button>';
+        empty.querySelector('button').addEventListener('click', function () { emit(m, 'ask', { text: q }); m.hidePopover && m.hidePopover(); });
+        empty.setAttribute('data-show', '');
+      } else empty.removeAttribute('data-show');
+      if (q) announce(count ? count + (count === 1 ? ' place' : ' places') : 'No places match');
+      // Spoken, and one clear answer: open it after a short pause you can cancel.
+      if (how.final && how.voice && count) {
+        var h = hits(), best = h[0], clear = h.length === 1 || score(best.__label, q) === 4;
+        if (clear) {
+          going.innerHTML = '<span>Opening ' + esc(best.__label) + '</span><button type="button">Cancel</button>';
+          going.querySelector('button').addEventListener('click', function () { cancelGoing(); best.focus(); });
+          going.setAttribute('data-show', ''); going.style.setProperty('--_t', '1500ms');
+          timer = setTimeout(function () { cancelGoing(); best.click(); }, 1500);
+        }
+      }
+      reposition();
+    }
+    body.addEventListener('pointerdown', function (e) { if (timer && !going.contains(e.target)) cancelGoing(); });
+    m.addEventListener('keydown', function (e) {
+      var t = doc.activeElement;
+      if (e.key === 'ArrowRight' && t && t.classList.contains('calm-menu__more')) { e.preventDefault(); t.click(); }
+      if (e.key === 'ArrowLeft' && level && t && t.classList.contains('calm-menu__item')) { e.preventDefault(); closeLevel(); }
+      // type to search: a letter on an item goes into the search box
+      if (field && field.mode === 'keyboard' && t && t.classList.contains('calm-menu__item') && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) field.input.focus();
+      if (timer && e.key !== 'Tab') cancelGoing();
+    });
+    m.addEventListener('toggle', function (e) {
+      if (e.newState === 'open') return;
+      cancelGoing();
+      if (level) { level.items.forEach(function (it) { it.removeAttribute('data-in-level'); }); level = null; m.removeAttribute('data-level'); }
+      if (field) { field.reset(); search(''); }
+    });
+    m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
+    // Drawn-open examples can start with a query: data-query="gro".
+    if (field && m.getAttribute('data-query')) { field.input.value = m.getAttribute('data-query'); search(field.input.value); }
+  }
+
+  // ---------- smart dropdown ----------
+  function initCombo(sel) {
+    if (sel.__calmCombo || !once(sel, 'combo')) return sel.__calmCombo;
+    var creatable = sel.getAttribute('data-calm-combo') === 'create', id = 'calm-combo-' + (++uid);
+    var label = sel.closest('label') || (sel.id && doc.querySelector('label[for="' + sel.id + '"]'));
+    var labelText = sel.getAttribute('aria-label') || (label ? (label.querySelector('.calm-field__label') || label).textContent.trim() : '') || 'Choose';
+    var ctl = doc.createElement('span'); ctl.className = 'calm-field__control calm-combo';
+    ctl.innerHTML = '<span class="calm-combo__lead calm-field__affix"></span><input id="' + id + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '-list" aria-haspopup="listbox" autocomplete="off" spellcheck="false"><button type="button" class="calm-combo__toggle" tabindex="-1" aria-label="Show options" title="Show options">' + Calm.icon('chevron-down') + '</button>';
+    sel.parentNode.insertBefore(ctl, sel);
+    sel.hidden = true; sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    var input = ctl.querySelector('input'), lead = ctl.querySelector('.calm-combo__lead'), toggle = ctl.querySelector('.calm-combo__toggle');
+    if (sel.getAttribute('aria-label')) input.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    if (label && label.getAttribute('for') === sel.id) label.setAttribute('for', id);
+    if (sel.disabled) input.disabled = true;
+    if (sel.required) input.setAttribute('aria-required', 'true');
+    input.placeholder = sel.getAttribute('data-placeholder') || (creatable ? 'Search or add' : 'Search');
+
+    var list = doc.createElement('div'); list.className = 'calm-combo__list'; list.id = id + '-list'; list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', labelText);
+    var live = doc.createElement('div'); live.className = 'calm-sr-only'; live.setAttribute('aria-live', 'polite');
+    var pop = doc.createElement('div'); pop.className = 'calm-combo__pop'; pop.setAttribute('popover', 'manual');
+    pop.appendChild(list); pop.appendChild(live);
+    (label && label.contains(sel) ? label : ctl).insertAdjacentElement('afterend', pop);
+    var sheet = null, sheetSearch = null, active = null, opts = [], createRow = null, emptyRow = null, query = '', sheetOpen = false;
+
+    function model() {
+      var out = [];
+      [].forEach.call(sel.options, function (o) {
+        if (o.value === '' && !o.textContent.trim()) return;
+        if (o.value === '' && o.hasAttribute('data-placeholder')) return;
+        out.push({ value: o.value, label: o.textContent.trim(), icon: o.getAttribute('data-icon'), hint: o.getAttribute('data-hint'),
+          group: o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : '', disabled: o.disabled });
+      });
+      return out;
+    }
+    function render() {
+      var m = model(), g = null, html = '';
+      m.forEach(function (o, i) {
+        if (o.group !== g) { g = o.group; if (g) html += '<div class="calm-combo__group" role="presentation">' + esc(g) + '</div>'; }
+        html += '<div class="calm-combo__opt" role="option" id="' + id + '-o' + i + '" data-i="' + i + '" aria-selected="' + (o.value === sel.value) + '"' + (o.disabled ? ' aria-disabled="true"' : '') + '>' +
+          (o.icon ? Calm.icon(o.icon) : '') + '<span class="calm-combo__text"><span class="calm-combo__label">' + esc(o.label) + '</span>' + (o.hint ? '<span class="calm-combo__hint">' + esc(o.hint) + '</span>' : '') + '</span></div>';
+      });
+      html += '<div class="calm-combo__empty" hidden>No match</div>';
+      if (creatable) html += '<div class="calm-combo__opt" role="option" id="' + id + '-add" data-create hidden aria-selected="false"></div>';
+      list.innerHTML = html;
+      opts = m;
+      createRow = list.querySelector('[data-create]'); emptyRow = list.querySelector('.calm-combo__empty');
+      show();
+    }
+    function selected() { for (var i = 0; i < opts.length; i++) if (opts[i].value === sel.value) return opts[i]; return null; }
+    function show() {
+      var s = selected();
+      if (!ctl.contains(doc.activeElement) || !ctl.hasAttribute('data-open')) input.value = s ? s.label : '';
+      lead.innerHTML = s && s.icon ? Calm.icon(s.icon) : '';
+    }
+    function rows() { // in display order: ranked matches, then Add last
+      return [].slice.call(list.querySelectorAll('.calm-combo__opt')).filter(function (r) { return !r.hidden && r.getAttribute('aria-disabled') !== 'true'; })
+        .sort(function (a, b) { return (a.hasAttribute('data-create') ? 1 : 0) - (b.hasAttribute('data-create') ? 1 : 0) || (+a.style.getPropertyValue('--_rank') || 0) - (+b.style.getPropertyValue('--_rank') || 0); }); }
+    function setActive(r) {
+      if (active) active.removeAttribute('data-active');
+      active = r || null;
+      if (active) { active.setAttribute('data-active', ''); input.setAttribute('aria-activedescendant', active.id); active.scrollIntoView({ block: 'nearest' }); }
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function filter(q, how) {
+      query = String(q || '').trim(); how = how || {};
+      list.toggleAttribute('data-searching', !!query);
+      var count = 0, exact = null;
+      [].forEach.call(list.querySelectorAll('.calm-combo__opt:not([data-create])'), function (r) {
+        var o = opts[+r.getAttribute('data-i')], sc = query ? score(o.label, query) : 1;
+        r.hidden = !sc;
+        r.querySelector('.calm-combo__label').innerHTML = query && sc ? mark(o.label, query) : esc(o.label);
+        if (query && sc) { r.style.setProperty('--_rank', (5 - sc) * 1000 + +r.getAttribute('data-i')); count++; if (sc === 4) exact = r; }
+        else r.style.removeProperty('--_rank');
+      });
+      if (createRow) {
+        var canAdd = !!query && !exact;
+        createRow.hidden = !canAdd; createRow.removeAttribute('data-failed'); createRow.removeAttribute('data-busy');
+        if (canAdd) createRow.innerHTML = Calm.icon('plus') + '<span class="calm-combo__text"><span>Add “' + esc(clean(query)) + '”</span></span>';
+      }
+      emptyRow.hidden = !(query && !count && !creatable);
+      live.textContent = query ? (count ? count + (count === 1 ? ' option' : ' options') : 'No match') + (createRow && !createRow.hidden ? '. Add ' + clean(query) + ' is available' : '') : '';
+      var r = rows(); setActive(query ? r[0] : (list.querySelector('[aria-selected="true"]:not([hidden])') || r[0]));
+      // Spoken: an exact name picks it. Voice never adds anything new: that waits for a tap.
+      if (how.final && how.voice && exact) setTimeout(function () { choose(exact); }, 450);
+    }
+    function clean(s) { return String(s).trim().replace(/\s+/g, ' '); }
+    function slug(s) { return norm(s).replace(/ /g, '-') || 'item'; }
+    function commit(value, created) {
+      sel.value = value;
+      [].forEach.call(list.querySelectorAll('.calm-combo__opt'), function (r) { r.setAttribute('aria-selected', String(!r.hasAttribute('data-create') && opts[+r.getAttribute('data-i')] && opts[+r.getAttribute('data-i')].value === value)); });
+      close(false);
+      show();
+      var s = selected();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      emit(sel, 'pick', { value: value, label: s ? s.label : value, created: !!created });
+      announce((created ? 'Added ' : '') + (s ? s.label : value));
+    }
+    function create(text) {
+      var labelNew = clean(text); if (!labelNew || createRow.hasAttribute('data-busy')) return;
+      var pending = null;
+      var ev = emit(sel, 'create', { label: labelNew, value: slug(labelNew), waitUntil: function (p) { pending = p; } }, true);
+      if (ev.defaultPrevented) return;
+      createRow.setAttribute('data-busy', ''); createRow.innerHTML = Calm.icon('loader') + '<span class="calm-combo__text"><span>Adding “' + esc(labelNew) + '”…</span></span>';
+      Promise.resolve(pending).then(function (res) {
+        var value = typeof res === 'string' ? res : (res && res.value) || slug(labelNew);
+        var lab = (res && typeof res === 'object' && res.label) || labelNew;
+        if (![].some.call(sel.options, function (o) { return o.value === value; })) {
+          var o = new Option(lab, value);
+          var grp = res && typeof res === 'object' && res.group && [].filter.call(sel.querySelectorAll('optgroup'), function (g) { return g.label === res.group; })[0];
+          (grp || sel).appendChild(o);
+        }
+        render(); commit(value, true);
+      }, function () {
+        createRow.removeAttribute('data-busy'); createRow.setAttribute('data-failed', '');
+        createRow.innerHTML = Calm.icon('circle-alert') + '<span class="calm-combo__text"><span>Couldn’t add “' + esc(labelNew) + '”. Tap to try again.</span></span>';
+      });
+    }
+    function choose(r) {
+      if (!r) return;
+      if (r.hasAttribute('data-create')) { create(query); return; }
+      commit(opts[+r.getAttribute('data-i')].value, false);
+    }
+    // Desktop and iPad: a list under the field. Phone: a bottom sheet with a voice-first search.
+    function useSheet() { return mm('(pointer: coarse) and (max-width: 640px)') || (!!ctl.closest('[data-calm-input="voice"]') && mm('(max-width: 640px)')); }
+    function place() {
+      var r = ctl.getBoundingClientRect(), vh = global.innerHeight, below = vh - r.bottom - 12, above = r.top - 12;
+      var up = below < 220 && above > below, maxh = Math.min(340, up ? above : below);
+      pop.style.setProperty('--_w', Math.max(r.width, 220) + 'px'); pop.style.setProperty('--_left', Math.min(r.left, global.innerWidth - Math.max(r.width, 220) - 8) + 'px');
+      pop.style.setProperty('--_maxh', maxh + 'px');
+      pop.style.setProperty('--_top', (up ? r.top - 6 - Math.min(maxh, pop.scrollHeight) : r.bottom + 6) + 'px');
+    }
+    function open() {
+      if (input.disabled) return;
+      if (useSheet()) { openSheet(); return; }
+      if (ctl.hasAttribute('data-open')) return;
+      ctl.setAttribute('data-open', ''); input.setAttribute('aria-expanded', 'true');
+      if (pop.parentNode !== list.parentNode || list.parentNode !== pop) pop.insertBefore(list, live);
+      try { pop.showPopover(); } catch (e) {}
+      filter(''); place();
+      global.addEventListener('resize', place); doc.addEventListener('scroll', place, true);
+    }
+    function close(revert) {
+      if (sheetOpen) { sheetOpen = false; if (sheetSearch) sheetSearch.end(); sheet.close(); }
+      if (!ctl.hasAttribute('data-open')) { if (revert !== false) show(); return; }
+      ctl.removeAttribute('data-open'); input.setAttribute('aria-expanded', 'false'); setActive(null);
+      try { pop.hidePopover(); } catch (e) {}
+      global.removeEventListener('resize', place); doc.removeEventListener('scroll', place, true);
+      if (revert !== false) { query = ''; show(); }
+    }
+    function openSheet() {
+      if (!sheet) {
+        sheet = doc.createElement('dialog'); sheet.className = 'calm-dialog calm-sheet calm-combo__sheet';
+        sheet.setAttribute('aria-label', labelText);
+        sheet.innerHTML = '<div class="calm-dialog__inner"><div class="calm-combo__sheet-head"><span class="calm-dialog__title">' + esc(labelText) + '</span>' +
+          '<button type="button" class="calm-btn" data-variant="ghost" data-icon-only aria-label="Close" title="Close">' + Calm.icon('x') + '</button></div><div class="calm-search"></div></div>';
+        pop.insertAdjacentElement('afterend', sheet);
+        var w = sheet.querySelector('.calm-search');
+        w.setAttribute('data-placeholder', creatable ? 'Search or add' : 'Search'); w.setAttribute('data-voice-placeholder', 'Tap and say it, or type');
+        w.setAttribute('data-label', 'Search ' + labelText.toLowerCase());
+        sheetSearch = searchField(w, function (t, how) { filter(t, how); });
+        sheetSearch.input.setAttribute('role', 'combobox'); sheetSearch.input.setAttribute('aria-controls', list.id); sheetSearch.input.setAttribute('aria-expanded', 'true');
+        sheetSearch.input.addEventListener('keydown', keys);
+        sheet.querySelector('.calm-combo__sheet-head button').addEventListener('click', function () { close(); });
+        sheet.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+        sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+      }
+      sheet.querySelector('.calm-dialog__inner').appendChild(list); sheet.querySelector('.calm-dialog__inner').appendChild(live);
+      sheetOpen = true; sheet.showModal(); sheetSearch.reset(); filter('');
+      // Tapping the field is the gesture: on a voice-first phone, start listening straight away.
+      if (sheetSearch.mode === 'voice') sheetSearch.listen();
+    }
+    function keys(e) {
+      var r = rows(), i = r.indexOf(active);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!ctl.hasAttribute('data-open') && !sheetOpen) { open(); return; } setActive(r[Math.min(i + 1, r.length - 1)]); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(r[Math.max(i - 1, 0)]); }
+      else if (e.key === 'Enter') { if (ctl.hasAttribute('data-open') || sheetOpen) { e.preventDefault(); choose(active); } }
+      else if (e.key === 'Escape') { if (ctl.hasAttribute('data-open')) { e.preventDefault(); e.stopPropagation(); close(); } }
+      else if (e.key === 'Tab') close();
+    }
+    input.addEventListener('keydown', keys);
+    input.addEventListener('input', function () { if (!ctl.hasAttribute('data-open')) open(); filter(input.value); });
+    input.addEventListener('click', function () { if (useSheet()) openSheet(); else if (ctl.hasAttribute('data-open')) close(); else { open(); input.select(); } });
+    input.addEventListener('focus', function () { ctl.toggleAttribute('data-sheet-mode', useSheet()); input.readOnly = useSheet(); });
+    toggle.addEventListener('click', function () { if (ctl.hasAttribute('data-open')) close(); else { input.focus(); open(); } });
+    ctl.addEventListener('click', function (e) { if (e.target === ctl || e.target === lead) input.click(); });
+    list.addEventListener('pointerdown', function (e) { if (!sheetOpen) e.preventDefault(); });
+    list.addEventListener('click', function (e) { var r = e.target.closest('.calm-combo__opt'); if (r && r.getAttribute('aria-disabled') !== 'true') choose(r); });
+    list.addEventListener('pointermove', function (e) { var r = e.target.closest('.calm-combo__opt'); if (r && r !== active && !r.hidden) setActive(r); });
+    doc.addEventListener('pointerdown', function (e) { if (ctl.hasAttribute('data-open') && !ctl.contains(e.target) && !pop.contains(e.target)) close(); });
+    input.addEventListener('blur', function () { setTimeout(function () { if (ctl.hasAttribute('data-open') && !ctl.contains(doc.activeElement) && !pop.contains(doc.activeElement)) close(); }, 0); });
+    sel.addEventListener('change', function (e) { if (e.isTrusted === false && !ctl.hasAttribute('data-open')) show(); });
+    render();
+
+    var api = {
+      get value() { return sel.value; },
+      set value(v) { sel.value = v; render(); },
+      open: open, close: function () { close(); },
+      refresh: render,
+      add: function (lab, value) { var v = value || slug(lab); sel.appendChild(new Option(lab, v)); render(); return v; }
+    };
+    sel.__calmCombo = api;
+    return api;
+  }
+
+  function init(root) {
+    $$(root, '.calm-menu[data-search], .calm-menu[data-section-max]').forEach(initNavMenu);
+    $$(root, 'select[data-calm-combo]').forEach(initCombo);
+    $$(root, '.calm-search[data-standalone]').forEach(function (w) {
+      if (!once(w, 'search')) return;
+      searchField(w, function (t, how) { emit(w, 'search', { text: t, final: !!how.final, voice: !!how.voice }); });
+    });
+  }
+  Calm.combo = function (el) { el = typeof el === 'string' ? doc.querySelector(el) : el; return el ? initCombo(el) : null; };
+  Calm.use(init);
+})(typeof window !== 'undefined' ? window : this);

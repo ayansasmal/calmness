@@ -1,0 +1,13 @@
+# AppAccents
+Every app shares the same components and swaps one accent: set `data-app` on `<html>` (or any container) and `--calm-accent-1…12` plus `--calm-on-accent` re-point.
+
+| `data-app` | Accent | For |
+|---|---|---|
+| `calm` (default) | indigo | shared tools, this system |
+| `fintuition` | tide | money: trust with calm energy |
+| `bloom` | sage | pregnancy: grounded, gentle, not pink/blue |
+| `pip` | ember | home + Pi: warm, lamp-like at night |
+
+**Accent themes (default only).** `data-accent="purple"` (iris) or `"orange"` (tangerine) re-tints the CALMness default, for shared tools that are not one of the apps. It works where there is no `data-app` or `data-app="calm"`; inside `fintuition`, `bloom` or `pip` it is ignored, so each app keeps exactly one accent. From script: `Calm.setAccent('purple')`, or `Calm.setAccent(null)` to remove it.
+
+The last card shows the rule: `data-accent="orange"` set inside Fintuition has no effect.

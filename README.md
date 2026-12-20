@@ -1,0 +1,72 @@
+# CALMness
+
+**Common App Language & Motion** — built from **N**uance, **E**lements, **S**urfaces and **S**pacing.
+
+**Live demos:** https://ayansasmal.github.io/calmness/ (components, the voice-first concept, app mockups and the Pi kiosk). They're published from `main` by `.github/workflows/pages.yml`; turn it on once in Settings → Pages → Source: GitHub Actions.
+
+One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Bloom, Pip, Sous and whatever comes next.
+
+## What's inside
+
+| Path | What |
+|---|---|
+| `packages/tokens/tokens.json` | **Source of truth** — W3C DTCG tokens: 175 colours (incl. the 7-colour chart palette) (light + dark), spacing, radius, shadow, duration, easing, type |
+| `packages/tokens/dist/` | Generated `tokens.css` (CSS variables, `--calm-*`) and `tokens.ts` |
+| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) and voice (`calmness-voice.js`), joined into `dist/calmness.js` |
+| `packages/css/dist/` | `calmness.css` (fonts + tokens + core components, self-contained), `calmness.candidates.css` (Hero, Footer, MediaCard), `calmness.components.css` (components only), `fonts.css`, `calmness.js` |
+| `packages/css/fonts/` | Atkinson Hyperlegible Next, Source Sans 3, Nunito (all SIL OFL 1.1) |
+| `demo/index.html` | Every component, with live app / theme / density switches |
+| `demo/mockups.html` | Fintuition (MacBook), Bloom (iPhone), Home (iPad) and Pip (Pi) mockups |
+| `demo/pip-kiosk.html` | The Pi kiosk screen at 720×1280 |
+| `docs/README-design-system.md` | The brand book: principles, voice, colour, type, density, motion |
+| `docs/components/*.md` | Guidelines for each of the 45 components (42 core incl. 7 charts and foundations, 3 candidates) |
+| `scripts/` | Colour scale generator (OKLCH), token builder, build |
+
+## Use it
+
+```html
+<html lang="en-AU" data-app="fintuition">              <!-- calm | fintuition | bloom | pip -->
+<link rel="stylesheet" href="packages/css/dist/calmness.css">             <!-- self-contained: fonts + tokens + core -->
+<link rel="stylesheet" href="packages/css/dist/calmness.candidates.css">  <!-- only for Hero / Footer / MediaCard -->
+<script src="packages/css/dist/calmness.js"></script> <!-- no dependencies, auto-initialises -->
+```
+
+Three attributes do the heavy lifting, on `<html>` or any container:
+
+- `data-app` — re-points `--calm-accent-1…12` (indigo, tide, sage, ember)
+- `data-accent` — `purple` or `orange`; re-tints the CALMness default only (ignored inside an app, so each app keeps one accent)
+- `data-density` — `compact` (MacBook, default), `comfortable` (iPhone/iPad, automatic on touch), `kiosk` (Pi)
+- `data-theme` — `light` / `dark`; omit to follow the OS. Add `data-kiosk` on the Pi to hide the cursor.
+
+JS API (`window.Calm`): `init(root)`, `toast({title, body, tone, duration})`, `transition(fn)`, `setTheme()`, `setApp()`, `setAccent()`, `setDensity()`, `icon(name)`. Components emit `calm:change`, `calm:select`, `calm:sort`.
+
+Charts: `Calm.chart(el, { type, data, options })` draws line, area, bar (grouped, stacked, combo, horizontal), donut, pie, sparkline, gauge, heatmap and scatter charts in SVG, with tooltips, legend toggles, keyboard scrubbing and live `push()`. Colours: `--calm-chart-1…7` (colour-blind safe, 3:1 on cards, clear of warning and gain/loss). See the Charts section of `docs/README-design-system.md`.
+
+**Voice:** `Calm.voice.run('remove weekends')` presses any visible control by its accessible name (say what you see), asks with numbers when several match, and returns `none` for questions so your intent layer can take them. Plug a local speech engine in with `Calm.voice.setEngine()`. See Accessibility and voice in `docs/README-design-system.md`.
+
+**React:** wrap framework-rendered UI in `data-calm-managed` and `calmness.js` leaves it alone; the planned `@calmness/react` wrappers own icon rendering and the state of seg, tabs and switch.
+
+## Build
+
+```sh
+npm install
+npm run build      # tokens.json -> tokens.css / tokens.ts, then dist/calmness.css + calmness.js
+npm run demo       # serves the repo; open /demo/
+npm run check        # accessibility (every control speakable) + chart colour checks
+```
+
+## Principles (short form)
+
+1. Calm before clever — one accent per screen.
+2. Readable from across the room — Atkinson, 16px floor, tabular money, 4.5:1 contrast in both themes.
+3. One system, four screens — devices change density, not design.
+4. Native first, nothing to install — dialog, popover, details, scroll-snap, View Transitions.
+5. Motion explains, never decorates — enter slower than you leave; honour Reduce Motion.
+6. Words are interface — verbs first, sentence case, signed numbers.
+7. Earn a place in the system — a pattern joins when two apps need it.
+
+Full detail in `docs/README-design-system.md`.
+
+## Licences
+
+Fonts: SIL Open Font License 1.1 (unmodified upstream files). Icons: Lucide (ISC). Neutral scale: Radix Colors slate (MIT).

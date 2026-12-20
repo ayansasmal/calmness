@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en-AU" data-app="calm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CALMness — live demo</title>
+<link rel="stylesheet" href="../packages/css/dist/calmness.css">
+<link rel="stylesheet" href="../packages/css/dist/calmness.candidates.css">
+<style>
+  .demo-section { display: flex; flex-direction: column; gap: var(--calm-space-4); scroll-margin-top: 90px; }
+  .demo-section > header { display: flex; flex-direction: column; gap: var(--calm-space-1); }
+  @media (max-width: 560px) { .demo-section > header { align-items: center; text-align: center; } .demo-controls .calm-field { width: 100%; } .calm-crumbs { justify-content: center; } .calm-carousel__bar { justify-content: center; } }
+  .demo-controls { flex-direction: row; display: flex; flex-wrap: wrap; gap: var(--calm-space-4); align-items: end; }
+  .demo-controls .calm-field { min-width: 0; }
+  .demo-two { align-items: start; display: grid; gap: var(--calm-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .demo-slide { height: 180px; padding: var(--calm-space-5); display: flex; flex-direction: column; justify-content: space-between; border-radius: var(--calm-radius-lg); background: var(--calm-accent-3); color: var(--calm-accent-12); }
+  .demo-slide:nth-child(2n) { background: var(--calm-surface-1); color: var(--calm-ink); border: 1px solid var(--calm-line-subtle); }
+  .demo-slide:nth-child(3n) { background: var(--calm-accent-9); color: var(--calm-on-accent); }
+  .demo-kiosk { width: min(360px, 100%); aspect-ratio: 720 / 1280; border-radius: 28px; padding: 14px; background: #0b0b0d; box-shadow: var(--calm-shadow-3); margin-inline: auto; }
+  .demo-kiosk__screen { height: 100%; overflow: hidden; border-radius: 16px; background: var(--calm-page); display: flex; flex-direction: column; }
+  .demo-kiosk .calm-ambient { flex: 1; gap: var(--calm-space-5); padding: var(--calm-space-6) var(--calm-space-5); border-radius: 0; background: var(--calm-page); }
+  .demo-kiosk .calm-ambient__time { font-size: 84px; }
+  .demo-kiosk .demo-slide { height: 150px; }
+  .demo-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .demo-swatches span { aspect-ratio: 1; border-radius: var(--calm-radius-xs); }
+  .demo-code { font-family: var(--calm-font-mono); font-size: 13px; background: var(--calm-surface-sunken); padding: 2px 6px; border-radius: var(--calm-radius-xs); }
+</style>
+</head>
+<body>
+<div class="calm-shell">
+
+  <!-- Side nav -->
+  <nav class="calm-sidenav" id="sidenav" aria-label="Sections">
+    <div class="calm-sidenav__brand"><span class="calm-header__mark">C</span><span class="calm-sidenav__text">CALMness</span></div>
+    <div class="calm-sidenav__section">Foundations</div>
+    <a class="calm-sidenav__item" href="#hero" aria-current="page"><i data-icon="sparkles"></i><span class="calm-sidenav__text">Overview</span></a>
+    <a class="calm-sidenav__item" href="#colour"><i data-icon="sun"></i><span class="calm-sidenav__text">Colour &amp; type</span></a>
+    <div class="calm-sidenav__section">Components</div>
+    <a class="calm-sidenav__item" href="#actions"><i data-icon="check"></i><span class="calm-sidenav__text">Actions &amp; inputs</span></a>
+    <a class="calm-sidenav__item" href="#data"><i data-icon="wallet"></i><span class="calm-sidenav__text">Money &amp; data</span><span class="calm-sidenav__count">6</span></a>
+    <a class="calm-sidenav__item" href="#charts"><i data-icon="trending-up"></i><span class="calm-sidenav__text">Charts</span><span class="calm-sidenav__count">10</span></a>
+    <a class="calm-sidenav__item" href="#voice"><i data-icon="mic"></i><span class="calm-sidenav__text">Voice commands</span></a>
+    <a class="calm-sidenav__item" href="#motion"><i data-icon="sparkles"></i><span class="calm-sidenav__text">Motion</span></a>
+    <a class="calm-sidenav__item" href="#overlays"><i data-icon="bell"></i><span class="calm-sidenav__text">Overlays</span></a>
+    <a class="calm-sidenav__item" href="#home"><i data-icon="house"></i><span class="calm-sidenav__text">Home &amp; Pi</span></a>
+    <div style="flex:1"></div>
+    <button class="calm-sidenav__item" style="border:0;background:transparent;cursor:pointer" data-calm-toggle="#sidenav" data-calm-attr="data-collapsed"><i data-icon="chevron-left"></i><span class="calm-sidenav__text">Collapse</span></button>
+  </nav>
+
+  <div class="calm-shell__main">
+    <!-- Header -->
+    <header class="calm-header">
+      <button class="calm-btn" data-variant="ghost" data-icon-only aria-label="Menu" data-calm-toggle="#sidenav" style="display:none" id="menu-btn"><i data-icon="chevron-right"></i></button>
+      <div class="calm-header__brand"><span>Demo</span></div>
+      <nav class="calm-nav" aria-label="Apps" data-hide-sm>
+        <a class="calm-nav__link" href="#" aria-current="page" data-app-link="calm">CALMness</a>
+        <a class="calm-nav__link" href="#" data-app-link="fintuition">Fintuition</a>
+        <a class="calm-nav__link" href="#" data-app-link="bloom">Bloom</a>
+        <a class="calm-nav__link" href="#" data-app-link="pip">Pip</a>
+      </nav>
+      <div class="calm-header__spacer"></div>
+      <div class="calm-header__actions">
+        <button class="calm-btn" data-variant="ghost" data-icon-only aria-label="Notifications" data-calm-tip="Notifications" onclick="Calm.toast({title:'All caught up', body:'No new notifications.', tone:'success'})"><i data-icon="bell"></i></button>
+        <button class="calm-btn" data-variant="ghost" popovertarget="profile-menu" aria-label="JM, profile and theme"><span class="calm-avatar">JM</span></button>
+      </div>
+    </header>
+    <div class="calm-menu" popover id="profile-menu" role="menu">
+      <button class="calm-menu__item" role="menuitemradio" aria-checked="false" data-theme-set="light"><i data-icon="sun"></i>Light</button>
+      <button class="calm-menu__item" role="menuitemradio" aria-checked="false" data-theme-set="dark"><i data-icon="moon"></i>Dark</button>
+      <button class="calm-menu__item" role="menuitemradio" aria-checked="true" data-theme-set="auto"><i data-icon="settings"></i>Match system</button>
+      <div class="calm-menu__sep"></div>
+      <button class="calm-menu__item" data-danger><i data-icon="x"></i>Sign out</button>
+    </div>
+
+    <main class="calm-content">
+
+      <!-- Hero -->
+      <section class="demo-section" id="hero">
+        <nav class="calm-crumbs" aria-label="Breadcrumb"><a href="#">Design</a><i data-icon="chevron-right"></i><span aria-current="page">CALMness</span></nav>
+        <div class="calm-hero calm-reveal">
+          <div class="calm-hero__art" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span class="calm-hero__eyebrow">Common App Language &amp; Motion</span>
+          <h1 class="calm-hero__title">One calm system for every screen at home.</h1>
+          <p class="calm-hero__body">Nuance, elements, surfaces and spacing, shared by Fintuition, Bloom, Pip and everything that comes next. Switch the app, theme and density below and the whole page follows.</p>
+          <div class="calm-hero__actions">
+            <button class="calm-btn" data-variant="primary" data-size="lg" onclick="document.getElementById('actions').scrollIntoView({behavior:'smooth'})">Explore components</button>
+            <button class="calm-btn" data-size="lg" data-calm-open="#about-dialog">What's inside</button>
+          </div>
+        </div>
+
+        <div class="calm-card demo-controls" data-elevated>
+          <div class="calm-field"><span class="calm-field__label">App</span>
+            <div class="calm-seg" id="app-seg" data-block-sm>
+              <button class="calm-seg__opt" value="calm" aria-pressed="true">CALMness</button>
+              <button class="calm-seg__opt" value="fintuition" aria-pressed="false">Fintuition</button>
+              <button class="calm-seg__opt" value="bloom" aria-pressed="false">Bloom</button>
+              <button class="calm-seg__opt" value="pip" aria-pressed="false">Pip</button>
+            </div>
+          </div>
+          <div class="calm-field"><span class="calm-field__label" data-calm-tip="Purple and orange re-tint the CALMness default only. Apps keep their own accent.">Default accent</span>
+            <div class="calm-seg" id="accent-seg" data-block-sm>
+              <button class="calm-seg__opt" value="app" aria-pressed="true">Indigo</button>
+              <button class="calm-seg__opt" value="purple" aria-pressed="false">Purple</button>
+              <button class="calm-seg__opt" value="orange" aria-pressed="false">Orange</button>
+            </div>
+          </div>
+          <div class="calm-field"><span class="calm-field__label">Theme</span>
+            <div class="calm-seg" id="theme-seg" data-block-sm>
+              <button class="calm-seg__opt" value="auto" aria-pressed="true">System</button>
+              <button class="calm-seg__opt" value="light" aria-pressed="false">Light</button>
+              <button class="calm-seg__opt" value="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="calm-field"><span class="calm-field__label">Density</span>
+            <div class="calm-seg" id="density-seg" data-block-sm>
+              <button class="calm-seg__opt" value="compact" aria-pressed="true">MacBook</button>
+              <button class="calm-seg__opt" value="comfortable" aria-pressed="false">iPhone / iPad</button>
+              <button class="calm-seg__opt" value="kiosk" aria-pressed="false">Pi kiosk</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Colour & type -->
+      <section class="demo-section" id="colour">
+        <header><h2 class="calm-title-1">Colour &amp; type</h2><p class="calm-muted">Slate neutrals, one accent per app, 12 steps each. Atkinson Hyperlegible Next throughout.</p></header>
+        <div class="demo-two">
+          <div class="calm-card calm-reveal">
+            <div class="calm-card__head"><span class="calm-card__title">Accent scale</span><span class="calm-badge" data-tone="accent" id="accent-name">indigo</span></div>
+            <div class="demo-swatches" id="accent-swatches"></div>
+            <div class="demo-swatches" id="slate-swatches"></div>
+            <p class="calm-caption">1–2 backgrounds · 3–5 element fills · 6–8 borders · 9–10 solid · 11–12 text</p>
+          </div>
+          <div class="calm-card calm-reveal">
+            <p class="calm-display">Good evening</p>
+            <p class="calm-title-2">Spending this month</p>
+            <p class="calm-body">Your train leaves in 12 minutes. Groceries are 8% under budget. Il1 O0 rn m — every character distinct.</p>
+            <p class="calm-numeral calm-num" style="font: var(--calm-numeral)">$1,284.50</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions & inputs -->
+      <section class="demo-section" id="actions">
+        <header><h2 class="calm-title-1">Actions &amp; inputs</h2><p class="calm-muted">Press-in buttons, sliding segments, springy switches, tabs with a gliding indicator.</p></header>
+        <div class="calm-card">
+          <div class="calm-row">
+            <button class="calm-btn" data-variant="primary">Save budget</button>
+            <button class="calm-btn" data-variant="soft">Add category</button>
+            <button class="calm-btn">Export</button>
+            <button class="calm-btn" data-variant="ghost">Cancel</button>
+            <button class="calm-btn" data-variant="danger">Delete</button>
+            <button class="calm-btn" data-variant="primary" id="busy-btn">Sync now</button>
+            <button class="calm-btn" data-icon-only aria-label="Search" data-calm-tip="Search"><i data-icon="search"></i></button>
+            <button class="calm-btn" popovertarget="sort-menu">Sort by <i data-icon="chevron-down"></i></button>
+          </div>
+          <div class="calm-menu" popover id="sort-menu" role="menu">
+            <button class="calm-menu__item" role="menuitemradio" aria-checked="true">Newest first</button>
+            <button class="calm-menu__item" role="menuitemradio" aria-checked="false">Largest amount</button>
+            <button class="calm-menu__item" role="menuitemradio" aria-checked="false">Category</button>
+          </div>
+          <div class="calm-grid" style="--_min: 220px">
+            <label class="calm-field"><span class="calm-field__label">Amount</span><span class="calm-field__control"><span class="calm-field__affix">$</span><input inputmode="decimal" placeholder="0.00" class="calm-num"></span><span class="calm-field__hint">Rounded to the cent.</span></label>
+            <label class="calm-field"><span class="calm-field__label">Category</span><span class="calm-field__control"><select><option>Groceries</option><option>Transport</option><option>Subscriptions</option></select><span class="calm-field__affix"><i data-icon="chevron-down"></i></span></span></label>
+            <label class="calm-field"><span class="calm-field__label">Account</span>
+              <select data-calm-combo name="account" data-placeholder="Search accounts">
+                <option value="northbank" data-icon="landmark" data-hint="Everyday · ending 0042">Northbank Everyday</option>
+                <option value="harbour" data-icon="piggy-bank" data-hint="Savings · ending 0117" selected>Harbour Savings</option>
+                <option value="pocket" data-icon="wallet" data-hint="Spend · ending 0230">Pocket Spend</option>
+                <option value="orbit" data-icon="credit-card" data-hint="Card · ending 0305">Orbit Card</option>
+              </select><span class="calm-field__hint">Search and pick. Only accounts you have.</span></label>
+            <label class="calm-field"><span class="calm-field__label">Spending category</span>
+              <select data-calm-combo="create" name="category" id="demo-cat">
+                <optgroup label="Everyday">
+                  <option value="groceries" data-icon="shopping-cart" data-hint="Woolworths, Coles, Harris Farm">Groceries</option>
+                  <option value="eating-out" data-icon="utensils" data-hint="Restaurants, takeaway, Uber Eats" selected>Eating out</option>
+                  <option value="coffee" data-icon="coffee">Coffee</option>
+                  <option value="transport" data-icon="train-front" data-hint="Opal, fuel, parking">Transport</option>
+                </optgroup>
+                <optgroup label="Home">
+                  <option value="bills" data-icon="receipt" data-hint="Power, water, internet">Bills</option>
+                  <option value="rent" data-icon="house">Rent</option>
+                </optgroup>
+                <optgroup label="Life">
+                  <option value="health" data-icon="heart-pulse">Health</option>
+                  <option value="entertainment" data-icon="film">Entertainment</option>
+                  <option value="gifts" data-icon="gift">Gifts</option>
+                </optgroup>
+              </select><span class="calm-field__hint">Search, pick, or type a new one and add it.</span></label>
+            <label class="calm-field" data-invalid><span class="calm-field__label">Due date</span><span class="calm-field__control"><input value="31/02/2027"></span><span class="calm-field__error">February only has 28 days in 2027.</span></label>
+          </div>
+          <div class="calm-grid" style="--_min: 220px; align-items: start">
+            <label class="calm-field"><span class="calm-field__label">Bill due</span><span class="calm-field__control"><span class="calm-field__affix"><i data-icon="calendar"></i></span><input data-calm-date data-value="2026-12-24" placeholder="Pick a date"></span><span class="calm-field__hint">Opens a calendar. Arrow keys move, Page Up/Down change month.</span></label>
+            <label class="calm-field"><span class="calm-field__label">Trip dates</span><span class="calm-field__control"><span class="calm-field__affix"><i data-icon="calendar"></i></span><input data-calm-date="range" data-value="2027-02-05" data-end="2027-03-06" placeholder="Pick start and end"></span><span class="calm-field__hint">Range: pick the start, then the end.</span></label>
+            <div class="calm-field"><span class="calm-field__label">Inline calendar</span><div class="calm-calendar" data-inline data-value="2026-12-22"></div></div>
+          </div>
+          <div class="calm-row">
+            <label class="calm-switch"><button class="calm-switch__track" aria-checked="true" aria-label="Round-ups"></button>Round-up savings</label>
+            <label class="calm-switch"><button class="calm-switch__track" aria-checked="false" aria-label="Alerts"></button>Unusual spend alerts</label>
+          </div>
+          <div class="calm-tabs">
+            <div class="calm-tabs__list">
+              <button class="calm-tabs__tab" id="t1" aria-controls="p1" aria-selected="true">Overview</button>
+              <button class="calm-tabs__tab" id="t2" aria-controls="p2">Subscriptions</button>
+              <button class="calm-tabs__tab" id="t3" aria-controls="p3">Forecast</button>
+            </div>
+            <div class="calm-tabs__panel" id="p1" role="tabpanel">You've spent <b class="calm-num">$2,140</b> of <span class="calm-num">$3,000</span> this month.</div>
+            <div class="calm-tabs__panel" id="p2" role="tabpanel" hidden>7 active subscriptions, <span class="calm-num">$96.40</span> a month.</div>
+            <div class="calm-tabs__panel" id="p3" role="tabpanel" hidden>On track to save <span class="calm-num">$610</span> by 31 January.</div>
+          </div>
+          <details class="calm-accordion"><summary>How is "unusual spend" worked out? <i data-icon="chevron-down"></i></summary><div class="calm-accordion__body">Each category gets a rolling 90-day baseline. A transaction more than two standard deviations above it, or a card used while you're at home, raises an alert.</div></details>
+          <details class="calm-accordion"><summary>Where does my data live? <i data-icon="chevron-down"></i></summary><div class="calm-accordion__body">On your MacBook today, on the home NAS later. Nothing leaves the house except anonymised category totals.</div></details>
+        </div>
+      </section>
+
+      <!-- Money & data -->
+      <section class="demo-section" id="data">
+        <header><h2 class="calm-title-1">Money &amp; data</h2><p class="calm-muted">Numbers roll up once when they appear. Gains and losses always carry an arrow and a sign.</p></header>
+        <div class="calm-grid" data-stagger style="--_min: 150px">
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value" data-calm-count="2140.35" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>−8.2% vs Nov</span></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Saved</span><span class="calm-stat__value" data-calm-count="610" data-prefix="$"></span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i>+$120</span></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Subscriptions</span><span class="calm-stat__value" data-calm-count="96.4" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="flat">No change</span></div></div>
+          <div class="calm-card calm-reveal" style="align-items:center;flex-direction:row;flex-wrap:wrap"><div class="calm-ring" data-value="0.71" data-size="88"><span class="calm-title-3 calm-num">71%</span></div><div class="calm-stat" data-size="sm" style="flex:1;min-width:90px"><span class="calm-stat__label">Budget used</span><span class="calm-caption">12 days left</span></div></div>
+        </div>
+        <div class="demo-two">
+          <div class="calm-card calm-reveal">
+            <div class="calm-card__head"><span class="calm-card__title">Spending by category</span><span class="calm-badge">calm-chart-1…7</span></div>
+            <div id="ch-donut"></div>
+            <p class="calm-caption calm-muted">Tap a slice or a key. Seven chart colours that stay distinct for colour-blind eyes, 3:1 on the card, and clear of warning and gain/loss.</p>
+          </div>
+          <div class="calm-card calm-reveal">
+            <span class="calm-card__title">Budgets</span>
+            <div class="calm-bar" data-value="0.62"><div class="calm-bar__meta"><span>Groceries</span><span>$620 / $1,000</span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
+            <div class="calm-bar" data-value="0.88" data-tone="warning"><div class="calm-bar__meta"><span>Eating out</span><span>$352 / $400</span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
+            <div class="calm-bar" data-value="1" data-tone="danger"><div class="calm-bar__meta"><span>Shopping</span><span>$318 / $300</span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
+          </div>
+          <div class="calm-card calm-reveal">
+            <span class="calm-card__title">Recent activity</span>
+            <ol class="calm-activity" id="activity">
+              <li class="calm-activity__item" data-tone="success"><span class="calm-activity__dot"><i data-icon="piggy-bank"></i></span><div><div class="calm-activity__title">Round-up saved $4.20</div><div class="calm-activity__body">From 6 card purchases today</div></div><span class="calm-activity__time">2 min</span></li>
+              <li class="calm-activity__item" data-tone="warning"><span class="calm-activity__dot"><i data-icon="triangle-alert"></i></span><div><div class="calm-activity__title">Eating out is at 88%</div><div class="calm-activity__body">$48 left for 12 days</div></div><span class="calm-activity__time">1 h</span></li>
+              <li class="calm-activity__item"><span class="calm-activity__dot"><i data-icon="receipt"></i></span><div><div class="calm-activity__title">Netflix renews on 3 Jan</div><div class="calm-activity__body">$18.99 from Northbank Everyday</div></div><span class="calm-activity__time">Yesterday</span></li>
+            </ol>
+            <button class="calm-btn" data-variant="soft" id="add-activity"><i data-icon="plus"></i>Simulate new activity</button>
+          </div>
+        </div>
+        <div class="calm-table-wrap calm-reveal">
+          <table class="calm-table">
+            <thead><tr><th data-sort="text">Merchant</th><th data-sort="text" data-hide-sm>Category</th><th data-sort="number" data-num>Date</th><th data-sort="number" data-num>Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Woolworths Metro</td><td data-hide-sm><span class="calm-badge" data-tone="accent">Groceries</span></td><td data-num data-value="20261218">18 Dec</td><td data-num data-value="-84.12" style="color:var(--calm-loss)">−$84.12</td></tr>
+              <tr><td>Opal top-up</td><td data-hide-sm><span class="calm-badge">Transport</span></td><td data-num data-value="20261217">17 Dec</td><td data-num data-value="-40">−$40.00</td></tr>
+              <tr><td>Salary — Northwind</td><td data-hide-sm><span class="calm-badge" data-tone="success">Income</span></td><td data-num data-value="20261215">15 Dec</td><td data-num data-value="5200" style="color:var(--calm-gain)">+$5,200.00</td></tr>
+              <tr><td>Spotify</td><td data-hide-sm><span class="calm-badge" data-tone="warning">Subscription</span></td><td data-num data-value="20261212">12 Dec</td><td data-num data-value="-13.99">−$13.99</td></tr>
+              <tr><td>Harris Farm</td><td data-hide-sm><span class="calm-badge" data-tone="accent">Groceries</span></td><td data-num data-value="20261210">10 Dec</td><td data-num data-value="-56.3">−$56.30</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="calm-grid" style="--_min: 260px">
+          <div class="calm-card"><span class="calm-card__title">Loading</span><span class="calm-skeleton" style="height:14px;width:60%"></span><span class="calm-skeleton" style="height:32px;width:40%"></span><span class="calm-skeleton" style="height:12px;width:80%"></span></div>
+          <div class="calm-card"><div class="calm-empty"><span class="calm-empty__icon"><i data-icon="receipt"></i></span><span class="calm-title-3">No bills this week</span><p class="calm-empty__body">When a bill is due within 7 days it will show up here.</p><button class="calm-btn" data-variant="soft">Add a bill</button></div></div>
+        </div>
+      </section>
+
+      <!-- Charts -->
+      <section class="demo-section" id="charts">
+        <header><h2 class="calm-title-1">Charts</h2><p class="calm-muted">SVG, no libraries. Hover or drag across a chart, tap keys to hide series, or focus one and use the arrow keys. Charts follow theme and app accent.</p></header>
+        <div class="calm-grid" data-stagger style="--_min: 180px">
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value calm-num">$2,140</span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>8.2%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Net worth</span><span class="calm-stat__value calm-num">$84.2k</span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i>3.1%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[71,72.4,73,74.8,74.1,76.6,78,79.2,81.5,84.2],"options":{"color":"gain"}}</script></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Living room</span><span class="calm-stat__value calm-num" id="live-temp">23.4°</span><span class="calm-stat__delta" data-dir="flat">Live · every 2 s</span></div><div id="ch-live-spark"></div></div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Budget used</span><div id="ch-gauge"></div></div>
+        </div>
+        <div class="demo-two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+          <div class="calm-card calm-reveal">
+            <div class="calm-card__head"><span class="calm-card__title">Balance</span>
+              <div class="calm-seg" id="range-seg" data-size="sm"><button class="calm-seg__opt" value="30" aria-pressed="false">1M</button><button class="calm-seg__opt" value="90" aria-pressed="true">3M</button><button class="calm-seg__opt" value="365" aria-pressed="false">1Y</button></div></div>
+            <div id="ch-balance"></div>
+            <p class="calm-caption calm-muted">Area with a dashed forecast after today and a safety-buffer line. Switching the range morphs the chart.</p>
+          </div>
+          <div class="calm-card calm-reveal">
+            <div class="calm-card__head"><span class="calm-card__title">Monthly spend</span><button class="calm-btn" data-size="sm" data-variant="ghost" id="stack-toggle">Group bars</button></div>
+            <div id="ch-stacked"></div>
+          </div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Spent against budget</span><div id="ch-combo"></div></div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Top merchants · December</span><div id="ch-merchants"></div></div>
+          <div class="calm-card calm-reveal">
+            <div class="calm-card__head"><span class="calm-card__title">Temperature today</span><span class="calm-badge" data-tone="accent">Live</span></div>
+            <div id="ch-temp"></div>
+          </div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Energy by source</span><div id="ch-energy"></div></div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Daily spending · last 20 weeks</span><div id="ch-heat"></div></div>
+          <div class="calm-card calm-reveal"><span class="calm-card__title">Purchases by day of month</span><div id="ch-scatter"></div></div>
+        </div>
+      </section>
+
+      <!-- Voice -->
+      <section class="demo-section" id="voice">
+        <header><h2 class="calm-title-1">Voice commands</h2><p class="calm-muted">Say what you see. Every button, tab, link and chip on this page is a command, named by its accessible name, so a well-labelled control is automatically speakable. Type here what you would say; a speech engine would feed the same function.</p></header>
+        <div class="calm-card calm-reveal" style="gap:14px">
+          <form class="calm-row" id="vc-form" style="gap:10px;flex-wrap:wrap">
+            <label class="calm-field" style="flex:1;min-width:240px"><span class="calm-field__label">What you'd say</span><input class="calm-field__input" id="vc-input" placeholder="e.g. dark, 1Y, show numbers" autocomplete="off"></label>
+            <button class="calm-btn" data-variant="primary" type="submit" style="align-self:flex-end" data-calm-voice="off"><i data-icon="mic"></i>Run</button>
+          </form>
+          <div class="calm-row" style="gap:8px;flex-wrap:wrap" data-calm-voice="off"><span class="calm-caption calm-muted">Try:</span>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="dark">“dark”</button>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="press light">“press light”</button>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="tap 1Y">“tap 1Y”</button>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="slide 2">“slide 2” (two carousels)</button><button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="purpel">“purpel” (misheard)</button>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="show numbers">“show numbers”</button>
+            <button class="calm-btn" data-size="sm" data-variant="ghost" data-vc="eating out last 3 months">“eating out last 3 months” (a question)</button>
+          </div>
+          <div class="calm-row" id="vc-out" style="gap:10px;align-items:center;min-height:32px" aria-live="polite"><span class="calm-caption calm-muted">Results show here.</span></div>
+          <p class="calm-caption calm-muted" style="margin:0">With several matches, numbers appear on the controls: run “1”, “2”… or press Esc. Anything that isn't a control comes back as <code>none</code>, for the app's intent layer.</p>
+        </div>
+      </section>
+
+      <!-- Motion -->
+      <section class="demo-section" id="motion">
+        <header><h2 class="calm-title-1">Motion</h2><p class="calm-muted">Carousel: swipe, arrows or keys; neighbours shrink a little. Cards lift on hover (MacBook only).</p></header>
+        <div class="calm-carousel" style="--_slide: min(78%, 340px)">
+          <div class="calm-carousel__track">
+            <div class="calm-carousel__slide demo-slide"><span class="calm-label">Week 24</span><span class="calm-title-2">Baby is the size of a cantaloupe</span></div>
+            <div class="calm-carousel__slide demo-slide"><span class="calm-label">Next train</span><span class="calm-title-2">Parkside → City, 8:12</span></div>
+            <div class="calm-carousel__slide demo-slide"><span class="calm-label">Forecast</span><span class="calm-title-2">You'll save $610 by 31 Jan</span></div>
+            <div class="calm-carousel__slide demo-slide"><span class="calm-label">Use by</span><span class="calm-title-2">Spinach and yoghurt expire tomorrow</span></div>
+            <div class="calm-carousel__slide demo-slide"><span class="calm-label">Weather</span><span class="calm-title-2">24° and clear in Parkside</span></div>
+          </div>
+          <div class="calm-carousel__bar">
+            <div class="calm-carousel__dots"></div>
+            <div class="calm-carousel__nav"><button class="calm-btn" data-icon-only data-calm-prev aria-label="Previous"><i data-icon="chevron-left"></i></button><button class="calm-btn" data-icon-only data-calm-next aria-label="Next"><i data-icon="chevron-right"></i></button></div>
+          </div>
+        </div>
+        <div class="calm-grid" data-stagger style="--_min: 220px">
+          <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="wallet" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Fintuition</span><span class="calm-caption">Spending, subscriptions, forecasts</span></div></article>
+          <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="baby" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Bloom</span><span class="calm-caption">Week-by-week pregnancy companion</span></div></article>
+          <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="house" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Pip</span><span class="calm-caption">Home control and ambient screen</span></div></article>
+          <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="refrigerator" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Sous</span><span class="calm-caption">Grocery use-by tracker</span></div></article>
+        </div>
+      </section>
+
+      <!-- Overlays -->
+      <section class="demo-section" id="overlays">
+        <header><h2 class="calm-title-1">Overlays</h2><p class="calm-muted">Dialogs fade and scale in. Sheets rise from the bottom on phones and the Pi, slide in from the side on iPad and MacBook. Toasts can be swiped away.</p></header>
+        <div class="calm-row">
+          <button class="calm-btn" data-calm-open="#confirm-dialog">Open dialog</button>
+          <button class="calm-btn" data-calm-open="#filter-sheet">Open sheet</button>
+          <button class="calm-btn" onclick="Calm.toast({title:'Budget saved', body:'Groceries set to $1,000 a month.', tone:'success'})">Success toast</button>
+          <button class="calm-btn" onclick="Calm.toast({title:'Card used at home', body:'$312.00 at JB Hi-Fi online. Was this you?', tone:'danger', duration: 0})">Alert toast</button>
+          <span class="calm-badge" data-tone="success" data-dot data-pulse>Live</span>
+        </div>
+      </section>
+
+      <!-- Home & Pi -->
+      <section class="demo-section" id="home">
+        <header><h2 class="calm-title-1">Home &amp; Pi</h2><p class="calm-muted">Device tiles fill from where you tap. The 7" kiosk below rotates its cards every 8 seconds and pauses when touched.</p></header>
+        <div class="demo-two" style="align-items:start">
+          <div class="calm-grid" style="--_min: 150px" data-pip>
+            <button class="calm-tile" aria-pressed="true"><span class="calm-tile__icon"><i data-icon="lightbulb"></i></span><span><span class="calm-tile__name">Living room</span><br><span class="calm-tile__state" data-on="On · 80%" data-off="Off">On · 80%</span></span></button>
+            <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span><span class="calm-tile__name">Bedroom fan</span><br><span class="calm-tile__state" data-on="On · speed 2" data-off="Off">Off</span></span></button>
+            <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="blinds"></i></span><span><span class="calm-tile__name">Blinds</span><br><span class="calm-tile__state" data-on="Open" data-off="Closed">Closed</span></span></button>
+            <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="washing-machine"></i></span><span><span class="calm-tile__name">Washer</span><br><span class="calm-tile__state" data-on="Running · 34 min" data-off="Idle">Idle</span></span></button>
+            <div class="calm-card" style="grid-column: 1 / -1">
+              <div class="calm-list">
+                <button class="calm-listrow"><span class="calm-listrow__lead"><i data-icon="thermometer"></i></span><span class="calm-listrow__text"><span class="calm-listrow__title">Living room</span><span class="calm-listrow__sub">Humidity 58%</span></span><span class="calm-listrow__trail">23.4°</span></button>
+                <button class="calm-listrow"><span class="calm-listrow__lead"><i data-icon="train-front"></i></span><span class="calm-listrow__text"><span class="calm-listrow__title">Leave by 7:58</span><span class="calm-listrow__sub">For the 8:12 to Central</span></span><span class="calm-listrow__trail"><span class="calm-badge" data-tone="success">On time</span></span></button>
+              </div>
+            </div>
+          </div>
+          <div class="demo-kiosk" data-app="pip">
+            <div class="demo-kiosk__screen" data-app="pip" data-density="kiosk" data-theme="dark">
+              <div class="calm-ambient">
+                <div><div class="calm-ambient__time" data-calm="clock"></div><div class="calm-ambient__date" data-calm="date"></div></div>
+                <div class="calm-carousel" data-autoplay="8000" style="--_slide: 100%">
+                  <div class="calm-carousel__track">
+                    <div class="calm-carousel__slide demo-slide"><span class="calm-label">Next train · 8:12</span><span class="calm-title-2">Leave in 14 min</span></div>
+                    <div class="calm-carousel__slide demo-slide"><span class="calm-label">Weather</span><span class="calm-title-2">24° clear, 31° later</span></div>
+                    <div class="calm-carousel__slide demo-slide"><span class="calm-label">Calendar</span><span class="calm-title-2">Dentist at 4:30</span></div>
+                  </div>
+                  <div class="calm-carousel__bar"><div class="calm-carousel__dots"></div></div>
+                </div>
+                <div class="calm-grid" style="--_min: 120px">
+                  <button class="calm-tile" aria-pressed="true"><span class="calm-tile__icon"><i data-icon="lightbulb"></i></span><span class="calm-tile__name">Lights</span></button>
+                  <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span class="calm-tile__name">Fan</span></button>
+                </div>
+              </div>
+              <nav class="calm-bottomnav">
+                <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button>
+                <button class="calm-bottomnav__item"><i data-icon="calendar"></i>Today</button>
+                <button class="calm-bottomnav__item"><i data-icon="settings"></i>Settings</button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="calm-footer">
+      <div class="calm-footer__inner">
+        <div class="calm-footer__brand">
+          <span class="calm-footer__name"><span class="calm-header__mark">C</span>CALMness</span>
+          <p>Common App Language &amp; Motion. One calm system for every screen at home.</p>
+        </div>
+        <nav class="calm-footer__col" aria-label="Apps"><span class="calm-footer__heading">Apps</span><a href="#">Fintuition</a><a href="#">Bloom</a><a href="#">Pip</a><a href="#">Sous</a></nav>
+        <nav class="calm-footer__col" aria-label="System"><span class="calm-footer__heading">System</span><a href="#colour">Colour &amp; type</a><a href="#motion">Motion</a><a href="#actions">Components</a><a href="#home">Home &amp; Pi</a></nav>
+        <nav class="calm-footer__col" aria-label="Resources"><span class="calm-footer__heading">Resources</span><a href="https://github.com/ayansasmal/calmness">GitHub</a><a href="https://lucide.dev">Lucide icons</a><a href="https://openfontlicense.org">Font licences</a></nav>
+      </div>
+      <div class="calm-footer__bottom">
+        <span>CALMness v0.1.0 · Atkinson Hyperlegible Next, Source Sans 3, Nunito (SIL OFL) · Lucide (ISC)</span>
+        <div class="calm-footer__meta"><span class="calm-badge" data-tone="success" data-dot>All systems calm</span><span>Made with care</span></div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Dialogs -->
+<dialog class="calm-dialog" id="confirm-dialog">
+  <form method="dialog" class="calm-dialog__inner">
+    <h2 class="calm-dialog__title">Cancel Stan subscription?</h2>
+    <p class="calm-muted">You'll keep access until 4 January. This saves <b class="calm-num">$17.00</b> a month.</p>
+    <div class="calm-dialog__actions"><button class="calm-btn" value="keep">Keep it</button><button class="calm-btn" data-variant="danger" value="cancel">Cancel subscription</button></div>
+  </form>
+</dialog>
+<dialog class="calm-dialog calm-sheet" id="filter-sheet">
+  <div class="calm-dialog__inner">
+    <h2 class="calm-dialog__title">Filter transactions</h2>
+    <label class="calm-field"><span class="calm-field__label">Search</span><span class="calm-field__control"><span class="calm-field__affix"><i data-icon="search"></i></span><input placeholder="Merchant or note"></span></label>
+    <label class="calm-switch"><button class="calm-switch__track" aria-checked="true" aria-label="Income"></button>Include income</label>
+    <label class="calm-switch"><button class="calm-switch__track" aria-label="Transfers"></button>Include transfers</label>
+    <div class="calm-dialog__actions"><button class="calm-btn" data-calm-close>Reset</button><button class="calm-btn" data-variant="primary" data-calm-close>Show 42 results</button></div>
+  </div>
+</dialog>
+<dialog class="calm-dialog" id="about-dialog">
+  <div class="calm-dialog__inner">
+    <h2 class="calm-dialog__title">What's inside CALMness</h2>
+    <ul class="calm-muted" style="margin:0;padding-left:1.2em">
+      <li>Tokens: 142 colours (light + dark), spacing, radius, shadows, motion.</li>
+      <li>Four app accents re-pointed with one attribute: <span class="demo-code">data-app</span>.</li>
+      <li>Three densities: MacBook, iPhone / iPad, Pi kiosk.</li>
+      <li>30+ components, dependency-free JS, native HTML underneath.</li>
+    </ul>
+    <div class="calm-dialog__actions"><button class="calm-btn" data-variant="primary" data-calm-close>Nice</button></div>
+  </div>
+</dialog>
+
+<script src="../packages/css/dist/calmness.js"></script>
+<script>
+  // demo wiring
+  var accentOf = { calm: 'indigo', fintuition: 'tide', bloom: 'sage', pip: 'ember' };
+  function paintSwatches() {
+    var a = document.getElementById('accent-swatches'), s = document.getElementById('slate-swatches');
+    a.innerHTML = s.innerHTML = '';
+    for (var i = 1; i <= 12; i++) {
+      a.insertAdjacentHTML('beforeend', '<span style="background:var(--calm-accent-' + i + ')" title="accent-' + i + '"></span>');
+      s.insertAdjacentHTML('beforeend', '<span style="background:var(--calm-slate-' + i + ')" title="slate-' + i + '"></span>');
+    }
+  }
+  paintSwatches();
+  function chooseApp(app) {
+    Calm.transition(function () {
+      Calm.setApp(app);
+      document.getElementById('accent-name').textContent = accentOf[app];
+      document.querySelectorAll('[data-app-link]').forEach(function (l) { l.toggleAttribute('aria-current', l.dataset.appLink === app); if (l.dataset.appLink === app) l.setAttribute('aria-current', 'page'); });
+      document.querySelectorAll('#app-seg .calm-seg__opt').forEach(function (o) { o.setAttribute('aria-pressed', String(o.value === app)); });
+    });
+  }
+  document.getElementById('app-seg').addEventListener('calm:change', function (e) { chooseApp(e.detail.value); });
+  document.querySelectorAll('[data-app-link]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); chooseApp(l.dataset.appLink); window.dispatchEvent(new Event('resize')); }); });
+  var accentNames = { purple: 'iris (purple)', orange: 'tangerine (orange)' };
+  // Accent themes belong to the CALMness default only, so picking one switches to it; picking an app resets it.
+  function pressAccent(v) { document.querySelectorAll('#accent-seg .calm-seg__opt').forEach(function (o) { o.setAttribute('aria-pressed', String(o.value === v)); }); }
+  document.getElementById('app-seg').addEventListener('calm:change', function (e) { if (e.detail.value !== 'calm') { Calm.setAccent(null); pressAccent('app'); } });
+  document.querySelectorAll('[data-app-link]').forEach(function (l) { l.addEventListener('click', function () { if (l.dataset.appLink !== 'calm') { Calm.setAccent(null); pressAccent('app'); } }); });
+  document.getElementById('accent-seg').addEventListener('calm:change', function (e) {
+    var v = e.detail.value;
+    if (v !== 'app' && document.documentElement.getAttribute('data-app') !== 'calm') chooseApp('calm');
+    Calm.transition(function () {
+      Calm.setAccent(v);
+      document.getElementById('accent-name').textContent = accentNames[v] || accentOf[document.documentElement.getAttribute('data-app')];
+    });
+  });
+  document.getElementById('theme-seg').addEventListener('calm:change', function (e) { Calm.setTheme(e.detail.value); });
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.addEventListener('click', function () { Calm.setTheme(b.dataset.themeSet); }); });
+  document.getElementById('density-seg').addEventListener('calm:change', function (e) { Calm.transition(function () { Calm.setDensity(e.detail.value); }); });
+  document.getElementById('busy-btn').addEventListener('click', function () {
+    var b = this; b.setAttribute('aria-busy', 'true');
+    setTimeout(function () { b.removeAttribute('aria-busy'); Calm.toast({ title: 'Synced', body: '3 accounts updated just now.', tone: 'success' }); }, 1400);
+  });
+  document.getElementById('add-activity').addEventListener('click', function () {
+    var list = document.getElementById('activity');
+    list.insertAdjacentHTML('afterbegin', '<li class="calm-activity__item" data-tone="accent" data-new><span class="calm-activity__dot">' + Calm.icon('sparkles') + '</span><div><div class="calm-activity__title">New subscription detected</div><div class="calm-activity__body">Apple One · $37.95 a month</div></div><span class="calm-activity__time">now</span></li>');
+    if (list.children.length > 5) list.lastElementChild.remove();
+  });
+  var mq = matchMedia('(max-width: 860px)');
+  function nav() { document.getElementById('menu-btn').style.display = mq.matches ? '' : 'none'; }
+  mq.addEventListener('change', nav); nav();
+  document.querySelectorAll('.calm-sidenav__item[href]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      document.querySelectorAll('.calm-sidenav__item[href]').forEach(function (x) { x.removeAttribute('aria-current'); });
+      a.setAttribute('aria-current', 'page'); document.getElementById('sidenav').removeAttribute('data-open');
+    });
+  });
+</script>
+<script>
+// ---- Chart demo data (seeded so every load looks the same) ----
+(function () {
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function hm(d) { return iso(d) + 'T' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var cats = ['Groceries', 'Eating out', 'Transport', 'Bills & utilities', 'Subscriptions', 'Gifts', 'Other'];
+  Calm.chart('#ch-donut', { type: 'donut', data: { labels: cats, values: [620, 310, 240, 410, 96, 180, 284] }, options: { format: 'currency', centerLabel: 'Spent in December' } });
+
+  // balance: a year of days, today = 19 Dec, 30-day forecast after it
+  var today = new Date(2026, 11, 19), all = [], b = 4000;
+  for (var i = -365; i <= 30; i++) { var d = new Date(today); d.setDate(d.getDate() + i); if (d.getDate() === 15 || d.getDate() === 1) b += 3900; b -= 130 + rnd() * 60; if (d.getDate() === 3) b -= 1900; all.push([iso(d), Math.round(b)]); }
+  function balance(days) { var part = all.slice(all.length - 31 - days); return { data: { labels: part.map(function (p) { return p[0]; }), series: [{ name: 'Balance', values: part.map(function (p) { return p[1]; }), forecastFrom: part.length - 31 }] }, options: { format: 'currency', marks: [{ at: part.length - 31, label: 'Today' }], lines: [{ value: 3000, label: 'Safety buffer', tone: 'warning' }] } }; }
+  var bal = Calm.chart('#ch-balance', Object.assign({ type: 'area' }, balance(90)));
+  document.getElementById('range-seg').addEventListener('calm:change', function (e) { var c = balance(+e.detail.value); bal.update(c.data, c.options); });
+
+  var months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  var stacked = Calm.chart('#ch-stacked', { type: 'bar', data: { labels: months, series: [
+    { name: 'Groceries', values: [620, 580, 640, 700, 610, 680] }, { name: 'Eating out', values: [310, 280, 350, 300, 420, 390] },
+    { name: 'Transport', values: [240, 260, 220, 250, 230, 270] }, { name: 'Bills', values: [410, 400, 415, 430, 405, 420] }] }, options: { format: 'currency', stacked: true } });
+  var tgl = document.getElementById('stack-toggle');
+  tgl.addEventListener('click', function () { var on = !stacked.o.stacked; stacked.update(null, { stacked: on }); tgl.textContent = on ? 'Group bars' : 'Stack bars'; });
+
+  Calm.chart('#ch-combo', { type: 'bar', data: { labels: months, series: [{ name: 'Spent', values: [1580, 1520, 1625, 1680, 1665, 1760], color: 'accent' }, { name: 'Budget', type: 'line', values: [1700, 1700, 1700, 1750, 1750, 1750], color: 'warning', dashed: true }] }, options: { format: 'currency', curve: 'step' } });
+  Calm.chart('#ch-merchants', { type: 'bar', data: { labels: ['Woolworths', 'Coles', 'Uber Eats', 'Opal', 'Harris Farm', 'Netflix'], series: [{ name: 'Spent', values: [812, 640, 355, 240, 182, 23] }] }, options: { horizontal: true, format: 'currency' } });
+  Calm.chart('#ch-gauge', { type: 'gauge', options: { value: 71, format: 'percent', centerLabel: '12 days left', bands: [{ to: 75, tone: 'gain' }, { to: 90, tone: 'warning' }, { tone: 'danger' }] } });
+  Calm.chart('#ch-energy', { type: 'area', data: { labels: months, series: [{ name: 'Solar', values: [120, 140, 180, 220, 260, 280] }, { name: 'Battery', values: [60, 70, 80, 95, 110, 120] }, { name: 'Grid', values: [300, 280, 240, 200, 170, 150] }] }, options: { stacked: true, format: 'unit: kWh' } });
+
+  var hl = [], hv = [], start = new Date(today); start.setDate(start.getDate() - 139);
+  for (var k = 0; k < 140; k++) { var dd = new Date(start); dd.setDate(dd.getDate() + k); hl.push(iso(dd)); var wk = dd.getDay(); hv.push(Math.round(rnd() < 0.18 ? 0 : (wk === 0 || wk === 6 ? 60 : 25) + rnd() * 90)); }
+  Calm.chart('#ch-heat', { type: 'heatmap', data: { labels: hl, values: hv }, options: { format: 'currency', valueLabel: 'Spent' } });
+
+  var pts = []; for (var q = 0; q < 48; q++) pts.push({ x: 1 + Math.floor(rnd() * 31), y: Math.round(5 + rnd() * rnd() * 220), label: ['Woolworths', 'Opal', 'Uber Eats', 'Coles', 'Harris Farm'][q % 5] });
+  Calm.chart('#ch-scatter', { type: 'scatter', data: { series: [{ name: 'Purchases', points: pts }] }, options: { format: 'currency', xLabel: 'Day', yLabel: 'Amount' } });
+
+  // live: temperature every 2 seconds
+  var tl = [], tLiving = [], tBed = [], now = new Date(2026, 11, 19, 6, 0);
+  for (var m = 0; m < 48; m++) { var t = new Date(now.getTime() + m * 15 * 60000); tl.push(hm(t)); tLiving.push(+(20 + 4 * Math.sin((m - 10) / 16) + rnd() * 0.4).toFixed(1)); tBed.push(+(19 + 3 * Math.sin((m - 14) / 16) + rnd() * 0.3).toFixed(1)); }
+  var temp = Calm.chart('#ch-temp', { type: 'line', data: { labels: tl, series: [{ name: 'Living room', values: tLiving }, { name: 'Bedroom', values: tBed }] }, options: { format: 'unit:°', bands: [{ from: 21, to: 24, tone: 'gain' }], max: 48 } });
+  var spark = Calm.chart('#ch-live-spark', { type: 'sparkline', data: { values: tLiving.slice(-20) }, options: { max: 20 } });
+  var tick = 48;
+  setInterval(function () {
+    if (document.hidden) return;
+    var t = new Date(now.getTime() + tick++ * 15 * 60000), last = temp.data.series[0].values.slice(-1)[0];
+    var v = +(last + (rnd() - 0.5) * 0.8).toFixed(1), v2 = +(temp.data.series[1].values.slice(-1)[0] + (rnd() - 0.5) * 0.5).toFixed(1);
+    temp.push(hm(t), [v, v2]); spark.push(hm(t), [v]);
+    document.getElementById('live-temp').textContent = v.toFixed(1) + '°';
+  }, 2000);
+})();
+</script>
+<script>
+(function () {
+  var out = document.getElementById('vc-out'), input = document.getElementById('vc-input');
+  var tone = { pressed: 'success', focused: 'success', ask: 'warning', none: 'neutral', back: 'accent', cancelled: 'neutral' };
+  function say(t) {
+    if (!t) return;
+    var r = Calm.voice.run(t);
+    var what = r.status === 'pressed' ? 'Pressed “' + r.target.name + '”' : r.status === 'focused' ? 'Focused “' + r.target.name + '”'
+      : r.status === 'ask' ? r.matches.length + ' matches: say a number' : r.status === 'none' ? 'Not a control: hand it to the intent layer' : r.status;
+    out.innerHTML = '<span class="calm-badge" data-tone="' + (tone[r.status] || 'neutral') + '">' + r.status + '</span><span>' + what + '</span>';
+    if (r.status === 'ask' && r.matches.length < 9) out.innerHTML += '<span class="calm-caption calm-muted">' + r.matches.map(function (m, i) { return (i + 1) + ' · ' + m.name; }).join('  ') + '</span>';
+  }
+  document.getElementById('vc-form').addEventListener('submit', function (e) { e.preventDefault(); say(input.value); input.select(); });
+  document.querySelectorAll('[data-vc]').forEach(function (b) { b.addEventListener('click', function () { input.value = b.dataset.vc; say(b.dataset.vc); }); });
+})();
+</script>
+<script>
+  // Demo: a new category is "saved" for half a second before it's selected.
+  document.addEventListener('calm:create', function (e) {
+    e.detail.waitUntil(new Promise(function (res) { setTimeout(function () { res({ value: e.detail.value, label: e.detail.label }); }, 500); }));
+  });
+  document.addEventListener('calm:pick', function (e) { if (e.detail.created) Calm.toast({ title: 'Added ' + e.detail.label, tone: 'success', body: 'Category saved and selected.' }); });
+</script>
+</body>
+</html>

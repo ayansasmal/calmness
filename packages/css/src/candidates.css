@@ -1,0 +1,79 @@
+/* CALMness — candidate components.
+   Principle 7: a component joins the core only once two apps need it. Hero, Footer and MediaCard are
+   website patterns that no app uses yet, so they live here, outside calmness.css, until they earn it.
+   Load dist/calmness.candidates.css after calmness.css if a page needs them. */
+@layer calm.components {
+  /* Hero banner ------------------------------------------------------------ */
+  .calm-hero {
+    position: relative; overflow: hidden; isolation: isolate; display: grid; gap: var(--calm-space-4);
+    padding: clamp(var(--calm-space-6), 5vw, var(--calm-space-12));
+    border-radius: var(--calm-radius-lg); background: var(--calm-accent-3); color: var(--calm-accent-12);
+  }
+  .calm-hero[data-tone="solid"] { background: var(--calm-accent-9); color: var(--calm-on-accent); }
+  .calm-hero[data-tone="plain"] { background: var(--calm-surface-1); color: var(--calm-ink); border: 1px solid var(--calm-line-subtle); }
+  .calm-hero__eyebrow { font: var(--calm-label); letter-spacing: 0.04em; opacity: 0.85; }
+  .calm-hero__title { font: var(--calm-display); font-size: clamp(30px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -0.02em; max-width: 18ch; }
+  .calm-hero__body { max-width: 52ch; opacity: 0.9; }
+  .calm-hero__actions { display: flex; flex-wrap: wrap; gap: var(--calm-space-2); margin-top: var(--calm-space-2); }
+  .calm-hero__art { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 46%; pointer-events: none; }
+  .calm-hero__art span {
+    position: absolute; border-radius: var(--calm-radius-full); background: var(--calm-accent-5);
+    animation: calm-drift 14s var(--calm-ease-in-out) infinite alternate;
+  }
+  .calm-hero[data-tone="solid"] .calm-hero__art span { background: var(--calm-accent-10); }
+  .calm-hero__art span:nth-child(1) { width: 260px; height: 260px; right: -60px; top: -80px; }
+  .calm-hero__art span:nth-child(2) { width: 140px; height: 140px; right: 140px; bottom: -40px; animation-delay: -4s; background: var(--calm-accent-6); }
+  .calm-hero__art span:nth-child(3) { width: 72px; height: 72px; right: 80px; top: 120px; animation-delay: -8s; background: var(--calm-accent-7); }
+  .calm-hero[data-tone="solid"] .calm-hero__art span:nth-child(n+2) { background: var(--calm-accent-8); }
+  @media (max-width: 640px) {
+    .calm-hero { justify-items: center; text-align: center; }
+    .calm-hero__title, .calm-hero__body { margin-inline: auto; }
+    .calm-hero__actions { width: 100%; flex-direction: column; }
+    .calm-hero__actions .calm-btn { width: 100%; }
+    .calm-hero__art { inset: 0; width: 100%; opacity: 0.45; }
+  }
+  .calm-hero[data-align="center"] { justify-items: center; text-align: center; }
+  .calm-hero[data-align="center"] .calm-hero__title, .calm-hero[data-align="center"] .calm-hero__body { margin-inline: auto; }
+  .calm-hero[data-align="center"] .calm-hero__actions { justify-content: center; }
+
+  /* Footer ---------------------------------------------------------------- */
+  .calm-footer { border-top: 1px solid var(--calm-line-subtle); background: var(--calm-surface-1); color: var(--calm-ink-muted); }
+  .calm-footer__inner {
+    max-width: 1200px; margin: 0 auto; padding: var(--calm-space-10) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)) var(--calm-space-6);
+    display: grid; gap: var(--calm-space-8); grid-template-columns: minmax(0, 1.4fr) repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .calm-footer__brand { display: flex; flex-direction: column; gap: var(--calm-space-3); max-width: 34ch; }
+  .calm-footer__name { display: flex; align-items: center; gap: var(--calm-space-2); font: var(--calm-title-3); color: var(--calm-ink); }
+  .calm-footer__col { display: flex; flex-direction: column; gap: var(--calm-space-2); }
+  .calm-footer__heading { font: var(--calm-label); color: var(--calm-ink); letter-spacing: var(--calm-label-tracking); margin-bottom: var(--calm-space-1); }
+  .calm-footer a { color: var(--calm-ink-muted); text-decoration: none; width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: color var(--calm-dur-fast) linear, background-size var(--calm-dur-base) var(--calm-ease-out); }
+  .calm-footer a:hover { color: var(--calm-ink); background-size: 100% 1px; }
+  .calm-footer__bottom {
+    max-width: 1200px; margin: 0 auto; padding: var(--calm-space-4) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)) var(--calm-space-6);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--calm-space-3);
+    border-top: 1px solid var(--calm-line-subtle); font: var(--calm-caption);
+  }
+  .calm-footer__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--calm-space-4); }
+  /* compact: one quiet row for app screens */
+  .calm-footer[data-compact] .calm-footer__inner { display: none; }
+  .calm-footer[data-compact] .calm-footer__bottom { border-top: 0; padding-block: var(--calm-space-4); }
+  @media (max-width: 720px) { .calm-footer__inner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .calm-footer__brand, .calm-footer__col:last-child:nth-child(even) { grid-column: 1 / -1; } }
+  @media (max-width: 560px) {
+    .calm-footer__inner, .calm-footer__bottom { text-align: center; justify-content: center; justify-items: center; }
+    .calm-footer__brand, .calm-footer__col { align-items: center; margin-inline: auto; }
+    .calm-footer__meta { justify-content: center; }
+  }
+
+  /* Feature / media card -------------------------------------------------- */
+  .calm-media { padding: 0; overflow: hidden; }
+  .calm-media__art { aspect-ratio: 16 / 9; background: var(--calm-accent-4); display: grid; place-items: center; color: var(--calm-accent-11); overflow: hidden; }
+  .calm-media__art > * { transition: scale var(--calm-dur-slow) var(--calm-ease-out); }
+  @media (hover: hover) { .calm-media[data-interactive]:hover .calm-media__art > * { scale: 1.06; } }
+  @media (max-width: 560px) { .calm-media__art { aspect-ratio: 21 / 9; } }
+  .calm-media__body { display: flex; flex-direction: column; gap: var(--calm-space-2); padding: var(--calm-card-pad); }
+}
+
+@layer calm.motion {
+  @keyframes calm-drift { to { translate: -24px 18px; scale: 1.06; } }
+  @media (prefers-reduced-motion: reduce) { .calm-hero__art span { animation: none; } }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CALMness — demos</title>
+<link rel="stylesheet" href="packages/css/dist/calmness.css">
+<link rel="stylesheet" href="packages/css/dist/calmness.candidates.css">
+<style>
+  body { margin: 0; }
+  .home { max-width: 1040px; margin: 0 auto; padding: clamp(24px, 6vw, 72px) clamp(16px, 4vw, 40px); display: flex; flex-direction: column; gap: 32px; }
+  .home__intro { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
+  .home__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .home__card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; }
+  .home__card .calm-icon { width: 22px; height: 22px; color: var(--calm-accent-10); }
+  .home__card:hover .home__go { translate: 3px 0; }
+  .home__go { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--calm-accent-11); transition: translate var(--calm-dur-fast) var(--calm-ease-out); }
+  .home__go .calm-icon { width: 16px; height: 16px; }
+  .home__foot { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--calm-ink-muted); }
+  .home__foot a { color: var(--calm-accent-11); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="home">
+  <header class="home__intro">
+    <span class="calm-label calm-muted">CALMness · Common App Language &amp; Motion</span>
+    <h1 class="calm-title-1" style="margin:0">One calm design system for Fintuition, Bloom and Pip</h1>
+    <p class="calm-muted" style="margin:0">Live demos, running on the built CSS and JavaScript in this repo. Light and dark follow your system; everything works on a phone, an iPad, a MacBook and the 7" Pi kiosk.</p>
+  </header>
+  <div class="home__grid">
+    <a class="calm-card home__card" href="demo/index.html">
+      <i data-icon="layers"></i><span class="calm-title-3">Components</span>
+      <span class="calm-muted">Every component, live: buttons, smart dropdowns, dates, tables, charts, toasts, voice commands, motion. Switch app, accent, theme and density.</span>
+      <span class="home__go">Open<i data-icon="arrow-right"></i></span>
+    </a>
+    <a class="calm-card home__card" href="demo/voice.html">
+      <i data-icon="mic"></i><span class="calm-title-3">Voice-first concept</span>
+      <span class="calm-muted">Home, Ask, All: navigation by intent. Live transcript, the All bubble with search and levels, pick or add, hide amounts. Tap All on any screen to try it.</span>
+      <span class="home__go">Open<i data-icon="arrow-right"></i></span>
+    </a>
+    <a class="calm-card home__card" href="demo/mockups.html">
+      <i data-icon="monitor"></i><span class="calm-title-3">App mockups</span>
+      <span class="calm-muted">Fintuition on a MacBook, Bloom on an iPhone, home control on an iPad and Pip on the Pi kiosk, all from the same parts.</span>
+      <span class="home__go">Open<i data-icon="arrow-right"></i></span>
+    </a>
+    <a class="calm-card home__card" href="demo/pip-kiosk.html">
+      <i data-icon="cpu"></i><span class="calm-title-3">Pip kiosk</span>
+      <span class="calm-muted">The 720 × 1280 Chromium kiosk page for the Raspberry Pi: kiosk density, always dark, big touch targets.</span>
+      <span class="home__go">Open<i data-icon="arrow-right"></i></span>
+    </a>
+  </div>
+  <footer class="home__foot">
+    <a href="https://github.com/ayansasmal/calmness">Source on GitHub</a>
+    <a href="https://github.com/ayansasmal/calmness/blob/main/docs/README-design-system.md">Brand book</a>
+    <a href="https://github.com/ayansasmal/calmness/tree/main/docs/components">Component guidelines</a>
+  </footer>
+</main>
+<script src="packages/css/dist/calmness.js"></script>
+</body>
+</html>

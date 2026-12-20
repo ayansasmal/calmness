@@ -1,0 +1,115 @@
+/* CALMness charts — styles for calmness-charts.js. Every colour is a token, so charts follow theme and accent. */
+@layer calm.components {
+  .calm-chart { display: grid; gap: var(--calm-space-3); min-width: 0; color: var(--calm-ink); }
+  .calm-chart__plot { position: relative; width: 100%; min-width: 0; touch-action: pan-y; border-radius: var(--calm-radius-sm); outline: none; -webkit-tap-highlight-color: transparent; }
+  .calm-chart__plot:focus-visible { box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  .calm-chart__svg { display: block; overflow: visible; }
+  .calm-chart__over { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: visible; }
+  .calm-chart text { font: 500 12px/1 var(--calm-font-sans); fill: var(--calm-ink-faint); font-variant-numeric: tabular-nums; }
+
+  /* axes and reference lines */
+  .calm-chart__grid line { stroke: var(--calm-line-subtle); stroke-width: 1; shape-rendering: crispEdges; }
+  .calm-chart__grid line[data-zero] { stroke: var(--calm-line); }
+  .calm-chart__ref line { stroke: var(--c); stroke-width: 1.25; stroke-dasharray: 4 4; }
+  .calm-chart__ref text { fill: var(--c); font-weight: 650; font-size: 11px; }
+  .calm-chart__band { fill: var(--c); fill-opacity: 0.08; }
+
+  /* lines and areas */
+  .calm-chart__line { fill: none; stroke: var(--c); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .calm-chart__line[data-dashed] { stroke-dasharray: 2 6; stroke-width: 2.5; }
+  .calm-chart__stop { stop-color: var(--c); stop-opacity: 0; }
+  .calm-chart__stop[data-a] { stop-opacity: 0.22; }
+  [data-theme="dark"] .calm-chart__stop[data-a] { stop-opacity: 0.3; }
+  .calm-chart__series { transition: opacity var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart__dot { fill: var(--c); stroke: var(--calm-surface-1); stroke-width: 1.5; }
+  .calm-chart__pt { fill: var(--calm-surface-1); stroke: var(--c); stroke-width: 2; }
+  .calm-chart__pt[data-filled] { fill: var(--c); fill-opacity: 0.7; stroke: none; }
+
+  /* bars */
+  .calm-chart__bar { fill: var(--c); transition: fill-opacity var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart[data-hovering] .calm-chart__bar:not([data-active]) { fill-opacity: 0.5; }
+  .calm-chart__hrow .calm-chart__bar { fill: var(--c); }
+  .calm-chart__track { fill: var(--calm-fill-hover); }
+  .calm-chart .calm-chart__hlabel { fill: var(--calm-ink); font-size: 13px; font-weight: 500; }
+  .calm-chart .calm-chart__hval { fill: var(--calm-ink-muted); font-size: 13px; }
+  .calm-chart[data-hovering] .calm-chart__hrow:not([data-active]) { opacity: 0.55; }
+  .calm-chart__hrow { transition: opacity var(--calm-duration-fast) var(--calm-easing-out); }
+
+  /* donut, pie, gauge */
+  .calm-chart__slice { fill: var(--c); stroke: var(--calm-chart-gap, var(--calm-surface-1)); stroke-width: 2; stroke-linejoin: round;
+    transform-box: view-box; transform-origin: center; transition: transform var(--calm-duration-base) var(--calm-easing-spring), fill-opacity var(--calm-duration-fast); }
+  .calm-chart__slice[data-active] { transform: scale(1.035); }
+  .calm-chart[data-hovering] .calm-chart__slice:not([data-active]) { fill-opacity: 0.55; }
+  .calm-chart .calm-chart__center-val { font: 700 22px/1 var(--calm-font-sans); fill: var(--calm-ink); letter-spacing: -0.01em; }
+  .calm-chart .calm-chart__center-label { font-size: 12px; fill: var(--calm-ink-muted); }
+  .calm-chart__track-arc { fill: none; stroke: var(--calm-fill-hover); stroke-linecap: round; }
+  .calm-chart__gauge { fill: none; stroke: var(--c); stroke-linecap: round; }
+  .calm-chart .calm-chart__axis-end { font-size: 11px; }
+
+  /* heatmap */
+  .calm-chart__cell { fill: var(--calm-surface-sunken); transition: stroke var(--calm-duration-fast); }
+  .calm-chart__cell[data-l="0"] { fill: var(--calm-fill-hover); }
+  .calm-chart__cell[data-l="1"] { fill: color-mix(in oklch, var(--c) 28%, var(--calm-surface-2)); }
+  .calm-chart__cell[data-l="2"] { fill: color-mix(in oklch, var(--c) 52%, var(--calm-surface-2)); }
+  .calm-chart__cell[data-l="3"] { fill: color-mix(in oklch, var(--c) 76%, var(--calm-surface-2)); }
+  .calm-chart__cell[data-l="4"] { fill: var(--c); }
+  .calm-chart__cell[data-active] { stroke: var(--calm-ink); stroke-width: 1.5; }
+
+  /* hover layer */
+  .calm-chart__cross { stroke: var(--calm-line-strong); stroke-width: 1; }
+  .calm-chart__hband { fill: var(--calm-fill-hover); }
+  .calm-chart__hdot { fill: var(--c); stroke: var(--calm-surface-1); stroke-width: 2.5; }
+
+  /* tooltip */
+  .calm-chart__tip { position: absolute; inset: 0 auto auto 0; z-index: 2; pointer-events: none; min-width: 148px; max-width: 260px;
+    padding: var(--calm-space-2) var(--calm-space-3); border-radius: var(--calm-radius-md); background: var(--calm-surface-1);
+    border: 1px solid var(--calm-line-subtle); box-shadow: var(--calm-shadow-2); font: var(--calm-caption); color: var(--calm-ink);
+    transition: transform var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart__tip[hidden] { display: none; }
+  .calm-chart__tip-title { font-weight: 650; margin-bottom: 4px; color: var(--calm-ink); }
+  .calm-chart__tip-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 2px 0; color: var(--calm-ink-muted); }
+  .calm-chart__tip-row[data-strong] { color: var(--calm-ink); font-weight: 650; border-top: 1px solid var(--calm-line-subtle); margin-top: 4px; padding-top: 6px; }
+  .calm-chart__tip-val { color: var(--calm-ink); font-variant-numeric: tabular-nums; font-weight: 600; text-align: end; }
+
+  /* legend: tap a key to hide or show it */
+  .calm-chart__legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
+  .calm-chart__key { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--calm-radius-sm);
+    background: none; color: var(--calm-ink-muted); font: var(--calm-caption); cursor: pointer; transition: background var(--calm-duration-fast), opacity var(--calm-duration-fast); }
+  .calm-chart__key:hover { background: var(--calm-fill-hover); color: var(--calm-ink); }
+  .calm-chart__key:focus-visible { outline: 2px solid var(--calm-focus); outline-offset: 1px; }
+  .calm-chart__key[aria-pressed="false"] { opacity: 0.5; }
+  .calm-chart__key[aria-pressed="false"] .calm-chart__swatch { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .calm-chart__key-name { white-space: nowrap; }
+  .calm-chart__key-val { margin-inline-start: auto; color: var(--calm-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .calm-chart__swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .calm-chart__swatch[data-line] { width: 14px; height: 3px; border-radius: 2px; }
+
+  /* donut and pie sit beside their legend when there is room */
+  .calm-chart[data-type="donut"], .calm-chart[data-type="pie"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--calm-space-4) var(--calm-space-5); }
+  .calm-chart[data-type="donut"] .calm-chart__plot, .calm-chart[data-type="pie"] .calm-chart__plot { flex: 0 1 220px; }
+  .calm-chart[data-type="donut"] .calm-chart__legend, .calm-chart[data-type="pie"] .calm-chart__legend { flex: 1 1 200px; display: grid; gap: 0; }
+  .calm-chart[data-type="donut"] .calm-chart__key, .calm-chart[data-type="pie"] .calm-chart__key { width: 100%; }
+
+  /* sparkline: inline, no chrome */
+  .calm-chart[data-type="sparkline"] { display: block; }
+  .calm-chart[data-type="sparkline"] .calm-chart__plot { touch-action: auto; }
+  .calm-stat .calm-chart[data-type="sparkline"] { margin-top: var(--calm-space-2); }
+  .calm-table .calm-chart[data-type="sparkline"] { width: 96px; display: inline-block; vertical-align: middle; }
+
+  /* kiosk: bigger type for reading at a distance */
+  [data-density="kiosk"] .calm-chart text { font-size: 14px; }
+  [data-density="kiosk"] .calm-chart__line { stroke-width: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-chart__tip, .calm-chart__slice, .calm-chart__series, .calm-chart__bar { transition: none; }
+}
+
+/* ---------- voice layer (calmness-voice.js) ---------- */
+@layer calm.components {
+  .calm-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .calm-voice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
+  .calm-voice-num { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center;
+    background: var(--calm-ink); color: var(--calm-page); font: 700 12px/1 var(--calm-font-sans); box-shadow: 0 0 0 2px var(--calm-page), var(--calm-shadow-2);
+    animation: calm-pop var(--calm-duration-base) var(--calm-easing-spring) both; }
+}

@@ -1,0 +1,30 @@
+// Every Calm* type the declarations use must be declared, and every public Calm.* function must be typed.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = path.join(root, 'packages/css/src');
+const dts = fs.readFileSync(path.join(src, 'calmness.d.ts'), 'utf8');
+const declared = new Set([...dts.matchAll(/(?:type|interface)\s+(Calm\w+|Toast\w+)/g)].map((m) => m[1]));
+const used = new Set([...dts.matchAll(/\b(Calm[A-Z]\w*|Toast[A-Z]\w*)\b/g)].map((m) => m[1]));
+const problems = [...used].filter((n) => !declared.has(n)).map((n) => `${n} is used but never declared`);
+const api = dts.slice(dts.indexOf('interface CalmApi'));
+const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+for (const [, name] of js.matchAll(/\bCalm\.([A-Za-z]\w*)\s*=/g))
+  if (!new RegExp('\\n\\s*' + name + '\\??[:(<]').test(api)) problems.push(`Calm.${name} is not in CalmApi`);
+const block = (name) => { const i = dts.search(new RegExp('interface ' + name + '\\b')); return dts.slice(i, dts.indexOf('\n}', i)); };
+const members = (b) => new Set([...b.matchAll(/\n\s*(\w+)\??[:(<]/g)].map((m) => m[1]));
+const objKeys = (src, start) => { const i = src.indexOf(start); const body = src.slice(i, src.indexOf('};', i)); return [...body.matchAll(/[{,]\s*(\w+):/g)].map((m) => m[1]); };
+const charts = fs.readFileSync(path.join(src, 'calmness-charts.js'), 'utf8');
+const core = fs.readFileSync(path.join(src, 'calmness.js'), 'utf8');
+const voice = fs.readFileSync(path.join(src, 'calmness-voice.js'), 'utf8');
+const arcLocals = new Set(['x0', 'x1', 'y0', 'y1', 'large']); // fields of the local arc() result, also named o
+const chartOpts = members(block('CalmChartOptions'));
+for (const name of new Set([...charts.matchAll(/\bo\.(\w+)/g)].map((m) => m[1])))
+  if (!arcLocals.has(name) && !chartOpts.has(name)) problems.push(`chart option ${name} is not in CalmChartOptions`);
+const apiKeys = members(block('CalmApi'));
+for (const k of objKeys(core, 'var Calm = {')) if (!apiKeys.has(k)) problems.push(`Calm.${k} is not in CalmApi`);
+const voiceKeys = members(block('CalmVoice'));
+for (const k of objKeys(voice, 'Calm.voice = {')) if (k !== 'webSpeech' && !voiceKeys.has(k)) problems.push(`Calm.voice.${k} is not in CalmVoice`);
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+console.log(`types: ${declared.size} declared, all used names resolve`);

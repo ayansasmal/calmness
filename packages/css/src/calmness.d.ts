@@ -1,0 +1,228 @@
+// CALMness behaviours — window.Calm (@calmness/css/calmness.js). Source: packages/css/src/calmness.d.ts
+// Components are HTML classes + data attributes; this script wires their behaviour.
+export type CalmTone = 'info' | 'success' | 'warning' | 'danger';
+export type CalmApp = 'calm' | 'fintuition' | 'bloom' | 'pip';
+export type CalmDensity = 'compact' | 'comfortable' | 'kiosk';
+export interface ToastAction { label: string; onClick?: (toast: CalmToast) => void | false; variant?: 'ghost' | 'soft' | 'primary' | 'danger'; }
+export interface ToastOptions {
+  title?: string;
+  body?: string;
+  /** danger is announced assertively and stays until dismissed. */
+  tone?: 'info' | 'success' | 'warning' | 'danger';
+  /** Any bundled icon name; defaults to the tone's icon. */
+  icon?: string;
+  /** ms; 0 stays. Defaults: 4200, 6000 with undo, 8000 with actions, 0 for loading and danger. Pauses on hover, focus or hidden page. */
+  duration?: number;
+  actions?: ToastAction[];
+  /** Adds an "Undo" action. */
+  undo?: () => void;
+  /** Spinner; waits until updated. */
+  loading?: boolean;
+  /** A toast with the same id is updated in place. */
+  id?: string;
+  position?: 'top' | 'center';
+  onDismiss?: (why: 'closed' | 'timeout' | 'swiped' | 'action' | 'api') => void;
+}
+export interface CalmToast { el: HTMLElement; dismiss(): void; update(options: ToastOptions | string): CalmToast; pause(): void; resume(): void; }
+export interface CalmToastFn {
+  (options: ToastOptions | string): CalmToast;
+  /** One toast that follows a promise: loading, then success or error. */
+  promise<T>(p: Promise<T>, messages: { loading?: string | ToastOptions; success?: string | ToastOptions | ((value: T) => string | ToastOptions); error?: string | ToastOptions | ((err: unknown) => string | ToastOptions) }): CalmToast;
+  clear(): void;
+}
+export type CalmChartType = 'line' | 'area' | 'bar' | 'donut' | 'pie' | 'sparkline' | 'gauge' | 'heatmap' | 'scatter';
+/** 'currency' (AUD), 'percent', 'unit:°' (any suffix after "unit:"), 'number', or your own function. */
+export type CalmChartFormat = 'number' | 'currency' | 'percent' | `unit:${string}` | ((value: number, compact?: boolean) => string);
+/** A palette slot, a semantic tone, or any CSS colour. */
+export type CalmChartColor = 'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'chart-6' | 'chart-7' | 'accent' | 'gain' | 'loss' | 'warning' | 'danger' | 'success' | 'muted' | (string & {});
+export interface CalmChartPoint { x: number; y: number; label?: string; }
+export interface CalmChartSeries {
+  name?: string;
+  values?: (number | null)[];
+  /** Scatter only. */
+  points?: CalmChartPoint[];
+  color?: CalmChartColor;
+  /** 'line' inside a bar chart draws a combo line over the bars. */
+  type?: 'line' | 'bar';
+  dashed?: boolean;
+  /** Index from which the line is drawn dashed as a forecast. */
+  forecastFrom?: number;
+  /** Fill under this line (defaults to the chart type). */
+  area?: boolean;
+  /** Overrides the chart's format for this series in tooltips. */
+  format?: CalmChartFormat;
+  icon?: string;
+}
+export interface CalmChartData {
+  /** Categories or ISO dates: '2026-12-19', '2026-12', '2026-12-19T08:00'. */
+  labels?: (string | number)[];
+  series?: CalmChartSeries[];
+  /** Shorthand for one series (donut, pie, sparkline, heatmap). */
+  values?: (number | null)[];
+}
+export interface CalmChartOptions {
+  format?: CalmChartFormat;
+  height?: number;
+  /** Accessible name of the chart (also read by Calm.voice). Defaults to title, then "<type> chart". */
+  label?: string;
+  title?: string;
+  legend?: boolean;
+  legendPosition?: 'top' | 'bottom';
+  animate?: boolean;
+  stacked?: boolean;
+  horizontal?: boolean;
+  curve?: 'smooth' | 'linear' | 'step';
+  points?: boolean;
+  zero?: boolean;
+  axis?: boolean;
+  yMin?: number;
+  yMax?: number;
+  /** Horizontal reference lines. */
+  lines?: { value: number; label?: string; tone?: CalmChartColor }[];
+  /** Shaded ranges. */
+  bands?: { from?: number; to?: number; tone?: CalmChartColor }[];
+  /** Vertical markers at an index or label. */
+  marks?: { at: number | string; label?: string; tone?: CalmChartColor }[];
+  xFormat?: (label: string | number) => string;
+  /** Donut / pie / gauge. Set center false to leave the hole empty. */
+  center?: boolean;
+  centerLabel?: string;
+  centerValue?: string;
+  size?: number;
+  thickness?: number;
+  colors?: CalmChartColor[];
+  legendValues?: boolean;
+  /** Gauge. */
+  value?: number;
+  min?: number;
+  /** Gauge / heatmap scale top; for push(), the number of points to keep. */
+  max?: number;
+  tone?: CalmChartColor;
+  /** Bars. */
+  barSize?: number;
+  barMax?: number;
+  multicolor?: boolean;
+  /** Heatmap. */
+  color?: CalmChartColor;
+  cell?: number;
+  gap?: number;
+  valueLabel?: string;
+  /** Sparkline: set false for a line with no fill. */
+  area?: boolean;
+  /** Sparkline: set false to hide the dot on the latest value. */
+  dot?: boolean;
+  /** Scatter. */
+  xLabel?: string;
+  xMin?: number;
+  xFormatNumber?: CalmChartFormat;
+  yLabel?: string;
+  radius?: number;
+}
+export interface CalmChart {
+  /** Morph to new data and/or options. Pass null to keep the data. */
+  update(data?: CalmChartData | null, options?: CalmChartOptions): CalmChart;
+  /** Append one point (one value per series); keep the last `max` points. */
+  push(label: string | number, values: number | (number | null)[], max?: number): CalmChart;
+  destroy(): void;
+}
+/** Chart events: calm:select ({index, label, values}) on click/Enter, calm:toggle ({index, name, visible}) on legend keys. */
+
+/** Result of Calm.voice.run. pressed/focused: done · ask: several matched, numbers shown · none: not a control (use your intent layer). */
+export interface CalmVoiceResult {
+  status: 'pressed' | 'focused' | 'ask' | 'none' | 'back' | 'cancelled' | 'no-engine' | 'error';
+  text: string;
+  target?: { el: Element; name: string; score: number };
+  matches: { el: Element; name: string; score?: number; onScreen?: boolean }[];
+}
+/** A speech engine: send partial text while the person speaks, final text at the end. */
+export interface CalmVoiceEngine {
+  start(handlers: { partial(text: string): void; final(text: string): void; error(err: unknown): void }): void;
+  stop(): void;
+}
+export interface CalmVoice {
+  /** Press, focus or ask about the control whose accessible name matches what was said or typed. */
+  run(text: string, options?: { root?: ParentNode; threshold?: number }): CalmVoiceResult;
+  /** Ranked matches without acting. */
+  match(text: string, root?: ParentNode): { el: Element; name: string; score: number; onScreen: boolean }[];
+  /** Every speakable control right now (open dialogs and sheets only, when one is open). */
+  commands(root?: ParentNode): { el: Element; name: string; say: string[]; onScreen: boolean }[];
+  /** Accessible name and visible text of a control. */
+  nameOf(el: Element): string;
+  visibleText(el: Element): string;
+  /** Number every control on screen ("show numbers"), or clear the numbers. */
+  showNumbers(): CalmVoiceResult;
+  clearNumbers(): void;
+  /** Polite screen-reader announcement through one aria-live region. */
+  announce(message: string): void;
+  /** Live accessibility audit: controls with no name, or a name that doesn't contain the visible label. */
+  audit(root?: ParentNode): { el: Element; problem: 'no name' | 'label not in name'; name: string; label: string }[];
+  setEngine(engine: CalmVoiceEngine | null): void;
+  /** True when a speech engine is set. Search fields fall back to typing when it isn't. */
+  available(): boolean;
+  /** Send the words straight to these handlers (no command is run). Returns a stop function, or null with no engine. */
+  capture(handlers: { partial?(text: string): void; final?(text: string): void; error?(err: unknown): void }): (() => void) | null;
+  /** Start the engine. Partial text arrives as calm:transcript events; the final text runs as a command unless run: false. */
+  listen(options?: { run?: boolean; root?: ParentNode }): boolean;
+  stop(): void;
+  engines: { /** Browser speech (may send audio to Apple or Google). null if unsupported. */ webSpeech(lang?: string): CalmVoiceEngine | null };
+}
+/** Voice events: calm:voice (CalmVoiceResult) after every run; calm:transcript ({text, final}) while listening; calm:back before going back (cancelable). */
+
+/** Smart dropdown on a <select data-calm-combo> ("create" to allow adding). The <select> stays the source of truth. */
+export interface CalmCombo {
+  value: string;
+  open(): void;
+  close(): void;
+  /** Re-read the <select>'s options after you change them. */
+  refresh(): void;
+  /** Add an option and return its value. */
+  add(label: string, value?: string): string;
+}
+/** detail of calm:create, fired (cancelable) on the <select> when someone picks "Add …". */
+export interface CalmComboCreateDetail {
+  label: string;
+  /** Suggested value (a slug of the label). */
+  value: string;
+  /** Save it first: resolve with the stored value, or { value, label, group }. Reject to show "Couldn't add". */
+  waitUntil(p: Promise<string | { value: string; label?: string; group?: string }>): void;
+}
+export interface CalmApi {
+  /** Wire every CALMness component under root (idempotent). Runs automatically on load and for added nodes. */
+  init(root?: ParentNode): void;
+  /** Inline Lucide SVG string for a bundled icon name. */
+  icon(name: string, className?: string): string;
+  /** Names of bundled icons. */
+  icons: string[];
+  toast: CalmToastFn;
+  /** Run a DOM update inside a View Transition (skipped under reduced motion). */
+  transition(update: () => void): Promise<void>;
+  setTheme(mode: 'light' | 'dark' | 'auto'): void;
+  setApp(app: CalmApp): void;
+  setDensity(density: CalmDensity): void;
+  /** Re-tint the CALMness default (no data-app, or data-app="calm"). Ignored inside an app. null removes it. */
+  setAccent(accent: 'purple' | 'orange' | null, el?: Element): void;
+  /** Draw (or update) a chart in an element. Declarative: <div data-calm-chart="line"><script type="application/json">{…}</script></div>. */
+  /** The chart class behind Calm.chart, for direct use. */
+  Chart: new (el: Element, config: { type: CalmChartType; data?: CalmChartData; options?: CalmChartOptions }) => CalmChart;
+  chart(el: Element | string, config: { type: CalmChartType; data?: CalmChartData; options?: CalmChartOptions }): CalmChart;
+  /** Say-what-you-see voice commands built on accessible names. */
+  voice: CalmVoice;
+  /** Number formatting used by charts. */
+  format(value: number, format?: CalmChartFormat, compact?: boolean): string;
+  /**
+   * Hide or show everything marked data-calm-sensitive ($ figures, balances, chart numbers). Call with no argument to read it.
+   * Remembered on this device. A .calm-privacy button toggles it with an eye / eye-off icon and "Hide amounts" / "Show amounts".
+   */
+  privacy(on?: boolean): boolean;
+  /** The smart dropdown controller for a <select data-calm-combo> (wires it up if needed). */
+  combo(el: Element | string): CalmCombo | null;
+  /** Register an init function (runs on every Calm.init and on new nodes). */
+  use(init: (root: ParentNode) => void): void;
+  /** True if the element is inside [data-calm-managed]. */
+  managed(el: Element): boolean;
+  /** Live prefers-reduced-motion query; check .matches before animating. */
+  reduced: MediaQueryList;
+  version: string;
+}
+/** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
+declare global { interface Window { Calm: CalmApi } }

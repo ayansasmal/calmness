@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-AU" data-app="pip" data-density="kiosk" data-theme="dark" data-kiosk>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pip — kiosk</title>
+<link rel="stylesheet" href="../packages/css/dist/calmness.css">
+<style>
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  .k-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--calm-space-6); padding: var(--calm-space-10) var(--calm-space-6) var(--calm-space-6); overflow-y: auto; }
+  .k-time { font: var(--calm-display); font-size: 132px; line-height: 0.92; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  .k-slide { min-height: 184px; padding: var(--calm-space-6); display: flex; flex-direction: column; justify-content: space-between; gap: var(--calm-space-4); }
+  .k-slide .calm-stat__value { font-size: 44px; line-height: 1; }
+  .k-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--calm-gap); }
+  .k-ask { display: flex; flex-direction: column; gap: var(--calm-space-4); }
+  .k-ask .calm-row { display: grid; grid-template-columns: 1fr 1fr; }
+</style>
+</head>
+<body>
+<main class="k-main">
+  <header>
+    <div class="k-time" data-calm="clock"></div>
+    <div class="calm-ambient__date" data-calm="date"></div>
+  </header>
+
+  <section class="calm-card k-ask calm-reveal" id="ask" data-tone="accent">
+    <span class="calm-title-2">Heading to the office today?</span>
+    <div class="calm-row">
+      <button class="calm-btn" data-variant="primary" data-size="lg" id="yes">Yes</button>
+      <button class="calm-btn" data-size="lg" id="no">Not today</button>
+    </div>
+  </section>
+
+  <div class="calm-carousel" data-autoplay="8000" style="--_slide: 100%">
+    <div class="calm-carousel__track">
+      <div class="calm-carousel__slide calm-card k-slide">
+        <span class="calm-row"><i data-icon="train-front"></i><span class="calm-label">Next train · Parkside → City</span></span>
+        <div class="calm-stat"><span class="calm-stat__value">8:12</span><span class="calm-stat__delta" data-dir="up">Leave in 14 min · on time</span></div>
+      </div>
+      <div class="calm-carousel__slide calm-card k-slide">
+        <span class="calm-row"><i data-icon="cloud-sun"></i><span class="calm-label">Parkside</span></span>
+        <div class="calm-stat"><span class="calm-stat__value">24°</span><span class="calm-muted">Clear now, 31° by 3 pm</span></div>
+      </div>
+      <div class="calm-carousel__slide calm-card k-slide">
+        <span class="calm-row"><i data-icon="calendar"></i><span class="calm-label">Today</span></span>
+        <div class="calm-stat"><span class="calm-stat__value" style="font-size:34px">Dentist 4:30</span><span class="calm-muted">Leave by 4:05 · 18 min drive</span></div>
+      </div>
+    </div>
+    <div class="calm-carousel__bar"><div class="calm-carousel__dots"></div></div>
+  </div>
+
+  <div class="k-tiles">
+    <button class="calm-tile" aria-pressed="true"><span class="calm-tile__icon"><i data-icon="lightbulb"></i></span><span><span class="calm-tile__name">Living room</span><br><span class="calm-tile__state" data-on="On · 80%" data-off="Off">On · 80%</span></span></button>
+    <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span><span class="calm-tile__name">Fan</span><br><span class="calm-tile__state" data-on="Speed 2" data-off="Off">Off</span></span></button>
+    <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="blinds"></i></span><span><span class="calm-tile__name">Blinds</span><br><span class="calm-tile__state" data-on="Open" data-off="Closed">Closed</span></span></button>
+    <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="moon"></i></span><span><span class="calm-tile__name">Night mode</span><br><span class="calm-tile__state" data-on="Dimmed" data-off="Off">Off</span></span></button>
+  </div>
+</main>
+<nav class="calm-bottomnav">
+  <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button>
+  <button class="calm-bottomnav__item"><i data-icon="calendar"></i>Today</button>
+  <button class="calm-bottomnav__item"><i data-icon="wallet"></i>Money</button>
+  <button class="calm-bottomnav__item"><i data-icon="settings"></i>Settings</button>
+</nav>
+<script src="../packages/css/dist/calmness.js"></script>
+<script>
+  function answer(going) {
+    Calm.transition(function () { document.getElementById('ask').remove(); });
+    Calm.toast(going ? { title: 'Watching the 8:12', body: "I'll tell you when to leave.", tone: 'success' } : { title: 'Enjoy your day at home', tone: 'info' });
+  }
+  document.getElementById('yes').onclick = function () { answer(true); };
+  document.getElementById('no').onclick = function () { answer(false); };
+  document.querySelector('.calm-tile:nth-child(4)').addEventListener('calm:change', function (e) { document.documentElement.toggleAttribute('data-night', e.detail.on); });
+  document.querySelectorAll('.calm-bottomnav__item').forEach(function (b) {
+    b.onclick = function () { document.querySelectorAll('.calm-bottomnav__item').forEach(function (x) { x.removeAttribute('aria-current'); }); b.setAttribute('aria-current', 'page'); };
+  });
+</script>
+</body>
+</html>

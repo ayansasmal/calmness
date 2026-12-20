@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en-AU" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CALMness — voice-first concept: Home, Ask, All</title>
+<link rel="stylesheet" href="../packages/css/dist/calmness.css">
+<style>
+  body { background: var(--calm-slate-3); }
+  .mk-page { max-width: 1440px; margin: 0 auto; padding: 48px 32px 80px; display: flex; flex-direction: column; gap: 48px; }
+  .mk-intro { display: flex; flex-direction: column; gap: 10px; max-width: 78ch; }
+  .mk-row { display: flex; flex-wrap: wrap; gap: 36px 32px; align-items: flex-start; justify-content: center; }
+  .mk-device { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min-content; }
+  .mk-caption { text-align: center; display: flex; flex-direction: column; gap: 4px; max-width: 290px; min-width: 230px; }
+  .mk-step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 99px; background: var(--calm-accent-9); color: var(--calm-on-accent); font: 700 12px/1 var(--calm-font-sans); margin-inline-end: 6px; vertical-align: 2px; }
+  .mk-frame { width: calc(var(--w) * var(--s) + 2 * var(--bezel)); height: calc(var(--h) * var(--s) + 2 * var(--bezel)); padding: var(--bezel); background: #0b0b0d; border-radius: var(--r); box-shadow: 0 30px 60px rgba(17, 17, 19, .22), 0 8px 18px rgba(17, 17, 19, .12); }
+  .mk-viewport { width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); overflow: hidden; border-radius: calc(var(--r) - var(--bezel)); }
+  .mk-screen { position: relative; width: var(--w); height: var(--h); transform: scale(var(--s)); transform-origin: 0 0; overflow: hidden; background: var(--calm-page); color: var(--calm-ink); font: var(--calm-body); }
+  .mk-iphone { --w: 390px; --h: 844px; --s: .58; --bezel: 10px; --r: 42px; }
+  .mk-mac { --w: 1280px; --h: 800px; --s: .78; --bezel: 14px; --r: 18px; }
+  .mk-mac-base { width: calc(1280px * .78 + 120px); height: 16px; background: linear-gradient(#d6d7dc, #a9abb3); border-radius: 0 0 14px 14px; margin-top: -2px; }
+  .mk-status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-weight: 700; font-size: 15px; }
+  .ph { position: absolute; inset: 44px 0 0; display: flex; flex-direction: column; }
+  .ph-body { flex: 1; overflow: hidden; padding: 6px 18px 12px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ---------- voice-first parts (concept; prefix vx-) ---------- */
+  /* Ask bar: Home · mic · All. The mic is the main way to move. */
+  .vx-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding: 8px 22px 26px; background: color-mix(in oklch, var(--calm-surface-1) 88%, transparent); border-top: 1px solid var(--calm-line-subtle); backdrop-filter: blur(14px); }
+  .vx-tab { display: grid; justify-items: center; gap: 3px; border: 0; background: none; color: var(--calm-ink-muted); font: 600 11px/1 var(--calm-font-sans); padding: 6px 0; }
+  .vx-tab[aria-current] { color: var(--calm-accent-11); }
+  .vx-tab .calm-icon { width: 22px; height: 22px; }
+  .vx-mic { position: relative; width: 66px; height: 66px; margin-top: -26px; border-radius: 999px; border: 0; display: grid; place-items: center; background: var(--calm-accent-9); color: var(--calm-on-accent); box-shadow: 0 8px 20px color-mix(in oklch, var(--calm-accent-9) 40%, transparent), 0 0 0 5px var(--calm-page); }
+  .vx-mic .calm-icon { width: 28px; height: 28px; }
+  .vx-mic-label { text-align: center; white-space: nowrap; font: 600 11px/1 var(--calm-font-sans); color: var(--calm-ink-muted); margin-top: 6px; }
+  .vx-mic[data-live]::before, .vx-mic[data-live]::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--calm-accent-8); animation: vx-ring 1.6s var(--calm-easing-out) infinite; }
+  .vx-mic[data-live]::after { animation-delay: .8s; }
+  @keyframes vx-ring { from { opacity: .9; scale: 1; } to { opacity: 0; scale: 1.55; } }
+
+  /* "Try saying" hints: in context, never a tutorial */
+  .vx-hints { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vx-hint { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px dashed var(--calm-line-strong); color: var(--calm-ink-muted); font: 500 13px/1.2 var(--calm-font-sans); background: var(--calm-surface-1); }
+  .vx-hint .calm-icon { width: 14px; height: 14px; color: var(--calm-accent-10); }
+
+  /* Now cards: what matters now, each one a doorway */
+  .vx-now { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 14px; border-radius: var(--calm-radius-lg); background: var(--calm-surface-1); border: 1px solid var(--calm-line-subtle); }
+  .vx-now__icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--_bg, var(--calm-accent-3)); color: var(--_fg, var(--calm-accent-11)); }
+  .vx-now__title { font-weight: 650; }
+  .vx-now__sub { color: var(--calm-ink-muted); font-size: 13px; }
+  .vx-now[data-tone="warning"] { --_bg: var(--calm-warning-soft); --_fg: var(--calm-warning-ink); }
+  .vx-now[data-tone="danger"] { --_bg: var(--calm-danger-soft); --_fg: var(--calm-danger-ink); }
+
+  /* Listening sheet: the page stays visible behind it */
+  .vx-scrim { position: absolute; inset: 0; background: color-mix(in oklch, var(--calm-page) 40%, transparent); backdrop-filter: blur(3px) saturate(.8); }
+  .vx-sheet { position: absolute; inset: auto 0 0; padding: 18px 20px 28px; border-radius: 28px 28px 0 0; background: var(--calm-surface-1); box-shadow: var(--calm-shadow-3); display: flex; flex-direction: column; gap: 14px; }
+  .vx-sheet__grab { width: 40px; height: 5px; border-radius: 9px; background: var(--calm-line); margin: -6px auto 2px; }
+  .vx-state { display: inline-flex; align-items: center; gap: 8px; font: 650 13px/1 var(--calm-font-sans); color: var(--calm-accent-11); }
+  .vx-state::before { content: ""; width: 8px; height: 8px; border-radius: 9px; background: currentColor; animation: vx-blink 1.2s ease-in-out infinite; }
+  .vx-state[data-s="thinking"] { color: var(--calm-ink-muted); }
+  .vx-state[data-s="unsure"] { color: var(--calm-warning-ink); }
+  .vx-state[data-s="unsure"]::before, .vx-state[data-s="done"]::before { animation: none; }
+  .vx-state[data-s="done"] { color: var(--calm-success-ink); }
+  @keyframes vx-blink { 50% { opacity: .35; } }
+  .vx-transcript { font: 600 22px/1.3 var(--calm-font-sans); letter-spacing: -.01em; }
+  .vx-transcript em { font-style: normal; color: var(--calm-ink-faint); }
+  .vx-wave { display: flex; align-items: center; gap: 4px; height: 36px; }
+  .vx-wave span { flex: 1; max-width: 6px; border-radius: 9px; background: var(--calm-accent-9); height: 20%; animation: vx-wave 1s ease-in-out infinite; }
+  .vx-wave span:nth-child(3n) { animation-delay: -.3s; } .vx-wave span:nth-child(4n) { animation-delay: -.6s; } .vx-wave span:nth-child(5n) { animation-delay: -.15s; }
+  @keyframes vx-wave { 50% { height: 100%; } }
+  .vx-local { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; background: var(--calm-success-soft); color: var(--calm-success-ink); font: 650 11px/1 var(--calm-font-sans); }
+  .vx-local .calm-icon { width: 12px; height: 12px; }
+
+  /* Intent cards and chips: what it understood, each part tappable to fix */
+  .vx-intent { padding: 12px; border-radius: var(--calm-radius-lg); border: 1px solid var(--calm-line-subtle); background: var(--calm-surface-2); display: flex; flex-direction: column; gap: 8px; }
+  .vx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vx-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--calm-line); background: var(--calm-surface-1); font: 600 14px/1.1 var(--calm-font-sans); color: var(--calm-ink); }
+  .vx-chip small { font: 500 10px/1 var(--calm-font-sans); color: var(--calm-ink-faint); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 3px; }
+  .vx-chip .calm-icon { width: 14px; height: 14px; color: var(--calm-ink-faint); }
+  .vx-chip[data-money] { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .vx-chip[data-unsure] { border: 1.5px dashed var(--calm-warning); background: var(--calm-warning-soft); color: var(--calm-warning-ink); }
+  .vx-chip[data-editing] { border-color: var(--calm-accent-9); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+
+  /* Query chips on a generated view, and the trail that replaces tabs */
+  .vx-trail { display: flex; align-items: center; gap: 4px; font: 600 13px/1 var(--calm-font-sans); color: var(--calm-ink-muted); white-space: nowrap; overflow: hidden; }
+  .vx-trail button { border: 0; background: var(--calm-fill-hover); color: var(--calm-ink-muted); font: inherit; padding: 6px 10px; border-radius: 99px; }
+  .vx-trail button[aria-current] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  .vx-trail .calm-icon { width: 14px; height: 14px; }
+  .vx-q { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vx-qchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: 99px; background: var(--calm-accent-3); color: var(--calm-accent-12); border: 1px solid var(--calm-accent-6); font: 600 13px/1 var(--calm-font-sans); transition: opacity var(--calm-duration-fast), scale var(--calm-duration-fast); }
+  .vx-qchip button { border: 0; background: none; padding: 0; color: inherit; display: grid; place-items: center; opacity: .7; cursor: pointer; }
+  .vx-qchip button .calm-icon { width: 14px; height: 14px; }
+  .vx-qchip[data-new] { animation: vx-pop var(--calm-duration-slow) var(--calm-easing-spring); }
+  @keyframes vx-pop { from { scale: .6; opacity: 0; } }
+  .vx-answer { font: 500 17px/1.4 var(--calm-font-sans); }
+  .vx-answer b { font-weight: 700; }
+  .vx-pin { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Car mode: no glance needed */
+  .vx-car { position: absolute; inset: 44px 0 0; background: #0f1012; color: #eceef2; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 40px 24px 60px; text-align: center; }
+  .vx-car__btn { width: 230px; height: 230px; border-radius: 999px; border: 0; background: var(--calm-accent-9); color: var(--calm-on-accent); display: grid; place-items: center; align-content: center; gap: 10px; font: 700 20px/1.2 var(--calm-font-sans); box-shadow: 0 0 0 14px color-mix(in oklch, var(--calm-accent-9) 18%, transparent); }
+  .vx-car__btn .calm-icon { width: 56px; height: 56px; }
+  .vx-car__log { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .vx-car__row { display: flex; justify-content: space-between; padding: 14px 16px; border-radius: 16px; background: #1b1c1f; font-size: 17px; }
+
+  /* MacBook: slim rail of pinned places + ask bar */
+  .mx { display: grid; grid-template-columns: 220px 1fr; height: 100%; }
+  .mx-rail { border-right: 1px solid var(--calm-line-subtle); background: var(--calm-surface-1); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .mx-rail__label { font: 650 11px/1 var(--calm-font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--calm-ink-faint); padding: 14px 10px 6px; }
+  .mx-place { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--calm-ink-muted); font-weight: 550; border: 0; background: none; text-align: start; }
+  .mx-place[aria-current] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  .mx-place .calm-icon { width: 18px; height: 18px; }
+  .mx-place[data-new] { outline: 1.5px dashed var(--calm-accent-7); }
+  .mx-main { display: flex; flex-direction: column; min-width: 0; }
+  .mx-top { display: flex; align-items: center; gap: 16px; padding: 16px 28px; border-bottom: 1px solid var(--calm-line-subtle); }
+  .mx-ask { flex: 1; max-width: 620px; margin-inline: auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--calm-surface-1); border: 1.5px solid var(--calm-accent-8); box-shadow: 0 0 0 4px var(--calm-accent-3); }
+  .mx-ask__text { flex: 1; font: 600 15px/1 var(--calm-font-sans); }
+  .mx-kbd { font: 650 11px/1 var(--calm-font-mono, monospace); padding: 4px 6px; border-radius: 6px; background: var(--calm-fill-hover); color: var(--calm-ink-muted); }
+  .mx-body { padding: 22px 28px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; overflow: hidden; }
+  .mx-pointer { position: absolute; pointer-events: none; display: flex; align-items: flex-start; gap: 6px; }
+  .mx-pointer svg { filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+  .mx-said { padding: 6px 10px; border-radius: 10px 10px 10px 2px; background: var(--calm-ink); color: var(--calm-page); font: 650 13px/1.2 var(--calm-font-sans); white-space: nowrap; }
+
+  /* annotation sections */
+  .mk-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .mk-states { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .mk-states .calm-icon { width: 16px; height: 16px; color: var(--calm-ink-faint); }
+  @media (prefers-reduced-motion: reduce) { .vx-wave span, .vx-mic[data-live]::before, .vx-mic[data-live]::after, .vx-state::before { animation: none; } }
+  /* ---------- navigation section ---------- */
+  .mk-strip { --w: 390px; --h: 330px; --s: .56; --bezel: 10px; --r: 26px; }
+  .mk-ipad { --w: 820px; --h: 1180px; --s: .52; --bezel: 16px; --r: 30px; }
+  .mk-pi { --w: 720px; --h: 1280px; --s: .44; --bezel: 22px; --r: 14px; }
+  .mk-pi .mk-frame, .mk-frame.mk-pi { background: #1a1a1d; }
+  .nv-strip { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .nv-top { padding: 16px 18px 0; display: flex; flex-direction: column; gap: 10px; }
+  .nv-ghost { height: 46px; border-radius: 14px; background: var(--calm-surface-1); border: 1px solid var(--calm-line-subtle); }
+  .vx-bar[data-mode="listen"] .vx-tab { opacity: .25; }
+  .vx-pill { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 8px 0 18px; margin-top: -18px; border-radius: 999px; background: var(--calm-accent-9); color: var(--calm-on-accent); min-width: 210px; box-shadow: 0 8px 20px color-mix(in oklch, var(--calm-accent-9) 40%, transparent); }
+  .vx-pill .vx-wave { height: 26px; flex: 1; gap: 3px; }
+  .vx-pill .vx-wave span { background: var(--calm-on-accent); max-width: 4px; }
+  .vx-pill__mic { width: 44px; height: 44px; border-radius: 99px; background: color-mix(in oklch, var(--calm-on-accent) 22%, transparent); display: grid; place-items: center; }
+  .vx-field { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin: 0 16px 22px; border-radius: 16px; background: var(--calm-surface-1); border: 1.5px solid var(--calm-accent-8); box-shadow: 0 0 0 4px var(--calm-accent-3); font-weight: 600; }
+  .vx-field .calm-icon { width: 20px; height: 20px; }
+  .vx-suggest { display: flex; flex-direction: column; gap: 2px; padding: 0 16px; }
+  .vx-suggest div { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-weight: 550; }
+  .vx-suggest div:first-child { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  .vx-suggest .calm-icon { width: 16px; height: 16px; color: var(--calm-ink-faint); }
+  .vx-fan { position: absolute; right: 14px; bottom: 98px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .vx-fan button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--calm-line-subtle); background: var(--calm-surface-1); box-shadow: var(--calm-shadow-2); font: 600 14px/1 var(--calm-font-sans); color: var(--calm-ink); }
+  .vx-fan button .calm-icon { width: 16px; height: 16px; color: var(--calm-accent-10); }
+  .vx-edge { position: absolute; left: 0; top: 120px; height: 90px; width: 26px; border-radius: 0 40px 40px 0; background: color-mix(in oklch, var(--calm-accent-9) 22%, transparent); display: grid; place-items: center; color: var(--calm-accent-11); }
+  .vx-edge .calm-icon { width: 18px; height: 18px; }
+  .ip { position: absolute; inset: 0; display: grid; grid-template-columns: 92px 1fr; }
+  .ip-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 0 26px; background: var(--calm-surface-1); border-right: 1px solid var(--calm-line-subtle); }
+  .ip-place { width: 74px; display: grid; justify-items: center; gap: 5px; padding: 10px 0; border-radius: 16px; border: 0; background: none; color: var(--calm-ink-muted); font: 600 11px/1.1 var(--calm-font-sans); text-align: center; }
+  .ip-place .calm-icon { width: 24px; height: 24px; }
+  .ip-place[aria-current] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  .ip-sep { width: 40px; height: 1px; background: var(--calm-line); margin: 6px 0; }
+  .ip-main { padding: 28px 32px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+  .pi { position: absolute; inset: 0; background: #111214; color: #eceef2; display: flex; flex-direction: column; padding: 40px 36px 32px; gap: 22px; }
+  .pi-card { border-radius: 26px; background: #1c1d21; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+  .pi-rooms { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .pi-room { display: grid; justify-items: center; gap: 8px; padding: 18px 6px; border-radius: 22px; background: #1c1d21; border: 0; color: #c9ccd3; font: 650 17px/1 var(--calm-font-sans); }
+  .pi-room .calm-icon { width: 30px; height: 30px; color: var(--calm-accent-9); }
+  .pi-dots { display: flex; gap: 8px; justify-content: center; }
+  .pi-dots span { width: 9px; height: 9px; border-radius: 9px; background: #3a3c42; } .pi-dots span:first-child { width: 26px; background: var(--calm-accent-9); }
+  .nv-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .nv-map > div { padding: 16px; border-radius: var(--calm-radius-lg); background: var(--calm-surface-2); border: 1px solid var(--calm-line-subtle); display: flex; flex-direction: column; gap: 6px; }
+  .nv-map .calm-icon { width: 20px; height: 20px; color: var(--calm-accent-10); }
+  .mx-slot { flex: none; border: 1px solid var(--calm-line-subtle); background: var(--calm-surface-1); }
+  .mx-slot[aria-expanded] { background: var(--calm-accent-3); color: var(--calm-accent-11); border-color: var(--calm-accent-6); }
+  .mx-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 3; width: 260px; padding: 8px; border-radius: 14px; background: var(--calm-surface-1); border: 1px solid var(--calm-line-subtle); box-shadow: var(--calm-shadow-3); display: flex; flex-direction: column; gap: 2px; }
+  .mx-pop .mx-place { width: 100%; }
+  .ip-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 120px 26px; }
+  .vx-banner { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--calm-warning-soft); color: var(--calm-warning-ink); font: 600 13px/1.25 var(--calm-font-sans); }
+  .vx-banner .calm-icon { width: 16px; height: 16px; flex: none; }
+  .vx-mic[data-off] { background: var(--calm-surface-1); color: var(--calm-ink); border: 1.5px solid var(--calm-line-strong); box-shadow: 0 0 0 5px var(--calm-page); }
+  .vx-heard { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--calm-line-strong); background: none; color: var(--calm-ink-muted); font: 500 13px/1.35 var(--calm-font-sans); }
+  .vx-heard span:first-child { flex: 1; }
+  .vx-heard__edit { display: inline-flex; align-items: center; gap: 4px; color: var(--calm-accent-11); font-weight: 650; white-space: nowrap; }
+  .vx-heard__edit .calm-icon { width: 14px; height: 14px; }
+  .vx-kb { position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: color-mix(in oklch, var(--calm-surface-2) 70%, var(--calm-line)); padding: 10px 4px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 10px; }
+  .vx-kb div { display: flex; gap: 6px; justify-content: center; }
+  .vx-kb span { flex: 0 0 32px; height: 46px; border-radius: 6px; background: var(--calm-surface-1); box-shadow: 0 1px 0 rgba(0,0,0,.25); display: grid; place-items: center; font: 400 21px/1 var(--calm-font-sans); color: var(--calm-ink); }
+  .vx-kb span[data-w] { flex: 1 1 auto; font-size: 15px; }
+  /* live transcription + destination preview */
+  .lv-words { font: 600 22px/1.35 var(--calm-font-sans); letter-spacing: -.01em; min-height: 60px; }
+  .lv-words .w { display: inline; animation: lv-in .18s var(--calm-easing-out); }
+  .lv-words .w[data-interim] { color: var(--calm-ink-faint); }
+  .lv-words .caret { display: inline-block; width: 2px; height: 1.05em; vertical-align: -3px; margin-left: 3px; background: var(--calm-accent-9); animation: vx-blink 1s steps(2) infinite; }
+  @keyframes lv-in { from { opacity: 0; filter: blur(3px); } }
+  .lv-dest { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--calm-accent-3); border: 1px solid var(--calm-accent-6); color: var(--calm-accent-12); transition: opacity var(--calm-duration-base), transform var(--calm-duration-base) var(--calm-easing-out); }
+  .lv-dest[data-empty] { opacity: 0; transform: translateY(6px); }
+  .lv-dest__icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--calm-surface-1); color: var(--calm-accent-11); }
+  .lv-dest__title { font-weight: 700; }
+  .lv-dest__sub { font-size: 13px; opacity: .8; }
+  .lv-ring { width: 34px; height: 34px; }
+  .lv-ring circle { fill: none; stroke-width: 3; }
+  .lv-ring .t { stroke: var(--calm-accent-5); } .lv-ring .p { stroke: var(--calm-accent-9); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 1.2s linear; }
+  .lv-stage { position: absolute; inset: 0; transition: opacity var(--calm-duration-base); }
+  .lv-stage[hidden] { display: block; opacity: 0; pointer-events: none; }
+  .lv-said { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--calm-fill-hover); color: var(--calm-ink-muted); font: 500 13px/1.3 var(--calm-font-sans); }
+  .lv-said .calm-icon { width: 14px; height: 14px; flex: none; }
+  .lv-said b { color: var(--calm-ink); font-weight: 600; }
+  .lv-said a { margin-left: auto; color: var(--calm-accent-11); font-weight: 650; white-space: nowrap; }
+  .lv-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 99px; background: var(--calm-ink); color: var(--calm-page); font: 700 12px/1 var(--calm-font-sans); flex: none; }
+</style>
+</head>
+<body>
+<div class="mk-page">
+  <header class="mk-intro">
+    <span class="calm-label calm-muted">CALMness · concept</span>
+    <h1 class="calm-title-1">Home, Ask, All: navigation by intent, voice first</h1>
+    <p class="calm-muted">No tabs or sidebar to learn. You hold the mic and say what you want; the app shows what it understood as chips you can tap to fix, then builds the view from CALMness parts. <b>Home</b> is ordered by what matters today. <b>All</b> lists every place in the app, with the views you pinned at the top. Speech recognition runs on your own hardware, answers stay on screen, and money always waits for your tap.</p>
+    <div class="calm-row" style="margin-top:6px;gap:12px;flex-wrap:wrap">
+      <div class="calm-seg" id="theme"><button class="calm-seg__opt" value="light" aria-pressed="true">Light</button><button class="calm-seg__opt" value="dark" aria-pressed="false">Dark</button></div>
+      <a class="calm-btn" data-variant="ghost" href="#live">Live transcript</a><a class="calm-btn" data-variant="ghost" href="#nav">Navigation</a><span class="calm-caption calm-muted">Live components: tap the × on the query chips in screen 5, or the pin.</span>
+    </div>
+  </header>
+
+  <h2 class="calm-title-2">iPhone · logging with your hands full</h2>
+  <div class="mk-row">
+    <!-- 1 Home -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:41</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body">
+            <div class="calm-row" style="justify-content:space-between"><div><div class="calm-caption calm-muted">Sunday 20 December</div><div class="calm-title-1">Home</div></div><div class="calm-row" style="gap:6px"><button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button><span class="calm-avatar">JM</span></div></div>
+            <div class="vx-now" data-tone="warning"><span class="vx-now__icon"><i data-icon="utensils"></i></span><div><div class="vx-now__title">Eating out at 88%</div><div class="vx-now__sub"><span data-calm-sensitive>$48</span> left for 11 days</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="receipt"></i></span><div><div class="vx-now__title">Electricity bill Friday</div><div class="vx-now__sub"><span data-calm-sensitive>$184</span> from Pocket Spend</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="layers"></i></span><div><div class="vx-now__title">3 to review</div><div class="vx-now__sub">New since yesterday</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="calm-card" style="padding:14px"><div class="calm-row" style="justify-content:space-between"><span class="calm-label">Spent this month</span><span class="calm-num" style="font-weight:700"><span data-calm-sensitive>$2,140</span></span></div><div data-calm-sensitive data-calm-chart="sparkline" data-height="34"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
+            <div><div class="calm-caption calm-muted" style="margin-bottom:8px">Try saying</div>
+              <div class="vx-hints"><span class="vx-hint"><i data-icon="mic"></i>“Coffee five fifty”</span><span class="vx-hint"><i data-icon="mic"></i>“Eating out this month”</span></div></div>
+          </div>
+          <div class="vx-bar"><button class="vx-tab" aria-current="page"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">1</span>Home replaces tabs</span><span class="calm-caption calm-muted">Cards ordered by what matters today, each one a doorway. Three slots at the bottom: Home, the mic, All. Hints sit in context, not in a tutorial.</span></div>
+    </div>
+
+    <!-- 2 Listening -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:42</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.9">
+            <div class="calm-title-1">Home</div>
+            <div class="vx-now" data-tone="warning"><span class="vx-now__icon"><i data-icon="utensils"></i></span><div><div class="vx-now__title">Eating out at 88%</div><div class="vx-now__sub"><span data-calm-sensitive>$48</span> left for 11 days</div></div></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="receipt"></i></span><div><div class="vx-now__title">Electricity bill Friday</div><div class="vx-now__sub"><span data-calm-sensitive>$184</span></div></div></div>
+          </div>
+          <div class="vx-scrim"></div>
+          <div class="vx-sheet">
+            <div class="vx-sheet__grab"></div>
+            <div class="calm-row" style="justify-content:space-between"><span class="vx-state">Listening</span><span class="vx-local"><i data-icon="lock"></i>On your Mac</span></div>
+            <div class="vx-transcript">Coffee five fifty, Opal twenty, and <em>lunch at Mad Mex eigh…</em></div>
+            <div class="vx-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="calm-row" style="justify-content:space-between;align-items:center"><button class="calm-btn" data-size="sm" data-variant="ghost"><i data-icon="keyboard"></i>Type instead</button><span class="calm-caption calm-muted">Let go to send</span><button class="vx-mic" data-live style="margin:0;width:58px;height:58px;box-shadow:none" aria-label="Listening" title="Listening"><i data-icon="mic"></i></button></div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">2</span>Hold to talk, let go to send</span><span class="calm-caption calm-muted">Push-to-talk: pauses never cut you off. Live transcript (unsure words faded), a calm waveform, and a badge showing speech stays on your hardware. “Type instead” is always on the sheet.</span></div>
+    </div>
+
+    <!-- 3 Understood: confirm money -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:42</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div></div>
+          <div class="vx-scrim"></div>
+          <div class="vx-sheet">
+            <div class="vx-sheet__grab"></div>
+            <div class="calm-row" style="justify-content:space-between"><span class="vx-state" data-s="done">Got 3 purchases · today</span><span class="calm-caption calm-muted">Tap anything to fix</span></div>
+            <button class="vx-heard"><span>“coffee five fifty, opal twenty and lunch at mad mex eighteen”</span><span class="vx-heard__edit"><i data-icon="pencil"></i>Edit</span></button>
+            <div class="vx-intent"><div class="vx-chips"><span class="vx-chip" data-money><span data-calm-sensitive>$5.50</span></span><span class="vx-chip"><span><small>What</small>Coffee</span></span><span class="vx-chip"><span><small>Category</small>Eating out</span></span></div></div>
+            <div class="vx-intent"><div class="vx-chips"><span class="vx-chip" data-money><span data-calm-sensitive>$20.00</span></span><span class="vx-chip"><span><small>What</small>Opal top-up</span></span><span class="vx-chip"><span><small>Category</small>Transport</span></span></div></div>
+            <div class="vx-intent"><div class="vx-chips"><span class="vx-chip" data-money data-unsure><i data-icon="circle-help" style="color:inherit"></i><span data-calm-sensitive>$18</span>?</span><span class="vx-chip"><span><small>What</small>Mad Mex</span></span><span class="vx-chip"><span><small>Category</small>Eating out</span></span></div></div>
+            <div class="calm-row" style="gap:10px"><button class="calm-btn" style="flex:1">Change</button><button class="calm-btn" data-variant="primary" style="flex:2">Save 3 · <span data-calm-sensitive>$43.50</span></button></div>
+            <span class="calm-caption calm-muted" style="text-align:center">Money never saves without your tap.</span>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">3</span>Several in one breath, confirmed once</span><span class="calm-caption calm-muted">What it heard sits on top with Edit, in case the words are wrong. Each purchase becomes a row of chips; the unsure amount is dashed amber. One tap saves all three.</span></div>
+    </div>
+
+    <!-- 4 Fix a chip -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:43</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div></div>
+          <div class="vx-scrim"></div>
+          <div class="vx-sheet">
+            <div class="vx-sheet__grab"></div>
+            <span class="vx-state" data-s="unsure">Mad Mex: how much?</span>
+            <div class="vx-intent"><div class="vx-chips"><span class="vx-chip" data-money data-editing><span data-calm-sensitive>$18</span></span><span class="vx-chip"><span><small>What</small>Mad Mex</span></span><span class="vx-chip"><span><small>Category</small>Eating out</span></span></div></div>
+            <div class="calm-caption calm-muted">Pick one, or hold the mic and say it</div>
+            <div class="vx-chips"><button class="vx-chip" data-money><span data-calm-sensitive>$18.00</span></button><button class="vx-chip" data-money><span data-calm-sensitive>$18.90</span></button><button class="vx-chip" data-money><span data-calm-sensitive>$80.00</span></button><button class="vx-chip"><i data-icon="keyboard"></i>Type</button></div>
+            <div class="calm-row" style="gap:10px;align-items:center"><button class="calm-btn" data-variant="ghost" style="flex:1">Skip this one</button><button class="vx-mic" style="margin:0;width:58px;height:58px;box-shadow:none" aria-label="Hold to correct" title="Hold to correct"><i data-icon="mic"></i></button></div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">4</span>Fixing never means starting over</span><span class="calm-caption calm-muted">Tap the unsure chip: the likely values are one tap away ("eighteen", "eighteen ninety", "eighty"), or hold the mic and say only the fix.</span></div>
+    </div>
+    <!-- 4b Edit what it heard -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:43</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div></div>
+          <div class="vx-scrim"></div>
+          <div class="vx-sheet" style="bottom:290px;border-radius:28px 28px 0 0">
+            <div class="vx-sheet__grab"></div>
+            <div class="calm-row" style="justify-content:space-between"><span class="vx-state" data-s="unsure" style="color:var(--calm-ink-muted)">Edit what it heard</span><span class="vx-local"><i data-icon="lock"></i>On your Mac</span></div>
+            <div class="vx-field" style="margin:0;align-items:flex-start;font-weight:500;line-height:1.4"><i data-icon="pencil" style="color:var(--calm-ink-faint);margin-top:2px"></i><span style="flex:1">coffee five fifty, opal twenty and lunch at mad mex eighteen <b style="background:var(--calm-accent-4);border-radius:4px;padding:0 2px">ninety</b><span style="border-left:2px solid var(--calm-accent-9);margin-left:1px"></span></span></div>
+            <div class="vx-chips"><span class="vx-chip" data-money><span data-calm-sensitive>$5.50</span></span><span class="vx-chip" data-money><span data-calm-sensitive>$20.00</span></span><span class="vx-chip" data-money style="border-color:var(--calm-accent-9)"><span data-calm-sensitive>$18.90</span></span><span class="calm-caption calm-muted" style="align-self:center">updates as you type</span></div>
+          </div>
+          <div class="vx-kb" aria-hidden="true"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div><span data-w>⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span data-w>⌫</span></div><div><span data-w>123</span><span data-w style="flex-grow:4">space</span><span data-w style="background:var(--calm-accent-9);color:var(--calm-on-accent)">Go</span></div></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">4b</span>Not what you said? Type over it</span><span class="calm-caption calm-muted">Tap "Edit" (or "Type instead" while listening) and the words it heard open as text with the keyboard up. Fix a word, and the chips update as you type. Press Go to review, then save.</span></div>
+    </div>
+
+  </div>
+
+  <h2 class="calm-title-2">iPhone · asking instead of navigating</h2>
+  <div class="mk-row">
+    <!-- 4c Pick or add -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:44</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.4" inert>
+            <div class="calm-title-2">Mad Mex</div>
+            <label class="calm-field"><span class="calm-field__label">Category</span><span class="calm-field__control"><span class="calm-field__affix"><i data-icon="utensils"></i></span><input value="Eating out" readonly aria-label="Category"><span class="calm-field__affix"><i data-icon="chevron-down"></i></span></span></label>
+          </div>
+          <div style="position:absolute;inset:0;background:var(--calm-scrim)"></div>
+          <div class="calm-combo__sheet" style="position:absolute;left:0;right:0;bottom:0;background:var(--calm-surface-2);border-radius:var(--calm-radius-lg) var(--calm-radius-lg) 0 0;box-shadow:var(--calm-shadow-3)">
+            <div class="calm-dialog__inner" style="padding-bottom:28px">
+              <div class="calm-combo__sheet-head"><span class="calm-dialog__title">Category</span><button class="calm-btn" data-variant="ghost" data-icon-only aria-label="Close" title="Close"><i data-icon="x"></i></button></div>
+              <div><div class="calm-search" data-voice-first><i data-icon="search"></i><input class="calm-search__input" readonly value="coffee beans" aria-label="Search category"><button class="calm-search__mode" aria-label="Say it" title="Say it"><i data-icon="mic"></i></button></div>
+              <div class="calm-search__note">Heard “coffee beans”. Pick one, or add it.</div></div>
+              <div class="calm-combo__list" data-searching role="listbox" aria-label="Category">
+                <div class="calm-combo__opt" role="option" aria-selected="false" data-active><i data-icon="coffee"></i><span class="calm-combo__text"><span class="calm-combo__label"><mark class="calm-hit">Coffee</mark></span><span class="calm-combo__hint">Everyday</span></span></div>
+                <div class="calm-combo__opt" role="option" aria-selected="false" data-create><i data-icon="plus"></i><span class="calm-combo__text"><span>Add “coffee beans”</span></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">4c</span>Pick, or add new</span><span class="calm-caption calm-muted">Tapping a dropdown on a phone opens a sheet that's already listening. Say "coffee beans": close matches (Coffee) come first, then Add “coffee beans”. Voice never adds anything by itself; one tap saves it and selects it. An exact name ("eating out") just picks it.</span></div>
+    </div>
+
+    <!-- 5 Generated view -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:45</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body">
+            <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Eating out</button></div>
+            <div class="vx-q" id="q5"><span class="vx-qchip" data-k="cat">Eating out<button aria-label="Remove Eating out" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip" data-k="range">Last 3 months<button aria-label="Remove Last 3 months" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip" data-k="wk" data-new>Weekends<button aria-label="Remove Weekends" title="Remove"><i data-icon="x"></i></button></span></div>
+            <p class="vx-answer" id="a5">You spent <b><span data-calm-sensitive>$612</span></b> on weekends, <b>58%</b> of eating out. Up <span data-calm-sensitive>$94</span> on the 3 months before.</p>
+            <div class="calm-card" style="padding:12px"><div id="v5" data-calm-sensitive></div></div>
+            <div class="calm-card" style="padding:12px 14px">
+              <span class="calm-label">Where it went</span>
+              <div id="v5b" data-calm-sensitive></div>
+            </div>
+            <div class="calm-row" style="justify-content:space-between;align-items:center"><button class="calm-btn vx-pin" data-variant="soft" id="pin5"><i data-icon="pin"></i>Pin as “Weekend eating”</button><span class="calm-caption calm-muted">“and last year?”</span></div>
+          </div>
+          <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Ask a follow-up</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">5</span>A question builds a view</span><span class="calm-caption calm-muted">"Eating out last 3 months", then "only weekends". Each part of the question is a chip you can remove. One sentence answers it; the chart and list show why. The trail replaces Back.</span></div>
+    </div>
+
+    <!-- 6 Refer to what you see -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:46</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body">
+            <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Spending</button></div>
+            <div class="vx-q"><span class="vx-qchip">December<button aria-label="Remove December" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip" data-new style="background:var(--calm-fill-hover);color:var(--calm-ink-muted);border-color:var(--calm-line)">Hiding Bills<button aria-label="Show again Bills" title="Show again"><i data-icon="undo-2"></i></button></span></div>
+            <div class="calm-card" style="padding:14px;position:relative"><div id="v6" data-calm-sensitive></div>
+              <div style="position:absolute;left:52%;top:38px" class="mx-pointer"><div class="mx-said">“hide this one”</div></div>
+            </div>
+            <div class="vx-hints"><span class="vx-hint"><i data-icon="mic"></i>“What's in Other?”</span><span class="vx-hint"><i data-icon="mic"></i>“Compare with November”</span></div>
+          </div>
+          <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" data-live aria-label="Listening" title="Listening"><i data-icon="mic"></i></button><span class="vx-mic-label">Listening</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">6</span>Point and say</span><span class="calm-caption calm-muted">Touch a slice while holding the mic: "hide this one", "what's this?". Anything on screen can be referred to. The change shows as a chip with Undo instead of a dialog.</span></div>
+    </div>
+
+    <!-- 7 All -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:47</span><span>●●●</span></div>
+        <div class="ph">
+          <div style="opacity:.35;pointer-events:none;display:contents"><div class="ph-body" style="opacity:.35" inert>
+            <div class="calm-row" style="justify-content:space-between"><div><div class="calm-caption calm-muted">Sunday 20 December</div><div class="calm-title-1">Home</div></div><span class="calm-avatar">JM</span></div>
+            <div class="vx-now" data-tone="warning"><span class="vx-now__icon"><i data-icon="utensils"></i></span><div><div class="vx-now__title">Eating out at 88%</div><div class="vx-now__sub"><span data-calm-sensitive>$48</span> left for 11 days</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="receipt"></i></span><div><div class="vx-now__title">Electricity bill Friday</div><div class="vx-now__sub"><span data-calm-sensitive>$184</span> from Pocket Spend</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="layers"></i></span><div><div class="vx-now__title">3 to review</div><div class="vx-now__sub">New since yesterday</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="calm-card" style="padding:14px"><div class="calm-row" style="justify-content:space-between"><span class="calm-label">Spent this month</span><span class="calm-num" style="font-weight:700"><span data-calm-sensitive>$2,140</span></span></div><div data-calm-sensitive data-calm-chart="sparkline" data-height="34"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
+            <div><div class="calm-caption calm-muted" style="margin-bottom:8px">Try saying</div>
+              <div class="vx-hints"><span class="vx-hint"><i data-icon="mic"></i>“Coffee five fifty”</span><span class="vx-hint"><i data-icon="mic"></i>“Eating out this month”</span></div></div>
+          </div>
+          </div>
+          <div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" role="menu" aria-label="All places" data-side="top" data-static style="position:absolute;inset:auto 14px 104px auto;--_tip:calc(100% - 46px);--_maxh:500px;z-index:3"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Weekend eating<i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div>
+          <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" aria-current="page" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">7</span>All: a bubble, not a page</span><span class="calm-caption calm-muted">Tap All and every place opens in a bubble pointing at the button. Pins first, then three per section, with "All 9 categories ›" sliding a second level in. Search sits at the top: on a phone it listens when you tap it. Tap All on any screen here to try it.</span></div>
+    </div>
+
+    <!-- 7b Say a place -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:48</span><span>●●●</span></div>
+        <div class="ph">
+          <div style="opacity:.35;pointer-events:none;display:contents"><div class="ph-body" style="opacity:.35" inert>
+            <div class="calm-row" style="justify-content:space-between"><div><div class="calm-caption calm-muted">Sunday 20 December</div><div class="calm-title-1">Home</div></div><span class="calm-avatar">JM</span></div>
+            <div class="vx-now" data-tone="warning"><span class="vx-now__icon"><i data-icon="utensils"></i></span><div><div class="vx-now__title">Eating out at 88%</div><div class="vx-now__sub"><span data-calm-sensitive>$48</span> left for 11 days</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="receipt"></i></span><div><div class="vx-now__title">Electricity bill Friday</div><div class="vx-now__sub"><span data-calm-sensitive>$184</span> from Pocket Spend</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="vx-now"><span class="vx-now__icon"><i data-icon="layers"></i></span><div><div class="vx-now__title">3 to review</div><div class="vx-now__sub">New since yesterday</div></div><i data-icon="chevron-right" class="calm-muted"></i></div>
+            <div class="calm-card" style="padding:14px"><div class="calm-row" style="justify-content:space-between"><span class="calm-label">Spent this month</span><span class="calm-num" style="font-weight:700"><span data-calm-sensitive>$2,140</span></span></div><div data-calm-sensitive data-calm-chart="sparkline" data-height="34"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
+            <div><div class="calm-caption calm-muted" style="margin-bottom:8px">Try saying</div>
+              <div class="vx-hints"><span class="vx-hint"><i data-icon="mic"></i>“Coffee five fifty”</span><span class="vx-hint"><i data-icon="mic"></i>“Eating out this month”</span></div></div>
+          </div>
+          </div>
+          <div class="calm-menu" data-pointed data-search="Find a place" data-query="groc" data-demo-listening data-section-max="3" role="menu" aria-label="All places" data-side="top" data-static style="position:absolute;inset:auto 14px 104px auto;--_tip:calc(100% - 46px);--_maxh:500px;z-index:3"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Weekend eating<i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div>
+          <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" aria-current="page" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">7b</span>Say a place</span><span class="calm-caption calm-muted">Tap the search box and say it: the words fill the box as you speak and the list narrows to match, across every level. One clear answer opens after a short pause you can cancel. The keyboard button switches to typing; if speech fails it says so and offers Type instead, keeping what it heard.</span></div>
+    </div>
+
+    <!-- 8 Car -->
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-theme="dark">
+        <div class="mk-status" style="background:#0f1012;color:#eceef2"><span>17:32</span><span>Car</span></div>
+        <div class="vx-car">
+          <div><div style="font:700 15px/1 var(--calm-font-sans);opacity:.7">Driving · log only</div></div>
+          <button class="vx-car__btn"><i data-icon="mic"></i>Hold anywhere<br>to log</button>
+          <div class="vx-car__log">
+            <div style="font:600 13px/1 var(--calm-font-sans);opacity:.6;text-align:start;margin-bottom:4px">Waiting for you when you park</div>
+            <div class="vx-car__row"><span>Fuel · Ampol</span><b><span data-calm-sensitive>$82.00</span></b></div>
+            <div class="vx-car__row"><span>Parking · Westfield</span><b><span data-calm-sensitive>$9.00</span></b></div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">8</span>Car: log only, no glance</span><span class="calm-caption calm-muted">One giant target, a short sound instead of a reply, nothing to read. Logged items wait for confirmation once you've parked.</span></div>
+    </div>
+  </div>
+
+  <h2 class="calm-title-2">MacBook · Home, ask bar, All, point and say</h2>
+  <div class="mk-row">
+    <div class="mk-device">
+      <div class="mk-frame mk-mac"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="compact">
+        <div class="mx" style="grid-template-columns:1fr">
+          <div class="mx-main">
+            <div class="mx-top">
+              <span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--calm-accent-9);color:var(--calm-on-accent);font-weight:800;flex:none">F</span>
+              <button class="mx-place mx-slot"><i data-icon="house"></i>Home</button>
+              <div class="mx-ask"><i data-icon="mic" style="color:var(--calm-accent-10)"></i><span class="mx-ask__text">compare with the same months last year</span><span class="vx-state" style="font-size:12px">Listening</span><span class="mx-kbd">hold Space</span><span class="mx-kbd">⌘K</span></div>
+              <div style="position:relative">
+                <button class="mx-place mx-slot" popovertarget="fin-all-mac"><i data-icon="layers"></i>All<i data-icon="chevron-down" style="width:14px;height:14px"></i></button>
+                <div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" role="menu" aria-label="All places" data-side="bottom" data-static style="min-width:292px;position:absolute;top:calc(100% + 12px);right:-60px;left:auto;--_tip:calc(100% - 92px);--_maxh:360px;z-index:5"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#" aria-current="page"><i data-icon="utensils"></i>Weekend eating<span class="calm-menu__kbd">⌘1</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><span class="calm-menu__kbd">⌘2</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<span class="calm-menu__kbd">⌘3</span><i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div>
+              </div>
+              <button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button><span class="calm-avatar">JM</span>
+            </div>
+            <div style="padding:16px 28px 0;display:flex;flex-direction:column;gap:10px">
+              <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Weekend eating</button><span class="vx-local" style="margin-left:auto"><i data-icon="lock"></i>Speech on this Mac</span></div>
+              <div class="vx-q"><span class="vx-qchip">Eating out<button aria-label="Remove Eating out" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip">Sep – Nov 2026<button aria-label="Remove Sep – Nov 2026" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip">Weekends<button aria-label="Remove Weekends" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip" data-new>vs Sep – Nov 2025<button aria-label="Remove vs Sep – Nov 2025" title="Remove"><i data-icon="x"></i></button></span></div>
+              <p class="vx-answer" style="margin:0">Weekend eating out is <b><span data-calm-sensitive>$612</span></b>, up <b><span data-calm-sensitive>$141</span> (30%)</b> on last year. Most of the rise is Uber Eats on Sundays.</p>
+            </div>
+            <div class="mx-body">
+              <div class="calm-card" style="position:relative"><div class="calm-card__head"><span class="calm-card__title">By month</span><span class="calm-caption calm-muted">Tap a bar or say “this month”</span></div><div id="mxa" data-calm-sensitive></div></div>
+              <div class="calm-card" style="position:relative"><div class="calm-card__head"><span class="calm-card__title">By merchant</span></div><div id="mxb" data-calm-sensitive></div>
+                <div class="mx-pointer" style="left:30%;top:122px"><svg width="18" height="22" viewBox="0 0 18 22"><path d="M1 1l15 11-7 1.5L5.5 21z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="mx-said">“why is this so high?”</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-mac-base"></div>
+      <div class="mk-caption" style="max-width:720px"><span class="calm-title-3">Same three inputs, no sidebar</span><span class="calm-caption calm-muted">Home, the ask bar and All sit in the top bar; the content gets the full width. Hold Space to talk or ⌘K to type. All opens your pins (⌘1–9) with "See all places" (⌘0) under them. Point at a bar while speaking and "this" means that bar.</span></div>
+    </div>
+  </div>
+
+  <h2 class="calm-title-2" id="live">Before it goes anywhere · live transcript and preview</h2>
+  <p class="calm-muted" style="margin:-32px 0 0;max-width:78ch">While you hold the mic, words appear as you say them (unsure ones faded) and the place it's heading updates underneath, so you see where you'll land before you let go. After you let go, a short pause shows where it's going, with Cancel and Edit. On arrival, a "You said" line stays at the top.</p>
+  <div class="mk-row">
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable" id="lv">
+        <div class="mk-status"><span>8:45</span><span>●●●</span></div>
+        <!-- stage 1: listening with live words + preview -->
+        <div class="lv-stage" data-stage="listen" style="top:44px">
+          <div class="ph" style="inset:0">
+            <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div>
+              <div class="vx-now" data-tone="warning"><span class="vx-now__icon"><i data-icon="utensils"></i></span><div><div class="vx-now__title">Eating out at 88%</div><div class="vx-now__sub"><span data-calm-sensitive>$48</span> left for 11 days</div></div></div></div>
+            <div class="vx-scrim"></div>
+            <div class="vx-sheet">
+              <div class="vx-sheet__grab"></div>
+              <div class="calm-row" style="justify-content:space-between"><span class="vx-state" id="lv-state">Listening</span><span class="vx-local"><i data-icon="lock"></i>On your Mac</span></div>
+              <div class="lv-words" id="lv-words" aria-live="polite"></div>
+              <div class="lv-dest" id="lv-dest" data-empty><span class="lv-dest__icon"><i data-icon="utensils"></i></span><div><div class="lv-dest__title" id="lv-title">Eating out</div><div class="lv-dest__sub" id="lv-sub">Spending view</div></div><i data-icon="arrow-left" style="transform:scaleX(-1)"></i></div>
+              <div class="calm-row" style="justify-content:space-between;align-items:center"><button class="calm-btn" data-size="sm" data-variant="ghost"><i data-icon="keyboard"></i>Type instead</button><span class="calm-caption calm-muted" id="lv-hint">Let go to go there</span><button class="vx-mic" data-live style="margin:0;width:58px;height:58px;box-shadow:none" aria-label="Listening" title="Listening"><i data-icon="mic"></i></button></div>
+            </div>
+          </div>
+        </div>
+        <!-- stage 2: let go -> opening with cancel / edit -->
+        <div class="lv-stage" data-stage="go" hidden style="top:44px">
+          <div class="ph" style="inset:0">
+            <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div></div>
+            <div class="vx-scrim"></div>
+            <div class="vx-sheet">
+              <div class="vx-sheet__grab"></div>
+              <span class="vx-state" data-s="done">Opening</span>
+              <div class="lv-said" style="background:none;padding:0"><i data-icon="mic"></i><span>“<b>eating out last three months only weekends</b>”</span></div>
+              <div class="lv-dest"><span class="lv-dest__icon"><i data-icon="utensils"></i></span><div><div class="lv-dest__title">Eating out · weekends</div><div class="lv-dest__sub">Sep – Nov 2026</div></div><svg class="lv-ring" viewBox="0 0 36 36"><circle class="t" cx="18" cy="18" r="15"/><circle class="p" id="lv-ring" cx="18" cy="18" r="15" stroke-dasharray="94.2" stroke-dashoffset="94.2"/></svg></div>
+              <div class="calm-row" style="gap:10px"><button class="calm-btn" style="flex:1">Cancel</button><button class="calm-btn" style="flex:1"><i data-icon="pencil"></i>Edit words</button><button class="calm-btn" data-variant="primary" style="flex:1">Go now</button></div>
+            </div>
+          </div>
+        </div>
+        <!-- stage 3: arrived, "You said" stays -->
+        <div class="lv-stage" data-stage="view" hidden style="top:44px">
+          <div class="ph" style="inset:0">
+            <div class="ph-body">
+              <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Eating out</button></div>
+              <div class="lv-said"><i data-icon="mic"></i><span>You said “<b>eating out last three months only weekends</b>”</span><a>Edit</a></div>
+              <div class="vx-q"><span class="vx-qchip">Eating out<button aria-label="Remove Eating out" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip">Last 3 months<button aria-label="Remove Last 3 months" title="Remove"><i data-icon="x"></i></button></span><span class="vx-qchip">Weekends<button aria-label="Remove Weekends" title="Remove"><i data-icon="x"></i></button></span></div>
+              <p class="vx-answer">You spent <b><span data-calm-sensitive>$612</span></b> on weekends, <b>58%</b> of eating out.</p>
+              <div class="calm-card" style="padding:12px"><div id="lv-chart" data-calm-sensitive></div></div>
+            </div>
+            <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Live: hear it, see where it's going, then go</span><span class="calm-caption calm-muted">Plays on a loop. Words stream in; the preview card changes as the request grows; letting go starts a short countdown you can cancel, edit or skip.</span><button class="calm-btn" data-size="sm" id="lv-replay" style="align-self:center"><i data-icon="undo-2"></i>Replay</button></div>
+    </div>
+
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:48</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body" style="opacity:.9"><div class="calm-title-1">Home</div></div>
+          <div class="vx-scrim"></div>
+          <div class="vx-sheet">
+            <div class="vx-sheet__grab"></div>
+            <span class="vx-state" data-s="unsure">Which one?</span>
+            <div class="lv-said" style="background:none;padding:0"><i data-icon="mic"></i><span>“<b>open subscriptions</b>”</span></div>
+            <div class="calm-list">
+              <button class="calm-listrow"><span class="lv-num">1</span><span class="calm-listrow__text"><span class="calm-listrow__title">Subscriptions</span><span class="calm-listrow__sub">Pinned · 7 active · <span data-calm-sensitive>$96</span> a month</span></span></button>
+              <button class="calm-listrow"><span class="lv-num">2</span><span class="calm-listrow__text"><span class="calm-listrow__title">Subscriptions category</span><span class="calm-listrow__sub">Spending · December</span></span></button>
+              <button class="calm-listrow"><span class="lv-num">3</span><span class="calm-listrow__text"><span class="calm-listrow__title">Subscription settings</span><span class="calm-listrow__sub">Detection and alerts</span></span></button>
+            </div>
+            <span class="calm-caption calm-muted">Tap one, or say “one”, “two” or “three”</span>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Not sure where? It asks first</span><span class="calm-caption calm-muted">If more than one place matches, nothing opens. Numbered choices appear (like voice control), and you tap or say the number.</span></div>
+    </div>
+
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-calm-input="voice" data-app="fintuition" data-density="comfortable">
+        <div class="mk-status"><span>8:49</span><span>●●●</span></div>
+        <div class="ph">
+          <div class="ph-body">
+            <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Weekend eating</button></div>
+            <div class="calm-title-2">Weekend eating</div>
+            <div class="calm-row" style="gap:8px;flex-wrap:wrap"><span class="calm-btn" data-size="sm" style="position:relative"><span class="lv-num" style="position:absolute;left:-8px;top:-8px">1</span><i data-icon="pin"></i>Pinned</span><span class="calm-btn" data-size="sm" style="position:relative"><span class="lv-num" style="position:absolute;left:-8px;top:-8px">2</span>Remove</span><span class="calm-btn" data-size="sm" style="position:relative"><span class="lv-num" style="position:absolute;left:-8px;top:-8px">3</span>Remove</span></div>
+            <div class="vx-q"><span class="vx-qchip" style="position:relative">Eating out<span class="lv-num" style="position:absolute;right:-8px;top:-10px">4</span></span><span class="vx-qchip" style="position:relative">Weekends<span class="lv-num" style="position:absolute;right:-8px;top:-10px">5</span></span></div>
+            <div class="lv-said"><i data-icon="mic"></i><span>“<b>remove</b>” matches 2 buttons. Say a number.</span></div>
+          </div>
+          <div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" data-live aria-label="Listening" title="Listening"><i data-icon="mic"></i></button><span class="vx-mic-label">Listening</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Say what you see, or say “show numbers”</span><span class="calm-caption calm-muted">Every button can be spoken by its visible name. When two share a name, or you say "show numbers", each control gets a number to say instead.</span></div>
+    </div>
+  </div>
+  <h2 class="calm-title-2" id="nav">Navigation · Home, trail, All</h2>
+  <p class="calm-muted" style="margin:-32px 0 0;max-width:78ch">There's no menu, tab bar or sidebar of sections. Every device has the same three inputs and nothing else: <b>Home</b> (what matters today), the <b>mic or ask bar</b> (go anywhere by saying it), and <b>All</b> (every place in the app, your pins first). Inside a view, a <b>trail</b> shows how you got there and replaces Back.</p>
+  <div class="mk-row">
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top"><div class="calm-title-2">Home</div><div class="nv-ghost"></div><div class="nv-ghost" style="opacity:.6"></div></div><div class="vx-bar"><button class="vx-tab" aria-current="page"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">A</span>Home: three slots</span><span class="calm-caption calm-muted">Home and All are places; the mic in the middle is the fast way to anywhere. Only three targets, all thumb-reachable.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top"><div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button>Spending</button><i data-icon="chevron-right"></i><button aria-current="page">Weekends</button></div><div class="nv-ghost"></div><div class="nv-ghost" style="opacity:.6"></div></div><div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Ask a follow-up</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div></div><div class="vx-edge"><i data-icon="chevron-left"></i></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">B</span>Inside a view: the trail</span><span class="calm-caption calm-muted">The trail at the top replaces tabs and Back. Swipe from the left edge to step back one, or tap any crumb. The mic now means "ask a follow-up".</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top"><div class="calm-title-2" style="opacity:.4">Home</div><div class="nv-ghost"></div><div class="nv-ghost" style="opacity:.6"></div></div><div class="vx-bar" data-mode="listen"><button class="vx-tab"><i data-icon="house"></i>Home</button><div class="vx-pill"><div class="vx-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="vx-pill__mic"><i data-icon="mic"></i></span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">C</span>Holding: the bar becomes the mic</span><span class="calm-caption calm-muted">While you hold, the bar turns into a listening pill. Home and All fade so nothing else can be hit by accident. Let go to send, slide away to cancel.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top" style="gap:6px"><div class="vx-suggest"><div><i data-icon="search"></i>eating out last 3 months</div><div><i data-icon="pin"></i>Weekend eating</div><div><i data-icon="receipt"></i>Transactions</div></div></div><div class="vx-field"><i data-icon="search" style="color:var(--calm-ink-faint)"></i><span style="flex:1">eating ou<span style="border-left:2px solid var(--calm-accent-9);margin-left:1px"></span></span><i data-icon="mic" style="color:var(--calm-accent-10)"></i></div></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">D</span>Quick tap: type instead</span><span class="calm-caption calm-muted">A short tap (not a hold) opens the same bar as a text field with suggestions, for quiet places. Same intent, same chips, same view.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top"><div class="calm-title-2" style="opacity:.4">Home</div><div class="nv-ghost"></div><div class="nv-ghost" style="opacity:.6"></div></div><div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" popovertarget="fin-all" aria-current="page"><i data-icon="layers"></i>All</button></div></div><div class="vx-fan"><button><i data-icon="receipt"></i>Transactions</button><button><i data-icon="wallet"></i>Budgets</button><button><i data-icon="utensils"></i>Weekend eating</button><button><i data-icon="repeat"></i>Subscriptions</button></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">E</span>Hold All: jump to a pin</span><span class="calm-caption calm-muted">Holding All fans out your pinned places for one-thumb jumps, like a dock. Release on one to go there; release elsewhere to cancel.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top"><div class="vx-banner"><i data-icon="volume-x"></i>Speech is off: your Mac isn't reachable. Type instead.</div><div class="nv-ghost"></div></div><div class="vx-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" data-off aria-label="Type where to go" title="Type where to go"><i data-icon="keyboard"></i></button><span class="vx-mic-label">Type to go</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">F</span>Speech offline: the mic becomes a keyboard</span><span class="calm-caption calm-muted">If the mic is blocked or your Mac (the speech engine) can't be reached, the middle slot turns into a keyboard and says why. One tap types, and nothing else changes.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">
+        <div class="nv-strip"><div class="nv-top" style="gap:8px"><span class="vx-state" data-s="unsure">Didn't catch that</span><div class="vx-suggest"><div><i data-icon="search"></i>Weekend eating</div><div><i data-icon="search"></i>Eating out · last 3 months</div></div></div><div class="vx-field"><i data-icon="pencil" style="color:var(--calm-ink-faint)"></i><span style="flex:1">weakened eating<span style="border-left:2px solid var(--calm-accent-9);margin-left:1px"></span></span><span class="calm-btn" data-variant="primary" data-size="sm" style="pointer-events:none">Go</span></div></div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3"><span class="mk-step">G</span>Didn't catch it: fix the words, not the whole thing</span><span class="calm-caption calm-muted">After a failed try, what it heard drops into a text field, already typed, with the keyboard up. Fix a word and press Go. A second failure switches to typing automatically.</span></div>
+    </div>
+  </div>
+  <div class="mk-row" style="align-items:flex-end">
+    <div class="mk-device">
+      <div class="mk-frame mk-ipad"><div class="mk-viewport"><div class="mk-screen" data-app="pip" data-density="comfortable">
+        <div class="ip" style="grid-template-columns:1fr">
+          <main class="ip-main">
+            <div class="vx-trail"><button aria-label="Back" title="Back"><i data-icon="arrow-left"></i></button><button>Home</button><i data-icon="chevron-right"></i><button aria-current="page">Living</button></div>
+            <div class="calm-row" style="justify-content:space-between;align-items:end"><div><div class="calm-title-1">Living</div><div class="calm-muted">23.4° · humidity 58% · 2 lights on</div></div><div class="vx-hints"><span class="vx-hint"><i data-icon="mic"></i>“Dim to 30%”</span><span class="vx-hint"><i data-icon="mic"></i>“Fan off at 11”</span></div></div>
+            <div class="calm-grid" style="--_min:200px">
+              <button class="calm-tile" aria-pressed="true"><span class="calm-tile__icon"><i data-icon="lightbulb"></i></span><span><span class="calm-tile__name">Downlights</span><br><span class="calm-tile__state" data-on="On · 80%" data-off="Off">On · 80%</span></span></button>
+              <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="blinds"></i></span><span><span class="calm-tile__name">Roller blinds</span><br><span class="calm-tile__state" data-on="Open" data-off="Closed">Closed</span></span></button>
+              <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span><span class="calm-tile__name">Ceiling fan</span><br><span class="calm-tile__state" data-on="Speed 2" data-off="Off">Off</span></span></button>
+              <button class="calm-tile" aria-pressed="true"><span class="calm-tile__icon"><i data-icon="moon"></i></span><span><span class="calm-tile__name">Evening scene</span><br><span class="calm-tile__state" data-on="Active" data-off="Off">Active</span></span></button>
+            </div>
+            <div class="calm-card"><span class="calm-card__title">Temperature today</span><div id="ipt"></div></div>
+          </main>
+          <div class="vx-bar ip-bar"><button class="vx-tab"><i data-icon="house"></i>Home</button><div style="display:grid;justify-items:center"><button class="vx-mic" aria-label="Hold to talk" title="Hold to talk"><i data-icon="mic"></i></button><span class="vx-mic-label">Hold to talk</span></div><button class="vx-tab" popovertarget="fin-all"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">iPad: the same three slots</span><span class="calm-caption calm-muted">Home · mic · All along the bottom, exactly like the phone, so there's nothing new to learn. Rooms are pins at the top of All. The trail shows where you are.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-pi"><div class="mk-viewport"><div class="mk-screen" data-app="pip" data-density="kiosk" data-theme="dark">
+        <div class="pi">
+          <div style="font:700 96px/1 var(--calm-font-sans);letter-spacing:-.03em">7:42</div>
+          <div class="pi-card" style="background:color-mix(in oklch, var(--calm-accent-9) 22%, #1c1d21)"><span style="font:650 18px/1 var(--calm-font-sans);opacity:.75">Pip asks</span><span style="font:700 34px/1.15 var(--calm-font-sans)">Heading to the office today?</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><button class="calm-btn" data-variant="primary" style="height:64px;font-size:20px">Yes</button><button class="calm-btn" style="height:64px;font-size:20px;background:#2a2b30;color:#eceef2;border:0">Not today</button></div></div>
+          <div class="pi-card"><span style="font:650 18px/1 var(--calm-font-sans);opacity:.7">Next train · Parkside → City</span><span style="font:700 56px/1 var(--calm-font-sans)">8:12</span><span style="color:var(--calm-gain);font-weight:650;font-size:18px">Leave in 14 min · on time</span></div>
+          <div class="pi-dots"><span></span><span></span><span></span></div>
+          <div class="pi-rooms"><button class="pi-room"><i data-icon="house"></i>Living</button><button class="pi-room"><i data-icon="moon"></i>Bedroom</button><button class="pi-room"><i data-icon="refrigerator"></i>Kitchen</button><button class="pi-room"><i data-icon="layers"></i>All</button></div>
+        </div>
+      </div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Pi: no nav bar at all</span><span class="calm-caption calm-muted">The kiosk is Home. Pip's questions and the next thing that matters fill the screen; swipe for more. Pinned rooms are big buttons, with All for everything else. Tap only (no mic on Pip yet), and it drifts back to Now after 30 seconds.</span></div>
+    </div>
+  </div>
+  <section class="calm-card" style="gap:14px">
+    <span class="calm-title-2">Navigation rules</span>
+    <div class="nv-map">
+      <div><i data-icon="sun"></i><b>Home is always one tap away</b><span class="calm-caption calm-muted">Every device shows it: a slot in the bottom bar, a button in the Mac top bar, or the whole kiosk screen.</span></div>
+      <div><i data-icon="arrow-left"></i><b>Back follows your trail</b><span class="calm-caption calm-muted">Back (edge swipe, ← crumb, Esc, or saying "back") retraces the views you actually visited, not a site map. Going Home clears the trail.</span></div>
+      <div><i data-icon="pin"></i><b>All shows everything, pins first</b><span class="calm-caption calm-muted">Every place in the app, grouped, with search, plus your recent views. Pin any view and it moves to the top of All. Hold All on phone and iPad, or open it on Mac, to jump straight to a pin.</span></div>
+      <div><i data-icon="layers"></i><b>Starter pins are optional</b><span class="calm-caption calm-muted">An app can ship a few (rooms in Pip, for example). Removing a pin only takes it off the top; it's still listed in All.</span></div>
+      <div><i data-icon="mic"></i><b>Hold to speak, tap to type</b><span class="calm-caption calm-muted">One control: hold the mic (or Space on Mac) to talk, a short tap or ⌘K to type. Both give the same chips and the same view.</span></div>
+      <div><i data-icon="search"></i><b>Every view has an address</b><span class="calm-caption calm-muted">A view is its chips (eating-out/last-3-months/weekends), so it can be pinned, linked from a notification, or opened by Pip later.</span></div>
+      <div><i data-icon="undo-2"></i><b>Nothing navigates by surprise</b><span class="calm-caption calm-muted">Notifications and Pip suggest views; they never switch the screen while you're on it. The trail always shows how you got here.</span></div>
+      <div><i data-icon="keyboard"></i><b>Typing always works</b><span class="calm-caption calm-muted">A short tap on the mic types instead of talks. If speech is blocked, offline or fails twice, the mic turns into a keyboard on its own and says why. Typed and spoken requests give the same chips and views.</span></div>
+      <div><i data-icon="command"></i><b>Keyboard on Mac</b><span class="calm-caption calm-muted">⌘K ask · ⌘0 All · ⌘1–9 pinned places · ⌘[ back · ⌘D pin this view · hold Space to talk.</span></div>
+    </div>
+  </section>
+
+  <section class="calm-card" style="gap:16px">
+    <span class="calm-title-2">How it behaves</span>
+    <div class="mk-states">
+      <span class="vx-state" data-s="thinking" style="animation:none">Idle</span><i data-icon="chevron-right"></i>
+      <span class="vx-state">Listening</span><i data-icon="chevron-right"></i>
+      <span class="vx-state" data-s="thinking">Thinking</span><i data-icon="chevron-right"></i>
+      <span class="vx-state" data-s="done">Understood</span><span class="calm-caption calm-muted">or</span>
+      <span class="vx-state" data-s="unsure">Not sure</span><span class="calm-caption calm-muted">or</span><span class="vx-state" data-s="unsure">Offline → type</span><i data-icon="chevron-right"></i>
+      <span class="calm-badge">Undo chip</span><span class="calm-caption calm-muted">for views</span><span class="calm-badge" data-tone="accent">Confirm tap</span><span class="calm-caption calm-muted">for money</span>
+    </div>
+    <div class="mk-rules">
+      <div><b>Voice first, never voice only.</b><p class="calm-caption calm-muted">Every chip, card and view can be tapped. Speech is the fast path, not the only one.</p></div>
+      <div><b>Show what it understood.</b><p class="calm-caption calm-muted">Every request becomes chips. Tap one to fix it. You never retype or repeat a whole sentence.</p></div>
+      <div><b>Confirm by risk and confidence.</b><p class="calm-caption calm-muted">Views and filters run at once with Undo. Unsure parts are dashed amber. Money always waits for a tap.</p></div>
+      <div><b>Anything visible can be referred to.</b><p class="calm-caption calm-muted">"This one", "the red slice", "that bar": touch or point while speaking.</p></div>
+      <div><b>Hints in context, never a tutorial.</b><p class="calm-caption calm-muted">Two "Try saying" examples on each screen, picked for what's on it.</p></div>
+      <div><b>Same question, same view.</b><p class="calm-caption calm-muted">A local model only extracts the intent; CALMness rules pick the layout, so answers are predictable and pins stay stable.</p></div>
+      <div><b>Hold to talk, tap to type.</b><p class="calm-caption calm-muted">Pauses never cut you off. Let go to send; slide away to cancel. Nothing listens unless you're holding, and typing is always there when speech isn't.</p></div>
+      <div><b>A thin anchor always shows.</b><p class="calm-caption calm-muted">Home · Ask · All on every device: bottom bar on phone and iPad, top bar on Mac. All three are labelled and always visible.</p></div>
+    </div>
+  </section>
+</div>
+<script src="../packages/css/dist/calmness.js"></script>
+<script>
+(function () {
+  document.getElementById('theme').addEventListener('calm:change', function (e) { Calm.transition(function () { document.documentElement.setAttribute('data-theme', e.detail.value); }); });
+  var weeks = ['2026-09', '2026-10', '2026-11'];
+  var data = {
+    all: { labels: weeks, series: [{ name: 'Weekdays', values: [150, 140, 152] }, { name: 'Weekends', values: [188, 196, 228] }] },
+    wk: { labels: weeks, series: [{ name: 'Weekends', values: [188, 196, 228], color: 'accent' }] }
+  };
+  var v5 = Calm.chart('#v5', { type: 'bar', data: data.wk, options: { format: 'currency', height: 150, legend: false } });
+  var v5b = Calm.chart('#v5b', { type: 'bar', data: { labels: ['Uber Eats', 'Mad Mex', 'Café Luna', 'Other'], series: [{ name: 'Spent', values: [268, 142, 96, 106] }] }, options: { horizontal: true, format: 'currency', barSize: 26 } });
+  // live chips: remove Weekends -> weekdays come back; remove range -> 6 months
+  var q = document.getElementById('q5'), a = document.getElementById('a5');
+  q.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var chip = b.closest('.vx-qchip'), k = chip.dataset.k;
+    chip.style.opacity = 0; chip.style.scale = .6;
+    setTimeout(function () { chip.remove(); }, 160);
+    if (k === 'wk') { v5.update(data.all, { legend: true }); a.innerHTML = 'Eating out was <b>$1,054</b> over 3 months: <b>$612</b> on weekends, <b>$442</b> on weekdays.'; }
+    if (k === 'range') { v5.update({ labels: ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], series: [{ name: 'Weekends', values: [160, 172, 181, 188, 196, 228], color: 'accent' }] }); a.innerHTML = 'Weekend eating out has risen five months in a row, from <b>$160</b> to <b>$228</b>.'; }
+    if (k === 'cat') { a.innerHTML = 'Without a category the question is too broad. Say what to look at, or tap <b>Undo</b>.'; }
+  });
+  document.getElementById('pin5').addEventListener('click', function () { this.textContent = 'Pinned · Undo'; this.setAttribute('data-variant', 'primary'); Calm.toast({ title: 'Pinned “Weekend eating”', body: 'It’s now in Pinned, in the same spot every time.', tone: 'success' }); });
+  Calm.chart('#v6', { type: 'donut', data: { labels: ['Groceries', 'Eating out', 'Transport', 'Bills', 'Other'], values: [620, 352, 240, 410, 518] }, options: { format: 'currency', size: 170, centerLabel: 'December', legendValues: true } });
+  setTimeout(function () { var c = document.querySelector('#v6')._calmChart; if (c) { c.hidden[3] = true; c.update(); } }, 1200);
+  Calm.chart('#ipt', { type: 'line', data: { labels: ['06:00','09:00','12:00','15:00','18:00','21:00'], series: [{ name: 'Living', values: [20.1, 21.4, 23.2, 24.1, 23.4, 22.2] }, { name: 'Outside', values: [17, 22, 28, 31, 26, 21], dashed: true }] }, options: { format: 'unit:°', height: 170 } });
+  Calm.chart('#mxa', { type: 'bar', data: { labels: weeks, series: [{ name: '2026', values: [188, 196, 228], color: 'accent' }, { name: '2025', values: [150, 156, 165], color: 'chart-7' }] }, options: { format: 'currency', height: 300 } });
+  Calm.chart('#mxb', { type: 'bar', data: { labels: ['Uber Eats', 'Mad Mex', 'Café Luna', 'Harris Farm deli', 'Other'], series: [{ name: 'Spent', values: [268, 142, 96, 54, 52] }] }, options: { horizontal: true, format: 'currency', barSize: 40 } });
+  // ---- live transcription loop ----
+  var lv = document.getElementById('lv');
+  if (lv) {
+    var stages = lv.querySelectorAll('.lv-stage'), words = document.getElementById('lv-words'), dest = document.getElementById('lv-dest');
+    var title = document.getElementById('lv-title'), sub = document.getElementById('lv-sub'), ring = document.getElementById('lv-ring'), state = document.getElementById('lv-state');
+    var script = [
+      ['eating', 0], ['out', 0, ['Eating out', 'Spending view · December']], ['last', 1], ['three', 1], ['months', 0, ['Eating out', 'Sep – Nov 2026']],
+      ['only', 1], ['weekends', 0, ['Eating out · weekends', 'Sep – Nov 2026']]
+    ];
+    var timers = [], lvChart = null;
+    function show(name) { stages.forEach(function (st) { st.hidden = st.dataset.stage !== name; }); }
+    function run() {
+      timers.forEach(clearTimeout); timers = [];
+      show('listen'); words.innerHTML = '<span class="caret"></span>'; dest.setAttribute('data-empty', ''); state.textContent = 'Listening'; ring.style.transition = 'none'; ring.style.strokeDashoffset = 94.2;
+      var t = 500, done = [];
+      script.forEach(function (w, i) {
+        timers.push(setTimeout(function () {
+          done.push(w);
+          words.innerHTML = done.map(function (d, j) { var interim = d[1] && j >= done.length - 2; return '<span class="w"' + (interim ? ' data-interim' : '') + '>' + d[0] + ' </span>'; }).join('') + '<span class="caret"></span>';
+          if (w[2]) { dest.removeAttribute('data-empty'); title.textContent = w[2][0]; sub.textContent = w[2][1]; }
+        }, t)); t += 420;
+      });
+      timers.push(setTimeout(function () { words.innerHTML = done.map(function (d) { return '<span class="w">' + d[0] + ' </span>'; }).join(''); state.textContent = 'Got it'; }, t + 300));
+      timers.push(setTimeout(function () { show('go'); requestAnimationFrame(function () { ring.style.transition = ''; ring.style.strokeDashoffset = 0; }); }, t + 1300));
+      timers.push(setTimeout(function () {
+        show('view');
+        if (!lvChart) lvChart = Calm.chart('#lv-chart', { type: 'bar', data: { labels: ['2026-09', '2026-10', '2026-11'], series: [{ name: 'Weekends', values: [188, 196, 228], color: 'accent' }] }, options: { format: 'currency', height: 150 } });
+      }, t + 2700));
+      timers.push(setTimeout(run, t + 7000));
+    }
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); run(); } }, { threshold: .3 }); io.observe(lv);
+    document.getElementById('lv-replay').addEventListener('click', run);
+  }
+})();
+</script>
+
+<div data-app="fintuition" data-density="comfortable" data-calm-input="voice"><div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" role="menu" aria-label="All places" popover id="fin-all"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Weekend eating<i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div></div>
+<div data-app="fintuition" data-density="compact"><div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" role="menu" aria-label="All places" popover id="fin-all-mac" style="min-width:292px"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#" aria-current="page"><i data-icon="utensils"></i>Weekend eating<span class="calm-menu__kbd">⌘1</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><span class="calm-menu__kbd">⌘2</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<span class="calm-menu__kbd">⌘3</span><i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div></div>
+<script>
+  // Demo only: a scripted "speech engine" that hears a fixed phrase, so you can try the voice-first search here.
+  // Real apps plug in local Whisper with Calm.voice.setEngine(); without one, search fields are plain text boxes.
+  (function () {
+    var t = 0;
+    Calm.voice.setEngine({
+      start: function (h) {
+        var el = document.querySelector('.calm-search[data-listening]'), say = (el && el.closest('[data-demo-say]') && el.closest('[data-demo-say]').getAttribute('data-demo-say')) || 'groceries', n = 0;
+        t = setInterval(function () { n += 2; if (n < say.length) h.partial(say.slice(0, n)); else { clearInterval(t); setTimeout(function () { h.final(say); }, 350); } }, 110);
+      },
+      stop: function () { clearInterval(t); }
+    });
+    var drawListening = function () { document.querySelectorAll('[data-demo-listening]').forEach(function (m) { var w = m.querySelector('.calm-search'); if (w) { w.setAttribute('data-listening', ''); var b = w.querySelector('.calm-search__mode'); if (b) { b.innerHTML = Calm.icon('keyboard'); b.setAttribute('aria-label', 'Type instead'); b.title = 'Type instead'; } } }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(drawListening, 0); }); else setTimeout(drawListening, 0);
+  })();
+</script>
+</body>
+</html>
