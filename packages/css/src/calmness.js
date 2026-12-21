@@ -265,7 +265,7 @@
     var b = e.target.closest && e.target.closest('[popovertarget]'); if (b) invoker[b.getAttribute('popovertarget')] = b;
   }, true);
   function initPopovers(root) {
-    $$(root, '.calm-menu[popover]').forEach(function (m) {
+    $$(root, '.calm-menu[popover], .calm-menu[data-dock-at]').forEach(function (m) {
       if (!once(m, 'menu')) return;
       if (m.hasAttribute('data-pointed') && !m.querySelector(':scope > .calm-menu__body')) {
         var body = doc.createElement('div'); body.className = 'calm-menu__body';
@@ -303,7 +303,7 @@
           [].slice.call(m.querySelectorAll('[role="menuitemradio"]')).forEach(function (x) { x.setAttribute('aria-checked', String(x === it)); });
         }
         emit(m, 'select', { value: it.dataset.value || it.textContent.trim() });
-        if (!it.hasAttribute('data-keep-open')) m.hidePopover();
+        if (!it.hasAttribute('data-keep-open') && m.matches(':popover-open')) m.hidePopover();
       });
       m.addEventListener('keydown', function (e) {
         var items = [].slice.call(m.querySelectorAll('.calm-menu__item')).filter(function (x) { return x.offsetParent !== null; }), i = items.indexOf(doc.activeElement);
@@ -361,7 +361,7 @@
     if (opts.id && live[opts.id]) return live[opts.id].update(opts);
     var el = doc.createElement('div'); el.className = 'calm-toast';
     var urgent = false, timer = null, left = 0, started = 0, total = 0, paused = false, api;
-    el.innerHTML = '<span class="calm-toast__icon"></span><div class="calm-toast__text"><div class="calm-toast__title"></div><div class="calm-toast__body"></div></div>' +
+    el.innerHTML = '<span class="calm-toast__icon"></span><div class="calm-toast__text"><div class="calm-toast__title"></div><div class="calm-toast__body"></div><div class="calm-toast__route" hidden></div></div>' +
       '<div class="calm-toast__actions"></div><button class="calm-btn calm-toast__close" data-variant="ghost" data-size="sm" data-icon-only aria-label="Dismiss" data-calm-tip="Dismiss">' + icon('x') + '</button>' +
       '<span class="calm-toast__time" aria-hidden="true"></span>';
     function render(o) {
@@ -373,6 +373,16 @@
       el.querySelector('.calm-toast__icon').innerHTML = o.loading ? icon('loader-circle') : icon(o.icon || TONE_ICON[tone] || 'info');
       if (o.title != null) el.querySelector('.calm-toast__title').textContent = o.title;
       var b = el.querySelector('.calm-toast__body'); if (o.body !== undefined) { b.textContent = o.body || ''; b.hidden = !o.body; }
+      // route: where the screen just opened lives, so next time it can be found without asking
+      if (o.route !== undefined) {
+        var r = el.querySelector('.calm-toast__route'), steps = [].concat(o.route || []);
+        r.hidden = !steps.length; r.innerHTML = '';
+        if (steps.length) r.setAttribute('aria-label', 'Lives in ' + steps.join(', then '));
+        steps.forEach(function (step, i) {
+          if (i) r.insertAdjacentHTML('beforeend', icon('chevron-right'));
+          var sp = doc.createElement('span'); sp.textContent = step; r.appendChild(sp);
+        });
+      }
       var acts = o.actions ? o.actions.slice() : null;
       if (o.undo) (acts = acts || []).unshift({ label: 'Undo', onClick: o.undo, variant: 'soft' });
       if (acts) {

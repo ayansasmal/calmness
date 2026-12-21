@@ -444,6 +444,10 @@
   .calm-toast__text { min-width: 0; }
   .calm-toast__title { font-weight: 600; }
   .calm-toast__body { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  /* where the screen just opened lives: All › Money › Recurring */
+  .calm-toast__route { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 2px; font: var(--calm-caption); color: var(--calm-accent-11); }
+  .calm-toast__route[hidden] { display: none; }
+  .calm-toast__route .calm-icon { width: 12px; height: 12px; color: var(--calm-ink-faint); }
   .calm-toast__actions { display: flex; gap: var(--calm-space-1); }
   .calm-toast__actions:empty { display: none; }
   .calm-toast__close { align-self: start; }

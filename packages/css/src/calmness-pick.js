@@ -21,6 +21,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9$]+/g, ' ').trim(); }
   function announce(t) { if (Calm.voice) Calm.voice.announce(t); }
+  function hide(m) { if (m.matches && m.matches(':popover-open')) m.hidePopover(); }
 
   // ---------- matching: whole label > label start > word start > anywhere ----------
   function score(label, q) {
@@ -49,6 +50,28 @@
     var i = label.toLowerCase().indexOf(n.toLowerCase());
     if (i < 0) return markNear(label, q);
     return esc(label.slice(0, i)) + '<mark class="calm-hit">' + esc(label.slice(i, i + n.length)) + '</mark>' + esc(label.slice(i + n.length));
+  }
+
+  // ---------- other names: data-calm-also="bills, subscriptions" ----------
+  function alsoOf(el) { return (el.getAttribute('data-calm-also') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  // The best of the label and its other names. Another name never beats the label itself: its exact match counts 3.5.
+  function itemScore(it, q) {
+    var best = { sc: score(it.__label, q), by: '' };
+    (it.__also || []).forEach(function (a) { var sc = score(a, q); if (sc === 4) sc = 3.5; else if (sc > 3) sc = 3; if (sc > best.sc) best = { sc: sc, by: a }; });
+    return best;
+  }
+  // How alike two texts are, 0..1, by shared letter pairs (for "did you mean" when nothing matches).
+  function pairs(s) { var n = ' ' + norm(s) + ' ', out = []; for (var i = 0; i < n.length - 1; i++) out.push(n.slice(i, i + 2)); return out; }
+  function alike(a, b) {
+    var x = pairs(a), y = pairs(b), hit = 0, pool = y.slice();
+    x.forEach(function (p) { var k = pool.indexOf(p); if (k >= 0) { hit++; pool.splice(k, 1); } });
+    return x.length + y.length ? 2 * hit / (x.length + y.length) : 0;
+  }
+  function closest(list, q, n) {
+    return list.map(function (it) {
+      var s = Math.max.apply(null, [alike(it.__label, q)].concat((it.__also || []).map(function (a) { return alike(a, q); })));
+      return { it: it, s: s };
+    }).filter(function (x) { return x.s >= 0.3; }).sort(function (a, b) { return b.s - a.s; }).slice(0, n).map(function (x) { return x.it; });
   }
 
   // ---------- voice-first or keyboard-first ----------
@@ -165,6 +188,7 @@
       if (!el.classList.contains('calm-menu__item')) return;
       var lab = itemLabel(el);
       el.__label = lab ? lab.textContent : el.textContent.trim();
+      el.__also = alsoOf(el);
       if (cur) {
         el.setAttribute('data-section', cur.id); cur.items.push(el);
         var inn = doc.createElement('span'); inn.className = 'calm-menu__in'; inn.textContent = cur.name;
@@ -181,6 +205,7 @@
       more.innerHTML = '<span class="calm-menu__label">' + esc(s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase())) + '</span>' + Calm.icon('chevron-right');
       more.addEventListener('click', function () { openLevel(s); });
       s.items[s.items.length - 1].insertAdjacentElement('afterend', more);
+      more.setAttribute('data-section', id);
       s.moreBtn = more;
     });
 
@@ -237,20 +262,30 @@
       m.toggleAttribute('data-searching', !!q);
       var count = 0;
       items().forEach(function (it, i) {
-        var lab = it.querySelector(':scope > .calm-menu__label'), sc = q ? score(it.__label, q) : 0;
-        if (lab) lab.innerHTML = q && sc ? mark(it.__label, q) : esc(it.__label);
+        var lab = it.querySelector(':scope > .calm-menu__label'), m0 = q ? itemScore(it, q) : { sc: 0, by: '' }, sc = m0.sc;
+        // found by another name: show which, so people learn the item's real name
+        if (lab) lab.innerHTML = q && sc && !m0.by ? mark(it.__label, q) : esc(it.__label);
+        var why = it.querySelector(':scope > .calm-menu__why');
+        if (q && sc && m0.by) {
+          if (!why) { why = doc.createElement('span'); why.className = 'calm-menu__why'; (lab || it).insertAdjacentElement('afterend', why); }
+          why.innerHTML = mark(m0.by, q);
+        } else if (why) why.remove();
         if (q && sc) { it.setAttribute('data-hit', ''); it.__rank = (5 - sc) * 100 + i; it.style.setProperty('--_rank', it.__rank); count++; }
         else { it.removeAttribute('data-hit'); it.style.removeProperty('--_rank'); }
       });
       if (q && !count) {
-        empty.innerHTML = '<span>No place called “' + esc(q) + '”.</span><button type="button" class="calm-btn" data-variant="soft" data-size="sm">' + Calm.icon('audio-lines') + 'Ask instead</button>';
-        empty.querySelector('button').addEventListener('click', function () { emit(m, 'ask', { text: q }); m.hidePopover && m.hidePopover(); });
+        var near = closest(items(), q, 3);
+        empty.innerHTML = '<span>No place called “' + esc(q) + '”.</span>' +
+          (near.length ? '<span class="calm-menu__near-title">Closest</span><div class="calm-menu__near">' + near.map(function (it, k) { return '<button type="button" class="calm-btn" data-variant="soft" data-size="sm" data-k="' + k + '">' + esc(it.__label) + '</button>'; }).join('') + '</div>' : '') +
+          '<button type="button" class="calm-btn calm-menu__ask" data-variant="soft" data-size="sm">' + Calm.icon('audio-lines') + 'Ask instead</button>';
+        [].forEach.call(empty.querySelectorAll('.calm-menu__near button'), function (b) { b.addEventListener('click', function () { near[+b.getAttribute('data-k')].click(); }); });
+        empty.querySelector('.calm-menu__ask').addEventListener('click', function () { emit(m, 'ask', { text: q }); hide(m); });
         empty.setAttribute('data-show', '');
       } else empty.removeAttribute('data-show');
       if (q) announce(count ? count + (count === 1 ? ' place' : ' places') : 'No places match');
       // Spoken, and one clear answer: open it after a short pause you can cancel.
       if (how.final && how.voice && count) {
-        var h = hits(), best = h[0], clear = h.length === 1 || score(best.__label, q) === 4;
+        var h = hits(), best = h[0], clear = h.length === 1 || itemScore(best, q).sc >= 3.5;
         if (clear) {
           going.innerHTML = '<span>Opening ' + esc(best.__label) + '</span><button type="button">Cancel</button>';
           going.querySelector('button').addEventListener('click', function () { cancelGoing(); best.focus(); });
@@ -276,6 +311,41 @@
       if (field) { field.reset(); search(''); }
     });
     m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
+    // Docked: from data-dock-at pixels wide, the same menu is an always-visible sidebar (role navigation, no popover).
+    var dockAt = +m.getAttribute('data-dock-at') || 0;
+    if (dockAt && global.matchMedia) {
+      var wide = global.matchMedia('(min-width: ' + dockAt + 'px)');
+      var all = function () { return [].slice.call(m.querySelectorAll('.calm-menu__item')); };
+      var invokers = function () { return m.id ? [].slice.call(doc.querySelectorAll('[popovertarget="' + m.id + '"]')) : []; };
+      var setDock = function () {
+        var on = wide.matches;
+        if (on === m.hasAttribute('data-docked')) return;
+        cancelGoing();
+        if (on) {
+          hide(m);
+          m.__pop = m.getAttribute('popover'); m.removeAttribute('popover');
+          m.__role = m.getAttribute('role'); m.setAttribute('role', 'navigation');
+          if (!m.getAttribute('aria-label')) m.setAttribute('aria-label', 'All places');
+          all().forEach(function (it) { if (it.getAttribute('role')) { it.__role = it.getAttribute('role'); it.removeAttribute('role'); } });
+          invokers().forEach(function (b) { b.setAttribute('data-calm-docked-invoker', ''); });
+          m.setAttribute('data-docked', ''); doc.documentElement.setAttribute('data-calm-docked', '');
+          if (field) field.reset();
+        } else {
+          m.removeAttribute('data-docked'); doc.documentElement.removeAttribute('data-calm-docked');
+          if (m.__pop != null) m.setAttribute('popover', m.__pop);
+          if (m.__role) m.setAttribute('role', m.__role); else m.removeAttribute('role');
+          all().forEach(function (it) { if (it.__role) it.setAttribute('role', it.__role); });
+          invokers().forEach(function (b) { b.removeAttribute('data-calm-docked-invoker'); });
+          if (level) closeLevel();
+          if (field) { field.reset(); search(''); }
+        }
+        emit(m, 'dock', { docked: on });
+      };
+      wide.addEventListener ? wide.addEventListener('change', setDock) : wide.addListener(setDock);
+      setDock();
+      // Invokers drawn after the menu (a React re-render) are hidden too.
+      m.__redock = function () { if (m.hasAttribute('data-docked')) invokers().forEach(function (b) { b.setAttribute('data-calm-docked-invoker', ''); }); };
+    }
     // Drawn-open examples can start with a query: data-query="gro".
     if (field && m.getAttribute('data-query')) { field.input.value = m.getAttribute('data-query'); search(field.input.value); }
   }
@@ -485,8 +555,111 @@
     return api;
   }
 
+  // ---------- "not opened yet": data-calm-new="feature-id" ----------
+  // A dot on anything not opened yet. The menu's button and a section's "All…" row show a dot when something inside is new.
+  // Opening it clears the dot and fires calm:seen { id, label }; the app remembers it (CALMness keeps nothing).
+  var NEW_DESC = 'Not opened yet';
+  function refreshNew() {
+    [].forEach.call(doc.querySelectorAll('.calm-menu'), function (m) {
+      var any = !!m.querySelector('.calm-menu__item[data-calm-new]');
+      if (m.id) [].forEach.call(doc.querySelectorAll('[popovertarget="' + m.id + '"]'), function (b) { b.toggleAttribute('data-has-new', any); });
+      [].forEach.call(m.querySelectorAll('.calm-menu__more[data-section]'), function (more) {
+        more.toggleAttribute('data-has-new', !!m.querySelector('.calm-menu__item[data-section="' + more.getAttribute('data-section') + '"][data-overflow][data-calm-new]'));
+      });
+      if (m.__redock) m.__redock();
+    });
+    [].forEach.call(doc.querySelectorAll('[data-calm-new]'), function (el) { if (!el.getAttribute('aria-description')) el.setAttribute('aria-description', NEW_DESC); });
+    [].forEach.call(doc.querySelectorAll('[aria-description="' + NEW_DESC + '"]:not([data-calm-new])'), function (el) { el.removeAttribute('aria-description'); });
+  }
+  var newQueued = false;
+  function queueNew() { if (newQueued) return; newQueued = true; (global.requestAnimationFrame || setTimeout)(function () { newQueued = false; refreshNew(); }); }
+  function seenId(el) { return el.getAttribute('data-calm-new') || el.id || el.getAttribute('href') || ''; }
+  function markSeen(el) {
+    if (!el.hasAttribute('data-calm-new')) return;
+    var id = seenId(el), label = el.__label || (el.textContent || '').trim();
+    el.removeAttribute('data-calm-new'); queueNew();
+    emit(el, 'seen', { id: id, label: label });
+  }
+  if (doc) {
+    doc.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-calm-new]'); if (el) markSeen(el); }, true);
+    if (global.MutationObserver) new MutationObserver(queueNew).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-calm-new'], subtree: true });
+  }
+  // Calm.seen('recurring') — reached another way (Ask, a link): clear every dot for it.
+  Calm.seen = function (id) { [].forEach.call(doc.querySelectorAll('[data-calm-new]'), function (el) { if (seenId(el) === id) markSeen(el); }); };
+
+  // ---------- suggestions: <div class="calm-suggest"> with a few buttons, each with "not now" ----------
+  // calm:suggest { id, text, feature } when one is opened; calm:dismiss { id, feature } when one is waved away.
+  function suggestItem(host, s) {
+    var wrap = doc.createElement('span'); wrap.className = 'calm-suggest__item';
+    var go = s.el || doc.createElement('button');
+    go.type = 'button'; go.className = 'calm-suggest__go';
+    if (!s.el) { go.innerHTML = (s.icon ? Calm.icon(s.icon) : ''); go.appendChild(doc.createTextNode(s.text)); }
+    var id = s.id || go.getAttribute('data-id') || go.textContent.trim(), feature = s.feature || go.getAttribute('data-feature') || '';
+    var text = go.textContent.trim();
+    go.setAttribute('data-id', id); if (feature) go.setAttribute('data-feature', feature);
+    wrap.appendChild(go);
+    if (!host.hasAttribute('data-no-dismiss')) {
+      var x = doc.createElement('button'); x.type = 'button'; x.className = 'calm-suggest__x';
+      x.setAttribute('aria-label', 'Not now: ' + text); x.setAttribute('data-calm-tip', 'Not now'); x.innerHTML = Calm.icon('x');
+      x.addEventListener('click', function () {
+        emit(host, 'dismiss', { id: id, feature: feature });
+        wrap.setAttribute('data-leaving', '');
+        setTimeout(function () { wrap.remove(); host.toggleAttribute('data-empty', !host.querySelector('.calm-suggest__item')); }, Calm.reduced && Calm.reduced.matches ? 0 : 200);
+      });
+      wrap.appendChild(x);
+    }
+    go.addEventListener('click', function () { emit(host, 'suggest', { id: id, text: text, feature: feature }); });
+    return wrap;
+  }
+  function initSuggest(host) {
+    if (!once(host, 'suggest')) return;
+    if (!host.getAttribute('role')) host.setAttribute('role', 'group');
+    if (!host.getAttribute('aria-label')) host.setAttribute('aria-label', host.getAttribute('data-label') || 'Suggestions');
+    [].slice.call(host.children).forEach(function (b) {
+      if (b.tagName !== 'BUTTON') return;
+      var w = suggestItem(host, { el: b }); host.appendChild(w);
+    });
+    host.toggleAttribute('data-empty', !host.querySelector('.calm-suggest__item'));
+  }
+  var DAY = 864e5;
+  function when(t) { return typeof t === 'number' ? t : t ? Date.parse(t) : 0; }
+  Calm.suggest = {
+    // Fill a .calm-suggest with [{ id, text, feature?, icon? }] (replaces what is there).
+    render: function (host, list) {
+      host = typeof host === 'string' ? doc.querySelector(host) : host; if (!host) return;
+      once(host, 'suggest');
+      if (!host.getAttribute('role')) host.setAttribute('role', 'group');
+      if (!host.getAttribute('aria-label')) host.setAttribute('aria-label', host.getAttribute('data-label') || 'Suggestions');
+      host.innerHTML = '';
+      (list || []).forEach(function (s) { host.appendChild(suggestItem(host, s)); });
+      host.toggleAttribute('data-empty', !(list || []).length);
+      if (Calm.init) Calm.init(host);
+    },
+    // Order candidates: relevant now first, then less familiar. Pure: history is { opened: { feature: n }, dismissed: { id: { count, last } } }.
+    // A dismissal hides a suggestion for coolDays (30); giveUp (3) dismissals hide it for good. One per feature.
+    rank: function (candidates, history, o) {
+      o = Object.assign({ max: 3, now: Date.now(), coolDays: 30, giveUp: 3, weight: 0.7 }, o || {});
+      history = history || {}; var opened = history.opened || {}, dismissed = history.dismissed || {}, used = {};
+      return (candidates || []).filter(function (c) {
+        var d = dismissed[c.id]; if (!d) return true;
+        return (d.count || 0) < o.giveUp && o.now - when(d.last) >= o.coolDays * DAY;
+      }).map(function (c) {
+        var rel = c.relevance == null ? 0.5 : Math.max(0, Math.min(1, c.relevance));
+        var novelty = 1 / (1 + (opened[c.feature || c.id] || 0));
+        return Object.assign({}, c, { score: Math.round((o.weight * rel + (1 - o.weight) * novelty) * 1000) / 1000 });
+      }).sort(function (a, b) { return b.score - a.score; }).filter(function (c) {
+        var f = c.feature || c.id; if (used[f]) return false; used[f] = true; return true;
+      }).slice(0, o.max);
+    },
+    // History helpers that return a new history (nothing is stored by CALMness).
+    opened: function (history, feature) { var h = JSON.parse(JSON.stringify(history || {})); h.opened = h.opened || {}; h.opened[feature] = (h.opened[feature] || 0) + 1; return h; },
+    dismissed: function (history, id, now) { var h = JSON.parse(JSON.stringify(history || {})); h.dismissed = h.dismissed || {}; var d = h.dismissed[id] || { count: 0 }; h.dismissed[id] = { count: d.count + 1, last: now || Date.now() }; return h; }
+  };
+
   function init(root) {
-    $$(root, '.calm-menu[data-search], .calm-menu[data-section-max]').forEach(initNavMenu);
+    $$(root, '.calm-menu[data-search], .calm-menu[data-section-max], .calm-menu[data-dock-at]').forEach(initNavMenu);
+    $$(root, '.calm-suggest').forEach(initSuggest);
+    refreshNew();
     $$(root, 'select[data-calm-combo]').forEach(initCombo);
     $$(root, '.calm-search[data-standalone]').forEach(function (w) {
       if (!once(w, 'search')) return;

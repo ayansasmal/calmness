@@ -1,4 +1,4 @@
-/*! CALMness v0.3.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.4.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -1041,6 +1041,10 @@
   .calm-toast__text { min-width: 0; }
   .calm-toast__title { font-weight: 600; }
   .calm-toast__body { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  /* where the screen just opened lives: All › Money › Recurring */
+  .calm-toast__route { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 2px; font: var(--calm-caption); color: var(--calm-accent-11); }
+  .calm-toast__route[hidden] { display: none; }
+  .calm-toast__route .calm-icon { width: 12px; height: 12px; color: var(--calm-ink-faint); }
   .calm-toast__actions { display: flex; gap: var(--calm-space-1); }
   .calm-toast__actions:empty { display: none; }
   .calm-toast__close { align-self: start; }
@@ -1471,6 +1475,10 @@
     border-radius: var(--calm-radius-md); background: var(--calm-accent-3); color: var(--calm-accent-12); font-weight: 600; order: -1; position: relative; overflow: hidden;
   }
   .calm-menu__going[data-show]::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--calm-accent-9); transform-origin: left; animation: calm-toast-time var(--_t, 1500ms) linear both; }
+  .calm-menu__why { font: var(--calm-caption); color: var(--calm-ink-faint); white-space: nowrap; }
+  .calm-menu__why::before { content: "· "; }
+  .calm-menu__near-title { font: var(--calm-caption); color: var(--calm-ink-faint); margin-top: var(--calm-space-1); }
+  .calm-menu__near { display: flex; flex-wrap: wrap; gap: var(--calm-space-2); }
   .calm-menu__going button { margin-left: auto; border: 0; background: none; font: inherit; color: var(--calm-accent-11); cursor: pointer; }
 
   /* Smart dropdown (combobox): pick from a list, or pick or add. Built on a native <select>. */
@@ -1570,6 +1578,61 @@
   .calm-empty { display: grid; justify-items: center; gap: var(--calm-space-2); padding: var(--calm-space-10) var(--calm-space-6); text-align: center; }
   .calm-empty__icon { width: 56px; height: 56px; border-radius: var(--calm-radius-full); display: grid; place-items: center; background: var(--calm-accent-3); color: var(--calm-accent-11); margin-bottom: var(--calm-space-2); }
   .calm-empty__body { color: var(--calm-ink-muted); max-width: 40ch; }
+
+  /* Not opened yet: data-calm-new ---------------------------------------- */
+  /* A quiet accent dot. On a menu item it follows the name; on a button (the All button, an "All…" row) it sits on the corner. */
+  .calm-menu__item[data-calm-new] > .calm-menu__label::after {
+    content: ""; display: inline-block; width: 7px; height: 7px; margin-left: var(--calm-space-2); vertical-align: 0.15em;
+    border-radius: var(--calm-radius-full); background: var(--calm-accent-9);
+  }
+  .calm-menu__more[data-has-new] > .calm-menu__label::after {
+    content: ""; display: inline-block; width: 7px; height: 7px; margin-left: var(--calm-space-2); vertical-align: 0.15em;
+    border-radius: var(--calm-radius-full); background: var(--calm-accent-9);
+  }
+  :where([data-has-new], [data-calm-new]):not(.calm-menu__item) { position: relative; }
+  :where([data-has-new], [data-calm-new]):not(.calm-menu__item)::after {
+    content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; pointer-events: none;
+    border-radius: var(--calm-radius-full); background: var(--calm-accent-9); box-shadow: 0 0 0 2px var(--calm-surface-1);
+    animation: calm-ping 1.2s var(--calm-ease-out) 1;
+  }
+
+  /* Docked All: data-dock-at="1600" ---------------------------------------- */
+  /* The same menu as a sidebar on wide windows. The page moves over; fixed bars can use --calm-dock-w too. */
+  html[data-calm-docked] { --calm-dock-w: calc(272px * var(--calm-wide, 1)); }
+  html[data-calm-docked] body { padding-inline-start: var(--calm-dock-w); }
+  [data-calm-docked-invoker] { display: none !important; }
+  .calm-menu[data-docked] {
+    position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; flex-direction: column;
+    width: var(--calm-dock-w); max-width: none; min-width: 0; height: 100dvh; padding: 0;
+    border: 0; border-inline-end: 1px solid var(--calm-line-subtle); border-radius: 0; box-shadow: none;
+    background: var(--calm-surface-1); opacity: 1; scale: 1; overflow: hidden;
+  }
+  .calm-menu[data-docked]::before { display: none; }
+  .calm-menu[data-docked] > .calm-menu__body { flex: 1; max-height: none; padding-top: var(--calm-space-4); }
+  .calm-menu[data-docked] .calm-menu__head { background: var(--calm-surface-1); }
+
+  /* Suggestions: .calm-suggest -------------------------------------------- */
+  .calm-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--calm-space-2); }
+  .calm-suggest[data-label]::before { content: attr(data-label); width: 100%; font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-suggest[data-empty] { display: none; }
+  .calm-suggest__item {
+    display: inline-flex; align-items: stretch; max-width: 100%; border-radius: var(--calm-radius-full);
+    background: var(--calm-accent-3); color: var(--calm-accent-12); border: 1px solid var(--calm-accent-5);
+    transition: opacity var(--calm-dur-fast) linear, scale var(--calm-dur-fast) var(--calm-ease-in);
+  }
+  .calm-suggest__item[data-leaving] { opacity: 0; scale: 0.94; }
+  .calm-suggest__go, .calm-suggest__x {
+    border: 0; background: none; color: inherit; font: var(--calm-callout); cursor: pointer; min-height: var(--calm-control-h);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .calm-suggest__go { display: inline-flex; align-items: center; gap: var(--calm-space-2); min-width: 0; padding: 0 var(--calm-space-2) 0 var(--calm-space-4); border-radius: var(--calm-radius-full) 0 0 var(--calm-radius-full); text-align: left; }
+  .calm-suggest__item:not(:has(.calm-suggest__x)) .calm-suggest__go { padding-right: var(--calm-space-4); border-radius: var(--calm-radius-full); }
+  .calm-suggest__go .calm-icon { width: 16px; height: 16px; color: var(--calm-accent-11); }
+  .calm-suggest__x { display: grid; place-items: center; width: max(var(--calm-control-h), 32px); padding: 0; border-radius: 0 var(--calm-radius-full) var(--calm-radius-full) 0; color: var(--calm-accent-11); }
+  .calm-suggest__x .calm-icon { width: 14px; height: 14px; }
+  .calm-suggest__go:hover, .calm-suggest__x:hover { background: var(--calm-accent-4); }
+  .calm-suggest__go:focus-visible, .calm-suggest__x:focus-visible { outline: 2px solid var(--calm-focus, var(--calm-accent-9)); outline-offset: 1px; }
+  @media (pointer: coarse) { .calm-suggest__go, .calm-suggest__x { min-height: 44px; } .calm-suggest__x { width: 44px; } }
 
 }
 

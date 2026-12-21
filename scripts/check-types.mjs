@@ -26,5 +26,12 @@ const apiKeys = members(block('CalmApi'));
 for (const k of objKeys(core, 'var Calm = {')) if (!apiKeys.has(k)) problems.push(`Calm.${k} is not in CalmApi`);
 const voiceKeys = members(block('CalmVoice'));
 for (const k of objKeys(voice, 'Calm.voice = {')) if (k !== 'webSpeech' && !voiceKeys.has(k)) problems.push(`Calm.voice.${k} is not in CalmVoice`);
+const pick = fs.readFileSync(path.join(src, 'calmness-pick.js'), 'utf8');
+const suggestKeys = members(block('CalmSuggest'));
+const suggestSrc = pick.slice(pick.indexOf('Calm.suggest = {'), pick.indexOf('\n  };', pick.indexOf('Calm.suggest = {')));
+for (const [, k] of suggestSrc.matchAll(/\n {4}(\w+): function/g)) if (!suggestKeys.has(k)) problems.push(`Calm.suggest.${k} is not in CalmSuggest`);
+const toastSrc = core.slice(core.indexOf('function toast(opts)'), core.indexOf('toast.promise'));
+const toastOpts = members(block('ToastOptions'));
+for (const name of new Set([...toastSrc.matchAll(/\bo(?:pts)?\.(\w+)/g)].map((m) => m[1]))) if (!toastOpts.has(name)) problems.push(`toast option ${name} is not in ToastOptions`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`types: ${declared.size} declared, all used names resolve`);

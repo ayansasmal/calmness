@@ -21,6 +21,8 @@ export interface ToastOptions {
   /** A toast with the same id is updated in place. */
   id?: string;
   position?: 'top' | 'center';
+  /** Where the screen just opened lives, e.g. ['All', 'Money', 'Recurring'], so it can be found next time without asking. [] hides it. */
+  route?: string[];
   onDismiss?: (why: 'closed' | 'timeout' | 'swiped' | 'action' | 'api') => void;
 }
 export interface CalmToast { el: HTMLElement; dismiss(): void; update(options: ToastOptions | string): CalmToast; pause(): void; resume(): void; }
@@ -187,6 +189,26 @@ export interface CalmComboCreateDetail {
   /** Save it first: resolve with the stored value, or { value, label, group }. Reject to show "Couldn't add". */
   waitUntil(p: Promise<string | { value: string; label?: string; group?: string }>): void;
 }
+/** One suggestion for a .calm-suggest. `feature` groups suggestions that open the same place. */
+export interface CalmSuggestion { id: string; text: string; feature?: string; icon?: string; }
+/** A suggestion to rank. relevance is 0..1 (how much it matters right now; default 0.5). */
+export interface CalmSuggestCandidate extends CalmSuggestion { relevance?: number; }
+/** What the app remembers between visits (CALMness stores nothing). `last` is ms since 1970 or an ISO date. */
+export interface CalmSuggestHistory { opened?: Record<string, number>; dismissed?: Record<string, { count: number; last: number | string }>; }
+export interface CalmSuggestRankOptions { max?: number; now?: number; coolDays?: number; giveUp?: number; weight?: number; }
+export interface CalmSuggest {
+  /** Fill a .calm-suggest with these suggestions (replaces what is there). Each gets a "Not now" button unless the host has data-no-dismiss. */
+  render(host: Element | string, list: CalmSuggestion[]): void;
+  /**
+   * Order candidates by weight × relevance + (1 − weight) × novelty, novelty being 1 / (1 + times its feature was opened).
+   * A dismissal hides a candidate for coolDays (30); giveUp (3) dismissals hide it for good. One per feature; max (3) returned.
+   */
+  rank<T extends CalmSuggestCandidate>(candidates: T[], history?: CalmSuggestHistory, options?: CalmSuggestRankOptions): (T & { score: number })[];
+  /** A new history with this feature opened once more. */
+  opened(history: CalmSuggestHistory | undefined, feature: string): CalmSuggestHistory;
+  /** A new history with this suggestion dismissed once more. */
+  dismissed(history: CalmSuggestHistory | undefined, id: string, now?: number): CalmSuggestHistory;
+}
 export interface CalmApi {
   /** Wire every CALMness component under root (idempotent). Runs automatically on load and for added nodes. */
   init(root?: ParentNode): void;
@@ -221,6 +243,10 @@ export interface CalmApi {
   privacy(on?: boolean): boolean;
   /** The smart dropdown controller for a <select data-calm-combo> (wires it up if needed). */
   combo(el: Element | string): CalmCombo | null;
+  /** Suggestions under an ask or search field: show them, and rank them by relevance and novelty. */
+  suggest: CalmSuggest;
+  /** Clear the "not opened yet" dot (data-calm-new="id") wherever it shows, as if it were opened; fires calm:seen. */
+  seen(id: string): void;
   /** Register an init function (runs on every Calm.init and on new nodes). */
   use(init: (root: ParentNode) => void): void;
   /** True if the element is inside [data-calm-managed]. */
@@ -229,5 +255,5 @@ export interface CalmApi {
   reduced: MediaQueryList;
   version: string;
 }
-/** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
+/** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
 declare global { interface Window { Calm: CalmApi } }

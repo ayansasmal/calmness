@@ -252,13 +252,15 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 
 ## Navigation and privacy
 
-**Three inputs, no sidebar.** Every app on every device has the same three: **Home** (what matters today), the **mic or ask bar** (go anywhere by saying or typing it), and **All**. All opens every place in the app in a pointed bubble (see AllMenu): pins first, then three per section with "All 9 categories ›" sliding a second level in, recent views, and Settings, divided by thin lines with small section names. A search at the top finds any place across both levels. It isn't a separate page, so you never lose your place. Inside a view, a trail of where you came from replaces Back.
+**Three inputs.** Every app on every device has the same three: **Home** (what matters today), the **mic or ask bar** (go anywhere by saying or typing it), and **All**. All opens every place in the app in a pointed bubble (see AllMenu): pins first, then three per section with "All 9 categories ›" sliding a second level in, recent views, and Settings, divided by thin lines with small section names. A search at the top finds any place across both levels, by name or by other names. It isn't a separate page, so you never lose your place. On a window 1600px or wider, All stays open as a sidebar instead (`data-dock-at`), because a wide screen has the room and hidden navigation is hard to find on a desktop. Inside a view, a trail of where you came from replaces Back.
 
 **Voice first on touch, typing as the fallback.** Search boxes (SearchField) are a search input with a mic. On phones and touch-only screens, tapping one listens and your words appear in it live; the keyboard button, or any failure (no engine, mic blocked, nothing heard), switches to typing and keeps what was heard. With a keyboard (iPad with trackpad, Mac) typing is the default.
 
 **Choosing from lists.** More than about 7 options gets a Combobox (search, then pick); lists people grow (categories, merchants) get ComboboxCreate, which adds "+ Add 'x'" when nothing matches exactly and lists close matches first so nothing is added twice. Voice can pick but never adds; adding waits for a tap. On phones both open as a sheet that's already listening.
 
 **Hide amounts.** Any app with money puts `data-calm-privacy` on `<html>` and an eye button on screen (see PrivacyToggle). Amounts are hidden until the eye is turned off, and the choice is remembered on the device. Masking works by text pattern: every "$1,500" becomes "$•••" and every "0.0111 BTC" becomes "••• BTC", including text added later, so a new screen needs nothing extra as long as each amount is written as one string. Anything else private gets `data-calm-sensitive`. The page stays blank until masking starts, so real figures never flash. Voice works too: "hide amounts", "show amounts".
+
+**Helping people find things.** Ask reaches what people already know about; seeing things is how they find the rest. So places never opened on this device carry a quiet dot, the ask bar offers up to three suggestions ranked by what matters now and what's unfamiliar, a search miss offers the closest places, and a toast after Ask says where the screen lives. CALMness draws and ranks; the app remembers. See [Help people find things](https://github.com/ayansasmal/calmness/blob/main/docs/patterns/finding-things.md).
 
 **Wide screens.** Reading pages keep a 1200px column. Dashboards use a Board in `data-width="full"` or `"wide"` content: it adds columns and grows the tiles and their charts as the window widens, measured on its container so a window beside other apps lays out like a MacBook. Past 2000px of window width, type and spacing grow a little (about 6%, then 12% past 2600px).
 
@@ -300,7 +302,7 @@ There are two ways in. Both are self-contained: nothing else defines a `--calm-*
 
 ### Core and candidates
 
-Principle 7 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. **Carousel** stays in the core: Sous's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
+Principle 7 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. The navigation pieces for finding things (other names, not-opened dots, docked All, Suggestions, toast routes) are candidates too: they ship in the core files because they extend the All menu and toasts, but only Fintuition uses them so far, and the [pattern page](https://github.com/ayansasmal/calmness/blob/main/docs/patterns/finding-things.md) says so. **Carousel** stays in the core: Sous's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
 
 ## Scope and what's next
 

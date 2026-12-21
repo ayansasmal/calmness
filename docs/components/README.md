@@ -34,6 +34,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | [BottomNav](BottomNav.md) | Three to five top-level destinations on iPhone and the Pi. |
 | [Breadcrumb](Breadcrumb.md) | Where a deep page sits. |
 | [AllMenu](AllMenu.md) | All opens every place in the app in a pointed bubble: a rounded Menu with a tip aimed at the button that opened it. |
+| [Suggestions](Suggestions.md) | Two or three things worth asking, shown as soft buttons under an ask or search field. |
 
 ## Candidates
 

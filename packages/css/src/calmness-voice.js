@@ -75,7 +75,7 @@
     var scope = root === doc && open ? open : root; // an open dialog or sheet is the whole world
     return [].slice.call(scope.querySelectorAll(SELECTOR))
       .filter(function (el) { return visible(el) && !(Calm.managed && Calm.managed(el)) && !el.closest('[data-calm-voice="off"]'); })
-      .map(function (el) { return { el: el, name: nameOf(el), say: (el.getAttribute('data-calm-say') || '').split('|').filter(Boolean), onScreen: onScreen(el) }; })
+      .map(function (el) { return { el: el, name: nameOf(el), say: (el.getAttribute('data-calm-say') || '').split('|').concat((el.getAttribute('data-calm-also') || '').split(',')).map(clean).filter(Boolean), onScreen: onScreen(el) }; })
       .filter(function (c) { return c.name || c.say.length; });
   }
 

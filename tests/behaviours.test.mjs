@@ -268,6 +268,128 @@ const MONEY_PAGE = `<button class="calm-btn calm-privacy" data-variant="ghost" d
   <p id="a">Safe to spend $2,720 · Up $708 · 12% · 8:34 am</p><p id="c">0.0111 BTC and 25 USDT, back at 10 PM</p>
   <span id="s" data-calm-sensitive>4417</span><input id="i" data-calm-sensitive value="secret">`;
 
+// ---------- finding things: other names, closest, not-opened dots, docked All, suggestions, toast route ----------
+const FIND = ALL.replace('href="#bills">Bills', 'href="#bills" data-calm-also="subscriptions, renewals">Bills')
+  .replace('href="#gifts">Gifts', 'href="#gifts" data-calm-new="gifts">Gifts')
+  .replace('href="#forecast">Forecast', 'href="#forecast" data-calm-new="forecast">Forecast');
+
+test('All: other names find a place and say which name matched; nothing found offers the closest three', async () => {
+  const page = await open(FIND);
+  await page.click('#all-btn');
+  await page.waitForFunction(() => document.activeElement.classList.contains('calm-search__input'));
+  await page.keyboard.type('subscr');
+  assert.deepEqual(await shown(page), ['Bills']);
+  assert.equal(await page.locator('#all [data-hit] .calm-menu__why').textContent(), 'subscriptions');
+  await page.fill('#all .calm-search__input', 'trnsport');
+  assert.deepEqual(await shown(page), []);
+  const near = await page.locator('#all .calm-menu__near button').allTextContents();
+  assert.equal(near[0], 'Transport');
+  assert.ok(near.length <= 3);
+  await page.locator('#all .calm-menu__near button').first().click();
+  assert.equal(new URL(page.url()).hash, '#transport');
+  // voice hears the other names too
+  const heard = await page.evaluate(() => Calm.voice.match('renewals', document.getElementById('all')).map((m) => m.name)[0]);
+  assert.equal(heard, undefined); // the menu is closed, so nothing in it can be said
+  await done(page);
+});
+
+test('not opened yet: dots on the item, its "All…" row and the All button; opening clears and fires calm:seen', async () => {
+  const page = await open(FIND);
+  await page.evaluate(() => { window.seen = []; document.addEventListener('calm:seen', (e) => seen.push(e.detail.id)); });
+  await page.waitForFunction(() => document.getElementById('all-btn').hasAttribute('data-has-new'));
+  assert.equal(await page.locator('#all .calm-menu__more').getAttribute('data-has-new'), ''); // Gifts is past the first three
+  assert.equal(await page.locator('#all [href="#gifts"]').getAttribute('aria-description'), 'Not opened yet');
+  await page.click('#all-btn');
+  await page.locator('#all [href="#forecast"]').click();
+  assert.deepEqual(await page.evaluate(() => seen), ['forecast']);
+  await page.evaluate(() => Calm.seen('gifts'));
+  await page.waitForFunction(() => !document.getElementById('all-btn').hasAttribute('data-has-new'));
+  assert.deepEqual(await page.evaluate(() => seen), ['forecast', 'gifts']);
+  assert.equal(await page.locator('#all .calm-menu__more').getAttribute('data-has-new'), null);
+  assert.equal(await page.locator('#all [href="#gifts"]').getAttribute('aria-description'), null);
+  await done(page);
+});
+
+test('docked All: a sidebar from data-dock-at wide, the button hides; narrower it is the bubble again', async () => {
+  const page = await open(FIND.replace('data-section-max="3"', 'data-section-max="3" data-dock-at="1600"'));
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await page.waitForFunction(() => document.getElementById('all').hasAttribute('data-docked'));
+  const st = await page.evaluate(() => {
+    const m = document.getElementById('all'), r = m.getBoundingClientRect();
+    return { role: m.getAttribute('role'), pop: m.hasAttribute('popover'), left: r.left, w: r.width, visible: !!m.offsetParent || getComputedStyle(m).display !== 'none',
+      btn: getComputedStyle(document.getElementById('all-btn')).display, pad: getComputedStyle(document.body).paddingLeft,
+      itemRole: m.querySelector('a.calm-menu__item').getAttribute('role') };
+  });
+  assert.deepEqual([st.role, st.pop, st.left, st.btn, st.itemRole], ['navigation', false, 0, 'none', null]);
+  assert.ok(st.w >= 260 && st.pad === `${st.w}px`, `sidebar ${st.w}px, page padding ${st.pad}`);
+  await page.locator('#all [href="#coffee"]').click(); // no popover to close: must not throw
+  await page.fill('#all .calm-search__input', 'gi');
+  assert.deepEqual(await shown(page), ['Gifts']);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.waitForFunction(() => !document.getElementById('all').hasAttribute('data-docked'));
+  assert.equal(await page.evaluate(() => document.getElementById('all').getAttribute('role')), 'menu');
+  await page.click('#all-btn');
+  assert.equal(await page.evaluate(() => document.getElementById('all').matches(':popover-open')), true);
+  assert.equal(await page.locator('#all a.calm-menu__item').first().getAttribute('role'), 'menuitem');
+  await done(page);
+});
+
+test('suggestions: open fires calm:suggest, "not now" fires calm:dismiss and removes it; empty hides', async () => {
+  const page = await open(`<div class="calm-suggest" id="s" data-label="Try asking"><button data-id="up" data-feature="recurring">3 subscriptions went up</button></div>`);
+  await page.evaluate(() => { window.got = []; const s = document.getElementById('s');
+    s.addEventListener('calm:suggest', (e) => got.push(['open', e.detail.id, e.detail.feature]));
+    s.addEventListener('calm:dismiss', (e) => got.push(['not now', e.detail.id])); });
+  await page.getByRole('button', { name: '3 subscriptions went up', exact: true }).click();
+  await page.getByRole('button', { name: 'Not now: 3 subscriptions went up' }).click();
+  await page.waitForFunction(() => document.getElementById('s').hasAttribute('data-empty'));
+  assert.deepEqual(await page.evaluate(() => got), [['open', 'up', 'recurring'], ['not now', 'up']]);
+  assert.equal(await page.locator('#s').isVisible(), false);
+  await page.evaluate(() => Calm.suggest.render('#s', [{ id: 'pay', text: 'Safe until payday?', icon: 'calendar' }, { id: 'buy', text: 'Plan a purchase' }]));
+  assert.deepEqual((await page.locator('#s .calm-suggest__go').allTextContents()).map((t) => t.trim()), ['Safe until payday?', 'Plan a purchase']);
+  assert.equal(await page.locator('#s').isVisible(), true);
+  await done(page);
+});
+
+test('suggestions: rank puts relevant and unfamiliar first, rests dismissed ones, gives up after three, one per feature', async () => {
+  const page = await open('');
+  const r = await page.evaluate(() => {
+    const now = Date.parse('2026-12-22'), day = 864e5;
+    const c = [
+      { id: 'a', text: 'A', feature: 'recurring', relevance: 0.9 },
+      { id: 'b', text: 'B', feature: 'plan', relevance: 0.6 },
+      { id: 'c', text: 'C', feature: 'plan', relevance: 0.5 },
+      { id: 'd', text: 'D', feature: 'tags', relevance: 0.6 },
+      { id: 'e', text: 'E', feature: 'crypto' },
+    ];
+    let h = Calm.suggest.opened({}, 'tags'); h = Calm.suggest.opened(h, 'tags');
+    const first = Calm.suggest.rank(c, h, { now }).map((x) => x.id);
+    h = Calm.suggest.dismissed(h, 'a', now - 2 * day);
+    const rested = Calm.suggest.rank(c, h, { now }).map((x) => x.id);
+    const later = Calm.suggest.rank(c, h, { now: now + 40 * day }).map((x) => x.id);
+    h = Calm.suggest.dismissed(Calm.suggest.dismissed(h, 'a', now - 90 * day), 'a', now - 60 * day);
+    const gone = Calm.suggest.rank(c, h, { now: now + 400 * day, max: 9 }).map((x) => x.id);
+    return { first, rested, later, gone };
+  });
+  assert.deepEqual(r.first, ['a', 'b', 'e']);     // one per feature (b beats c); tags, opened twice, drops below a new one
+  assert.deepEqual(r.rested, ['b', 'e', 'd']);    // a rests for 30 days
+  assert.deepEqual(r.later, ['a', 'b', 'e']);
+  assert.ok(!r.gone.includes('a'));
+  await done(page);
+});
+
+test('toast: a route line says where the opened screen lives', async () => {
+  const page = await open('');
+  await page.evaluate(() => Calm.toast({ title: 'Opened Recurring', route: ['All', 'Money', 'Recurring'] }));
+  const route = page.locator('.calm-toast__route');
+  assert.equal(await route.isVisible(), true);
+  assert.equal(await route.textContent(), 'AllMoneyRecurring');
+  assert.equal(await route.getAttribute('aria-label'), 'Lives in All, then Money, then Recurring');
+  assert.equal(await route.locator('.calm-icon').count(), 2);
+  await page.evaluate(() => Calm.toast({ title: 'Plain' }));
+  assert.equal(await page.locator('.calm-toast__route').nth(1).isVisible(), false);
+  await done(page);
+});
+
 test('privacy: hidden by default, by text pattern and by attribute, and the page waits for it', async () => {
   const page = await open(MONEY_PAGE, { html: 'data-calm-privacy' });
   assert.equal(await page.locator('#a').textContent(), 'Safe to spend $••• · Up $••• · 12% · 8:34 am');
