@@ -1,4 +1,4 @@
-/*! CALMness v0.2.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.3.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -545,17 +545,17 @@
   }
 }
 :root {
-  --calm-space-0_5: 2px;
-  --calm-space-1: 4px;
-  --calm-space-2: 8px;
-  --calm-space-3: 12px;
-  --calm-space-4: 16px;
-  --calm-space-5: 20px;
-  --calm-space-6: 24px;
-  --calm-space-8: 32px;
-  --calm-space-10: 40px;
-  --calm-space-12: 48px;
-  --calm-space-16: 64px;
+  --calm-space-0_5: calc(2px * var(--calm-wide, 1));
+  --calm-space-1: calc(4px * var(--calm-wide, 1));
+  --calm-space-2: calc(8px * var(--calm-wide, 1));
+  --calm-space-3: calc(12px * var(--calm-wide, 1));
+  --calm-space-4: calc(16px * var(--calm-wide, 1));
+  --calm-space-5: calc(20px * var(--calm-wide, 1));
+  --calm-space-6: calc(24px * var(--calm-wide, 1));
+  --calm-space-8: calc(32px * var(--calm-wide, 1));
+  --calm-space-10: calc(40px * var(--calm-wide, 1));
+  --calm-space-12: calc(48px * var(--calm-wide, 1));
+  --calm-space-16: calc(64px * var(--calm-wide, 1));
   --calm-radius-xs: 4px;
   --calm-radius-sm: 8px;
   --calm-radius-md: 12px;
@@ -573,25 +573,25 @@
   --calm-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --calm-font-sans: "Atkinson Hyperlegible Next", "Source Sans 3", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   --calm-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --calm-display: 600 40px/44px var(--calm-font-sans);
+  --calm-display: 600 calc(40px * var(--calm-wide, 1))/calc(44px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-display-tracking: -0.02em;
-  --calm-title-1: 600 28px/34px var(--calm-font-sans);
+  --calm-title-1: 600 calc(28px * var(--calm-wide, 1))/calc(34px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-1-tracking: -0.01em;
-  --calm-title-2: 600 22px/28px var(--calm-font-sans);
+  --calm-title-2: 600 calc(22px * var(--calm-wide, 1))/calc(28px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-2-tracking: -0.005em;
-  --calm-title-3: 600 18px/24px var(--calm-font-sans);
+  --calm-title-3: 600 calc(18px * var(--calm-wide, 1))/calc(24px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-3-tracking: 0;
-  --calm-body: 400 16px/26px var(--calm-font-sans);
+  --calm-body: 400 calc(16px * var(--calm-wide, 1))/calc(26px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-body-tracking: 0;
-  --calm-body-strong: 600 16px/26px var(--calm-font-sans);
+  --calm-body-strong: 600 calc(16px * var(--calm-wide, 1))/calc(26px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-body-strong-tracking: 0;
-  --calm-callout: 400 15px/22px var(--calm-font-sans);
+  --calm-callout: 400 calc(15px * var(--calm-wide, 1))/calc(22px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-callout-tracking: 0;
-  --calm-label: 600 13px/16px var(--calm-font-sans);
+  --calm-label: 600 calc(13px * var(--calm-wide, 1))/calc(16px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-label-tracking: 0.01em;
-  --calm-caption: 400 13px/18px var(--calm-font-sans);
+  --calm-caption: 400 calc(13px * var(--calm-wide, 1))/calc(18px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-caption-tracking: 0;
-  --calm-numeral: 600 32px/36px var(--calm-font-sans);
+  --calm-numeral: 600 calc(32px * var(--calm-wide, 1))/calc(36px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-numeral-tracking: -0.01em;
 }
 }
@@ -618,9 +618,13 @@
     margin: 0;
     background: var(--calm-page);
     color: var(--calm-ink);
-    font-size: var(--calm-body-size);
+    font-size: calc(var(--calm-body-size) * var(--calm-wide, 1));
     line-height: var(--calm-body-lh);
   }
+  /* Wide screens: type and spacing grow a little, measured on the window, so half an ultrawide stays normal.
+     Controls keep their size. data-calm-wide="off" on <html> turns it off. */
+  @media (min-width: 2000px) { :root:not([data-calm-wide="off"]) { --calm-wide: 1.0625; } }
+  @media (min-width: 2600px) { :root:not([data-calm-wide="off"]) { --calm-wide: 1.125; } }
   :where(h1, h2, h3, h4, p) { margin: 0; text-wrap: pretty; }
   :where(h1, h2, h3) { text-wrap: balance; }
   :where(button, input, select, textarea) { font: inherit; color: inherit; }
@@ -1224,7 +1228,25 @@
   /* App shell ----------------------------------------------------------- */
   .calm-shell { display: grid; grid-template-columns: auto 1fr; min-height: 100dvh; }
   .calm-shell__main { min-width: 0; display: flex; flex-direction: column; }
-  .calm-content { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--calm-space-6) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)); display: flex; flex-direction: column; gap: var(--calm-space-8); }
+  .calm-content { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--calm-space-6) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)); display: flex; flex-direction: column; gap: var(--calm-space-8);
+    container: calm-content / inline-size; }
+  /* Reading pages keep 1200px. Dashboards opt in to more: wide (up to 2400px) or full (the whole window). */
+  .calm-content[data-width="wide"] { max-width: 2400px; }
+  .calm-content[data-width="full"] { max-width: none; }
+
+  /* Board: dashboard tiles that add columns AND grow as the space widens, measured on the container, not the screen,
+     so a half-screen window behaves like a MacBook. About 3 across at 1100px, 4 at 1700, 5 at 2400, 6 past 3000.
+     Charts inside a tile take --calm-chart-height when they're given no height, so they grow with the tiles. */
+  .calm-board {
+    --_tile: clamp(300px, 200px + 10cqi, 480px);
+    display: grid; gap: var(--calm-gap); align-items: stretch;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_tile)), 1fr));
+    --calm-chart-height: clamp(44px, 20px + 2.6cqi, 112px);
+  }
+  .calm-board[data-tile="small"] { --_tile: clamp(220px, 140px + 8cqi, 360px); }
+  .calm-board[data-tile="large"] { --_tile: clamp(360px, 260px + 12cqi, 620px); --calm-chart-height: clamp(80px, 40px + 4cqi, 200px); }
+  .calm-board > [data-span="2"] { grid-column: span 2; }
+  @container (max-width: 640px) { .calm-board > [data-span="2"] { grid-column: auto; } }
   .calm-grid { display: grid; gap: var(--calm-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   .calm-grid[data-fill] { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   @media (max-width: 860px) { .calm-shell { grid-template-columns: 1fr; } }
@@ -1554,6 +1576,9 @@
 @layer calm.motion {
   @keyframes calm-ping { from { box-shadow: 0 0 0 0 var(--calm-accent-6); } to { box-shadow: 0 0 0 12px transparent; } }
 }
+
+/* Registered as a length so a chart can read it as pixels: the browser resolves the board's clamp() and cqi units. 0 = not set. */
+@property --calm-chart-height { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 /* CALMness charts — styles for calmness-charts.js. Every colour is a token, so charts follow theme and accent. */
 @layer calm.components {

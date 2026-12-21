@@ -272,7 +272,12 @@
   // ---------- drawing ----------
   Chart.prototype.size = function () {
     var w = Math.max(40, this.plot.clientWidth || this.host.clientWidth || 320), t = this.type, o = this.o, h;
-    if (o.height) h = o.height;
+    // No height given (or 'auto'): charts with a free height take --calm-chart-height when the page sets one (a board tile, say).
+    // Donuts, gauges, heatmaps and horizontal bars size themselves.
+    var free = t !== 'donut' && t !== 'pie' && t !== 'gauge' && t !== 'heatmap' && !(t === 'bar' && o.horizontal);
+    var cssH = free && !(o.height && o.height !== 'auto') && global.getComputedStyle ? parseFloat(global.getComputedStyle(this.host).getPropertyValue('--calm-chart-height')) : 0;
+    if (o.height && o.height !== 'auto') h = o.height;
+    else if (cssH > 0) h = cssH;
     else if (t === 'donut' || t === 'pie') h = Math.min(w, o.size || 220);
     else if (t === 'gauge') h = Math.min(w * 0.52, 170);
     else if (t === 'heatmap') h = 0;

@@ -10,11 +10,11 @@
   var base = here.slice(0, here.lastIndexOf('/') + 1);
   var site = window.CALM_SITE || {
     home: base + '../index.html', components: base + 'index.html', voice: base + 'voice.html',
-    mockups: base + 'mockups.html', kiosk: base + 'pip-kiosk.html'
+    mockups: base + 'mockups.html', wide: base + 'wide.html', kiosk: base + 'pip-kiosk.html'
   };
   var docs = 'https://github.com/ayansasmal/calmness/tree/main/docs#readme';
   var links = [
-    ['components', 'Components'], ['voice', 'Voice concept'], ['mockups', 'Mockups'], ['kiosk', 'Pip kiosk']
+    ['components', 'Components'], ['voice', 'Voice concept'], ['mockups', 'Mockups'], ['wide', 'Wide screen'], ['kiosk', 'Pip kiosk']
   ];
   var path = function (u) { return new URL(u, location.href).pathname.replace(/\/$/, '/index.html'); };
   var same = function (url) { try { return path(url) === path(location.href); } catch (e) { return false; } };

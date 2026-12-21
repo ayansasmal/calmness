@@ -340,3 +340,49 @@ test('types keep the chart declarations', () => {
   const dts = fs.readFileSync(path.join(root, 'packages/css/dist/calmness.d.ts'), 'utf8');
   for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmChartOptions', 'CalmCombo', 'privacy(on?: boolean)']) assert.ok(dts.includes(t), t);
 });
+
+// ---------- Wide screens ----------
+const BOARD = `<main class="calm-content" data-width="full"><div class="calm-board">${Array.from({ length: 10 }, (_, i) =>
+  `<div class="calm-card"><span>Tile ${i}</span><div class="sp" data-calm-chart="sparkline"><script type="application/json">{"data":{"values":[1,3,2,5,4,6]}}</script></div></div>`).join('')}</div></main>
+  <div id="fixed" style="width:300px"></div>`;
+async function atWidth(width, html = '') {
+  const page = await open(BOARD, { html });
+  await page.setViewportSize({ width, height: 900 });
+  await page.waitForTimeout(250);
+  return page;
+}
+
+test('board: adds columns and grows its tiles and charts as the window widens', async () => {
+  const seen = [];
+  for (const w of [1280, 1720, 2576, 3440]) {
+    const page = await atWidth(w);
+    seen.push(await page.evaluate(() => ({
+      cols: getComputedStyle(document.querySelector('.calm-board')).gridTemplateColumns.split(' ').length,
+      tile: document.querySelector('.calm-card').getBoundingClientRect().width,
+      spark: document.querySelector('.sp svg').getBoundingClientRect().height,
+    })));
+    await done(page);
+  }
+  assert.deepEqual(seen.map((s) => s.cols), [3, 4, 5, 6]);
+  for (let i = 1; i < seen.length; i++) {
+    assert.ok(seen[i].tile >= seen[i - 1].tile - 12, 'tiles never shrink much as the window widens');
+    assert.ok(seen[i].spark > seen[i - 1].spark, 'charts in tiles grow');
+  }
+});
+
+test('board: reading pages keep 1200px; an explicit chart height still wins', async () => {
+  const page = await open('<main class="calm-content" id="m"><div class="calm-board"><div class="calm-card"><div id="c"></div></div></div></main>');
+  await page.setViewportSize({ width: 2576, height: 900 });
+  assert.equal(await page.evaluate(() => document.getElementById('m').getBoundingClientRect().width), 1200);
+  await page.evaluate(() => Calm.chart('#c', { type: 'sparkline', data: { values: [1, 2, 3] }, options: { height: 40, animate: false } }));
+  assert.equal(await page.evaluate(() => Math.round(document.querySelector('#c svg').getBoundingClientRect().height)), 40);
+  await done(page);
+});
+
+test('wide screens: type and spacing grow a little past 2000px and 2600px, and can be turned off', async () => {
+  const factor = async (w, html) => { const p = await atWidth(w, html); const f = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--calm-wide').trim() || '1'); await done(p); return f; };
+  assert.equal(await factor(1720), '1');
+  assert.equal(await factor(2200), '1.0625');
+  assert.equal(await factor(3440), '1.125');
+  assert.equal(await factor(3440, 'data-calm-wide="off"'), '1');
+});

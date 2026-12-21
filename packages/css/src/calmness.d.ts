@@ -62,7 +62,8 @@ export interface CalmChartData {
 }
 export interface CalmChartOptions {
   format?: CalmChartFormat;
-  height?: number;
+  /** Pixels. Leave it out (or 'auto') to use --calm-chart-height from CSS when set, as board tiles do. */
+  height?: number | 'auto';
   /** Accessible name of the chart (also read by Calm.voice). Defaults to title, then "<type> chart". */
   label?: string;
   title?: string;

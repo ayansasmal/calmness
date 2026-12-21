@@ -21,9 +21,13 @@
     margin: 0;
     background: var(--calm-page);
     color: var(--calm-ink);
-    font-size: var(--calm-body-size);
+    font-size: calc(var(--calm-body-size) * var(--calm-wide, 1));
     line-height: var(--calm-body-lh);
   }
+  /* Wide screens: type and spacing grow a little, measured on the window, so half an ultrawide stays normal.
+     Controls keep their size. data-calm-wide="off" on <html> turns it off. */
+  @media (min-width: 2000px) { :root:not([data-calm-wide="off"]) { --calm-wide: 1.0625; } }
+  @media (min-width: 2600px) { :root:not([data-calm-wide="off"]) { --calm-wide: 1.125; } }
   :where(h1, h2, h3, h4, p) { margin: 0; text-wrap: pretty; }
   :where(h1, h2, h3) { text-wrap: balance; }
   :where(button, input, select, textarea) { font: inherit; color: inherit; }

@@ -260,6 +260,8 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 
 **Hide amounts.** Any app with money puts `data-calm-privacy` on `<html>` and an eye button on screen (see PrivacyToggle). Amounts are hidden until the eye is turned off, and the choice is remembered on the device. Masking works by text pattern: every "$1,500" becomes "$•••" and every "0.0111 BTC" becomes "••• BTC", including text added later, so a new screen needs nothing extra as long as each amount is written as one string. Anything else private gets `data-calm-sensitive`. The page stays blank until masking starts, so real figures never flash. Voice works too: "hide amounts", "show amounts".
 
+**Wide screens.** Reading pages keep a 1200px column. Dashboards use a Board in `data-width="full"` or `"wide"` content: it adds columns and grows the tiles and their charts as the window widens, measured on its container so a window beside other apps lays out like a MacBook. Past 2000px of window width, type and spacing grow a little (about 6%, then 12% past 2600px).
+
 ## Iconography
 
 Lucide (ISC licence), outline, 1.75 stroke, sized at 1.25em by default so icons follow the text size. Write `<i data-icon="train-front"></i>` and the behaviours script swaps in the SVG, or call `Calm.icon('wallet')` for a string. The 50 icons bundled (including finance categories: `shopping-cart`, `utensils`, `car`, `bus`, `credit-card`, `landmark`, `repeat`, `plane`, `camera`, `zap`, `wifi`, `shield`, `gift`, `banknote`) are listed in `Calm.icons`; add more from lucide.dev into `scripts/icons.json`. Icons inherit `currentColor`.

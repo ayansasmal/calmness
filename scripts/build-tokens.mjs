@@ -199,9 +199,12 @@ css += `}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light
 for (const c of colors) if (c.dark !== c.light || c.light.startsWith('{')) css += `    --${c.name}: ${cssVal(c.dark)};\n`;
 for (const s of shadow) css += `    --${s.name}: ${s.value.dark};\n`;
 css += `  }\n}\n:root {\n`;
-for (const t of [...space, ...radius, ...duration, ...easing]) css += `  --${t.name}: ${t.value};\n`;
+// Space and type grow a little on wide screens: --calm-wide is 1 normally, about 1.06 past 2000px and 1.12 past 2600px (calmness.css).
+const wide = (px) => `calc(${px} * var(--${P}wide, 1))`;
+for (const t of space) css += `  --${t.name}: ${wide(t.value)};\n`;
+for (const t of [...radius, ...duration, ...easing]) css += `  --${t.name}: ${t.value};\n`;
 css += `  --${P}font-sans: ${FAMILY};\n  --${P}font-mono: ${MONO};\n`;
-for (const [n, fs, lh, fw, ls] of styles) css += `  --${P}${n}: ${fw} ${fs}px/${lh}px var(--${P}font-sans);\n  --${P}${n}-tracking: ${ls};\n`;
+for (const [n, fs, lh, fw, ls] of styles) css += `  --${P}${n}: ${fw} ${wide(fs + 'px')}/${wide(lh + 'px')} var(--${P}font-sans);\n  --${P}${n}-tracking: ${ls};\n`;
 css += `}\n`;
 fs.writeFileSync(path.join(tokDir, 'dist/tokens.css'), css);
 

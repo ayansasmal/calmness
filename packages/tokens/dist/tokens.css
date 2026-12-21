@@ -535,17 +535,17 @@
   }
 }
 :root {
-  --calm-space-0_5: 2px;
-  --calm-space-1: 4px;
-  --calm-space-2: 8px;
-  --calm-space-3: 12px;
-  --calm-space-4: 16px;
-  --calm-space-5: 20px;
-  --calm-space-6: 24px;
-  --calm-space-8: 32px;
-  --calm-space-10: 40px;
-  --calm-space-12: 48px;
-  --calm-space-16: 64px;
+  --calm-space-0_5: calc(2px * var(--calm-wide, 1));
+  --calm-space-1: calc(4px * var(--calm-wide, 1));
+  --calm-space-2: calc(8px * var(--calm-wide, 1));
+  --calm-space-3: calc(12px * var(--calm-wide, 1));
+  --calm-space-4: calc(16px * var(--calm-wide, 1));
+  --calm-space-5: calc(20px * var(--calm-wide, 1));
+  --calm-space-6: calc(24px * var(--calm-wide, 1));
+  --calm-space-8: calc(32px * var(--calm-wide, 1));
+  --calm-space-10: calc(40px * var(--calm-wide, 1));
+  --calm-space-12: calc(48px * var(--calm-wide, 1));
+  --calm-space-16: calc(64px * var(--calm-wide, 1));
   --calm-radius-xs: 4px;
   --calm-radius-sm: 8px;
   --calm-radius-md: 12px;
@@ -563,24 +563,24 @@
   --calm-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --calm-font-sans: "Atkinson Hyperlegible Next", "Source Sans 3", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   --calm-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --calm-display: 600 40px/44px var(--calm-font-sans);
+  --calm-display: 600 calc(40px * var(--calm-wide, 1))/calc(44px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-display-tracking: -0.02em;
-  --calm-title-1: 600 28px/34px var(--calm-font-sans);
+  --calm-title-1: 600 calc(28px * var(--calm-wide, 1))/calc(34px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-1-tracking: -0.01em;
-  --calm-title-2: 600 22px/28px var(--calm-font-sans);
+  --calm-title-2: 600 calc(22px * var(--calm-wide, 1))/calc(28px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-2-tracking: -0.005em;
-  --calm-title-3: 600 18px/24px var(--calm-font-sans);
+  --calm-title-3: 600 calc(18px * var(--calm-wide, 1))/calc(24px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-title-3-tracking: 0;
-  --calm-body: 400 16px/26px var(--calm-font-sans);
+  --calm-body: 400 calc(16px * var(--calm-wide, 1))/calc(26px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-body-tracking: 0;
-  --calm-body-strong: 600 16px/26px var(--calm-font-sans);
+  --calm-body-strong: 600 calc(16px * var(--calm-wide, 1))/calc(26px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-body-strong-tracking: 0;
-  --calm-callout: 400 15px/22px var(--calm-font-sans);
+  --calm-callout: 400 calc(15px * var(--calm-wide, 1))/calc(22px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-callout-tracking: 0;
-  --calm-label: 600 13px/16px var(--calm-font-sans);
+  --calm-label: 600 calc(13px * var(--calm-wide, 1))/calc(16px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-label-tracking: 0.01em;
-  --calm-caption: 400 13px/18px var(--calm-font-sans);
+  --calm-caption: 400 calc(13px * var(--calm-wide, 1))/calc(18px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-caption-tracking: 0;
-  --calm-numeral: 600 32px/36px var(--calm-font-sans);
+  --calm-numeral: 600 calc(32px * var(--calm-wide, 1))/calc(36px * var(--calm-wide, 1)) var(--calm-font-sans);
   --calm-numeral-tracking: -0.01em;
 }

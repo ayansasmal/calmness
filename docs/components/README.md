@@ -47,6 +47,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 
 | Component | What it is |
 | --- | --- |
+| [Board](Board.md) | A grid of dashboard tiles that uses a wide screen well. |
 | [Card](Card.md) | The basic surface: surface-1, a subtle border, radius-md, padding that follows density. |
 | [Accordion](Accordion.md) | Native <details>: the height animates open where the browser supports interpolate-size (Chromium, so the Pi and MacBook Chrome) and the body fades up everywhere else. |
 

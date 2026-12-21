@@ -1,6 +1,6 @@
 {
   "name": "@calmness/css",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "CALMness stylesheet and dependency-free behaviours (works in React, plain HTML and the Pi kiosk).",
   "exports": { ".": "./dist/calmness.css", "./calmness.css": "./dist/calmness.css", "./components.css": "./dist/calmness.components.css", "./fonts.css": "./dist/fonts.css", "./calmness.js": { "types": "./dist/calmness.d.ts", "default": "./dist/calmness.js" } },
   "types": "./dist/calmness.d.ts",

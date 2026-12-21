@@ -4,7 +4,25 @@
   /* App shell ----------------------------------------------------------- */
   .calm-shell { display: grid; grid-template-columns: auto 1fr; min-height: 100dvh; }
   .calm-shell__main { min-width: 0; display: flex; flex-direction: column; }
-  .calm-content { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--calm-space-6) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)); display: flex; flex-direction: column; gap: var(--calm-space-8); }
+  .calm-content { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--calm-space-6) clamp(var(--calm-space-4), 4vw, var(--calm-space-12)); display: flex; flex-direction: column; gap: var(--calm-space-8);
+    container: calm-content / inline-size; }
+  /* Reading pages keep 1200px. Dashboards opt in to more: wide (up to 2400px) or full (the whole window). */
+  .calm-content[data-width="wide"] { max-width: 2400px; }
+  .calm-content[data-width="full"] { max-width: none; }
+
+  /* Board: dashboard tiles that add columns AND grow as the space widens, measured on the container, not the screen,
+     so a half-screen window behaves like a MacBook. About 3 across at 1100px, 4 at 1700, 5 at 2400, 6 past 3000.
+     Charts inside a tile take --calm-chart-height when they're given no height, so they grow with the tiles. */
+  .calm-board {
+    --_tile: clamp(300px, 200px + 10cqi, 480px);
+    display: grid; gap: var(--calm-gap); align-items: stretch;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_tile)), 1fr));
+    --calm-chart-height: clamp(44px, 20px + 2.6cqi, 112px);
+  }
+  .calm-board[data-tile="small"] { --_tile: clamp(220px, 140px + 8cqi, 360px); }
+  .calm-board[data-tile="large"] { --_tile: clamp(360px, 260px + 12cqi, 620px); --calm-chart-height: clamp(80px, 40px + 4cqi, 200px); }
+  .calm-board > [data-span="2"] { grid-column: span 2; }
+  @container (max-width: 640px) { .calm-board > [data-span="2"] { grid-column: auto; } }
   .calm-grid { display: grid; gap: var(--calm-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   .calm-grid[data-fill] { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   @media (max-width: 860px) { .calm-shell { grid-template-columns: 1fr; } }
@@ -334,3 +352,6 @@
 @layer calm.motion {
   @keyframes calm-ping { from { box-shadow: 0 0 0 0 var(--calm-accent-6); } to { box-shadow: 0 0 0 12px transparent; } }
 }
+
+/* Registered as a length so a chart can read it as pixels: the browser resolves the board's clamp() and cqi units. 0 = not set. */
+@property --calm-chart-height { syntax: '<length>'; inherits: true; initial-value: 0px; }
