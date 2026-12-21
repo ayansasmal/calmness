@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # AppAccents
 Every app shares the same components and swaps one accent: set `data-app` on `<html>` (or any container) and `--calm-accent-1…12` plus `--calm-on-accent` re-point.
 

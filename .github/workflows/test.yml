@@ -1,0 +1,25 @@
+# Builds CALMness, runs the checks (types, bundle, accessibility, chart palette) and the behaviour tests in Chrome.
+name: Checks and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/build.mjs
+      - name: The committed build is up to date
+        run: git diff --exit-code -- packages/css/dist || (echo "Run node scripts/build.mjs and commit packages/css/dist" && exit 1)
+      - run: npm run check
+      - run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

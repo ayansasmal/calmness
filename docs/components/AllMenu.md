@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # AllMenu
 **All** opens every place in the app in a pointed bubble: a rounded Menu with a tip aimed at the button that opened it. It's the third of the three inputs (Home, mic or ask bar, All), so there's no sidebar or tab bar.
 

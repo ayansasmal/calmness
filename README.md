@@ -2,7 +2,7 @@
 
 **Common App Language & Motion** — built from **N**uance, **E**lements, **S**urfaces and **S**pacing.
 
-**Live demos:** https://ayansasmal.github.io/calmness/ (components, the voice-first concept, app mockups and the Pi kiosk). They're published from `main` by `.github/workflows/pages.yml`; turn it on once in Settings → Pages → Source: GitHub Actions.
+**[Docs](docs/README.md)** (brand book and every component) · **Live demos:** https://ayansasmal.github.io/calmness/ (components, the voice-first concept, app mockups and the Pi kiosk). They are published from `main` by `.github/workflows/pages.yml`.
 
 One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Bloom, Pip, Sous and whatever comes next.
 

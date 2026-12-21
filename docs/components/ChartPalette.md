@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # ChartPalette
 Seven colours for categories in charts: Fintuition's spending split, budgets by category, anything where series are named rather than ranked.
 

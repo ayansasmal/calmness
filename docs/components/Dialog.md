@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Dialog
 A native modal `<dialog>` that fades and scales in from 96% (`calm-dur-slow`, `calm-ease-out`) over a scrim, and animates out the same way. Escape and clicking the scrim close it.
 

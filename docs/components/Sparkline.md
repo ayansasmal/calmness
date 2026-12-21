@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Sparkline
 A tiny trend with no axes, inside a Stat, a table row or a list row. The last point gets a dot.
 

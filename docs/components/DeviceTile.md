@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # DeviceTile
 A toggle tile for a light, fan, blind or appliance. Turning it on floods the tile with the accent **from the point you touched** (a clip-path circle over `calm-dur-slow`); it presses to 0.97.
 

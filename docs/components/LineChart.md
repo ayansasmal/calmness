@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # LineChart
 Trends over time: balance, net worth, temperature, weight. `type: 'line'` draws lines; `type: 'area'` adds a soft fill and starts the axis at zero.
 

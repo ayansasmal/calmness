@@ -22,7 +22,9 @@ const fontCss = '/* CALMness fonts — all SIL Open Font License 1.1 (see fonts/
   '\n/* Fallback tuned to Atkinson\'s width so the swap does not shift layout. */\n@font-face { font-family: "Atkinson Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 92%; descent-override: 24%; }\n';
 fs.writeFileSync(path.join(css, 'dist/fonts.css'), fontCss);
 
-const banner = '/*! CALMness v0.1.0 — Common App Language & Motion · github.com/ayansasmal/calmness */\n';
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const banner = '/*! CALMness v' + pkg.version + ' — Common App Language & Motion · github.com/ayansasmal/calmness */\n';
+const DS_BUNDLE_HEADER = '/* @ds-bundle: {"format":4,"namespace":"Calm","components":[]} */\n';
 const tokens = fs.readFileSync(path.join(root, 'packages/tokens/dist/tokens.css'), 'utf8');
 const parts = ['calmness.css', 'calmness-layout.css', 'calmness-charts.css'].map((f) => fs.readFileSync(path.join(css, 'src', f), 'utf8'));
 const order = '@layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;\n';
@@ -47,7 +49,11 @@ const js = fs.readFileSync(path.join(css, 'src/calmness.js'), 'utf8').replace('/
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-charts.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-voice.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-pick.js'), 'utf8');
-fs.writeFileSync(path.join(css, 'dist/calmness.js'), banner + js);
+const built = banner + js.replace("version: '@@VERSION@@'", "version: '" + pkg.version + "'");
+fs.writeFileSync(path.join(css, 'dist/calmness.js'), built);
+// The design system's components/bundle.js is this same build behind its @ds-bundle header.
+// (It was once copied by hand and went stale for a day; check-bundle.mjs now fails if the two differ.)
+if (process.argv[2]) fs.writeFileSync(path.join(dsDir, 'components/bundle.js'), DS_BUNDLE_HEADER + built);
 // Types: one source, copied to the package and the design-system project.
 const dts = fs.readFileSync(path.join(css, 'src/calmness.d.ts'), 'utf8');
 fs.writeFileSync(path.join(css, 'dist/calmness.d.ts'), dts);

@@ -442,7 +442,15 @@
   Chart.prototype.hbar = function (sz, from, t) {
     var self = this, o = this.o, d = this.data, s = d.series[0] || { values: [] }, n = d.labels.length;
     var vals = s.values, max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat([o.max || 0, 1]));
-    var labW = Math.min(sz.w * 0.38, Math.max.apply(null, d.labels.map(function (l) { return textW(fmtLabel(l)); }).concat([20])) + 12);
+    // Labels are drawn at 13px and textW measures 12px. A label too long for its column (at most 45% of the width)
+    // is shortened with an ellipsis, and there is always a 16px gap before the bar. The full name stays in a <title>.
+    var wide = function (s) { return textW(s) * 13 / 12; }, gap = 16;
+    var labW = Math.min(sz.w * 0.45, Math.max.apply(null, d.labels.map(function (l) { return wide(fmtLabel(l)); }).concat([20])) + gap);
+    var fit = function (s) {
+      if (wide(s) <= labW - gap) return s;
+      while (s.length > 1 && wide(s + '\u2026') > labW - gap) s = s.slice(0, -1);
+      return s.replace(/\s+$/, '') + '\u2026';
+    };
     var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)); }).concat([20])) + 10;
     var bs = o.barSize || 30, bh = Math.max(8, bs - 12), pw = Math.max(20, sz.w - labW - valW);
     var prev = from && from.vals && from.vals[0] && from.vals[0].length === n ? from.vals[0] : null;
@@ -454,7 +462,7 @@
       var c = color((o.colors || [])[i] || s.color, o.colors ? i : 0, !o.colors && !o.multicolor);
       if (o.multicolor) c = color(null, i, false);
       svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
-        '<text class="calm-chart__hlabel" x="0" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmtLabel(d.labels[i])) + '</text>' +
+        '<text class="calm-chart__hlabel" x="0" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
         '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
         '<path class="calm-chart__bar" d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
         '<text class="calm-chart__hval" x="' + r1(labW + pw + 8) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>';

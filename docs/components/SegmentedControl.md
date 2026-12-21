@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # SegmentedControl
 Two to five mutually exclusive views or modes, with a thumb that glides between them (`calm-dur-base`, `calm-ease-in-out`).
 

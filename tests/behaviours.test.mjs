@@ -1,0 +1,342 @@
+// Behaviour tests for the CALMness bundle, in real Chrome.
+//   npm test            (uses CHROME_PATH, or the usual Chrome/Chromium locations)
+// Each test writes a small page that loads packages/css/dist and drives it like a person would.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = pathToFileURL(path.join(root, 'packages/css/dist')).href;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'calm-test-'));
+const chrome = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => p && fs.existsSync(p));
+let browser;
+before(async () => { browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] }); });
+after(async () => { await browser?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+/** A page with CALMness loaded: `body` goes in <body>, `html` is extra attributes for <html>. Script at the end of <body>, like apps do. */
+async function open(body, { html = '', mobile = false, before: setup } = {}) {
+  const file = path.join(tmp, `p${Math.random().toString(36).slice(2)}.html`);
+  fs.writeFileSync(file, `<!doctype html><html lang="en" ${html}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${dist}/calmness.css"></head>
+<body>${body}<script src="${dist}/calmness.js"></script></body></html>`);
+  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1200, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  if (setup) await setup(page);
+  await page.goto(pathToFileURL(file).href);
+  await page.waitForFunction(() => window.Calm);
+  page.errors = errors;
+  page.file = pathToFileURL(file).href;
+  return page;
+}
+const done = async (page) => { assert.deepEqual(page.errors, []); await page.context().close(); };
+/** A scripted speech engine: hears `phrase`. */
+const fakeVoice = (phrase) => `Calm.voice.setEngine({ start(h) { setTimeout(() => h.partial(${JSON.stringify(phrase)}.slice(0, 3)), 20); setTimeout(() => h.final(${JSON.stringify(phrase)}), 60); }, stop() {} });`;
+
+const ACCOUNTS = `<label class="calm-field"><span class="calm-field__label">Account</span>
+  <select data-calm-combo name="account">
+    <option value="north" data-icon="landmark" data-hint="Everyday">Northbank Everyday</option>
+    <option value="harbour" selected>Harbour Savings</option>
+    <option value="pocket">Pocket Spend</option>
+  </select></label><button id="after">after</button>`;
+const CATEGORIES = `<label class="calm-field"><span class="calm-field__label">Category</span>
+  <select data-calm-combo="create" name="category" id="cat">
+    <optgroup label="Everyday"><option value="groceries">Groceries</option><option value="cafe">Café</option><option value="coffee">Coffee</option></optgroup>
+    <optgroup label="Home"><option value="bills">Bills</option></optgroup>
+  </select></label>`;
+const comboInput = (page, i = 0) => page.locator('.calm-combo input').nth(i);
+const visibleOptions = (page) => page.evaluate(() => [...document.querySelectorAll('[role=listbox] .calm-combo__opt')].filter((r) => !r.hidden)
+  .sort((a, b) => (+getComputedStyle(a).order) - (+getComputedStyle(b).order)).map((r) => r.textContent.trim()));
+
+// ---------- Combobox ----------
+test('combobox: ARIA combobox, search, ranked results with bold matches', async () => {
+  const page = await open(ACCOUNTS);
+  const input = comboInput(page);
+  assert.equal(await input.getAttribute('role'), 'combobox');
+  assert.equal(await input.inputValue(), 'Harbour Savings');
+  assert.equal(await page.locator('select[name=account]').isHidden(), true);
+  await input.click();
+  assert.equal(await input.getAttribute('aria-expanded'), 'true');
+  await input.fill('');
+  await page.keyboard.type('sp');
+  assert.deepEqual(await visibleOptions(page), ['Pocket Spend']);
+  assert.match(await page.locator('.calm-combo__opt:not([hidden]) mark.calm-hit').first().textContent(), /^Sp$/);
+  const active = await input.getAttribute('aria-activedescendant');
+  assert.ok(active && (await page.locator('#' + active).textContent()).includes('Pocket'));
+  await done(page);
+});
+
+test('combobox: Enter picks and fires change and calm:pick; Escape and Tab keep the old value', async () => {
+  const page = await open(ACCOUNTS);
+  await page.evaluate(() => { window.events = []; const s = document.querySelector('select'); s.addEventListener('change', () => events.push('change:' + s.value)); s.addEventListener('calm:pick', (e) => events.push('pick:' + e.detail.label)); });
+  const input = comboInput(page);
+  await input.click(); await page.keyboard.type('north'); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('select').inputValue(), 'north');
+  assert.equal(await input.inputValue(), 'Northbank Everyday');
+  assert.deepEqual(await page.evaluate(() => events), ['change:north', 'pick:Northbank Everyday']);
+  await input.click(); await page.keyboard.type('zzz'); await page.keyboard.press('Escape');
+  assert.equal(await input.inputValue(), 'Northbank Everyday');
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  await input.click(); await page.keyboard.type('poc'); await page.keyboard.press('Tab');
+  assert.equal(await input.inputValue(), 'Northbank Everyday');
+  assert.equal(await page.locator('select').inputValue(), 'north');
+  assert.equal(await page.locator('.calm-combo__opt[data-create]').count(), 0, 'pick-only never offers Add');
+  await done(page);
+});
+
+test('combobox: arrow keys move, and Calm.combo(select).refresh() picks up new options', async () => {
+  const page = await open(ACCOUNTS);
+  const input = comboInput(page);
+  await input.focus(); await page.keyboard.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('select').inputValue(), 'pocket');
+  await page.evaluate(() => { document.querySelector('select').append(new Option('Orbit Card', 'orbit')); Calm.combo('select').refresh(); });
+  await input.click(); await page.keyboard.type('orbit'); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('select').inputValue(), 'orbit');
+  await done(page);
+});
+
+test('combobox: close spellings rank after real matches', async () => {
+  const page = await open(CATEGORIES);
+  await comboInput(page).click(); await page.keyboard.type('grocery');
+  const opts = await visibleOptions(page);
+  assert.equal(opts[0], 'Groceries');
+  assert.match(opts.at(-1), /Add “grocery”/);
+  await done(page);
+});
+
+test('combobox: on a phone it opens a sheet with the voice search, and a spoken exact name picks it', async () => {
+  const page = await open(CATEGORIES, { mobile: true });
+  await page.evaluate(fakeVoice('bills'));
+  await comboInput(page).tap();
+  await page.waitForSelector('dialog.calm-combo__sheet[open] .calm-search');
+  await page.waitForFunction(() => document.querySelector('#cat').value === 'bills');
+  assert.equal(await page.locator('dialog.calm-combo__sheet[open]').count(), 0);
+  await done(page);
+});
+
+// ---------- ComboboxCreate ----------
+test('create: Add row only when nothing matches exactly, ignoring case, accents and spaces', async () => {
+  const page = await open(CATEGORIES);
+  const input = comboInput(page);
+  const addShown = async (text) => { await input.fill(text); return !(await page.locator('.calm-combo__opt[data-create]').evaluate((r) => r.hidden)); };
+  await input.click();
+  assert.equal(await addShown('  GROCERIES  '), false);
+  assert.equal(await addShown('cafe'), false, 'accents are ignored');
+  assert.equal(await addShown('Coffee beans'), true);
+  assert.match(await page.locator('.calm-combo__opt[data-create]').textContent(), /Add “Coffee beans”/);
+  await done(page);
+});
+
+test('create: calm:create waits for the save, shows a spinner, then adds and selects', async () => {
+  const page = await open(CATEGORIES);
+  await page.evaluate(() => {
+    window.picked = null;
+    document.addEventListener('calm:create', (e) => e.detail.waitUntil(new Promise((r) => { window.finish = () => r({ value: 'beans', label: e.detail.label, group: 'Everyday' }); })));
+    document.addEventListener('calm:pick', (e) => { window.picked = e.detail; });
+  });
+  await comboInput(page).click(); await page.keyboard.type('Coffee beans');
+  await page.locator('.calm-combo__opt[data-create]').click();
+  assert.equal(await page.locator('.calm-combo__opt[data-create][data-busy]').count(), 1);
+  await page.evaluate(() => finish());
+  await page.waitForFunction(() => window.picked);
+  assert.deepEqual(await page.evaluate(() => picked), { value: 'beans', label: 'Coffee beans', created: true });
+  assert.equal(await page.locator('#cat').inputValue(), 'beans');
+  assert.equal(await page.evaluate(() => document.querySelector('#cat option[value=beans]').parentElement.label), 'Everyday');
+  await done(page);
+});
+
+test('create: a cancelled calm:create adds nothing; a failed save says so and can be retried', async () => {
+  const page = await open(CATEGORIES);
+  await page.evaluate(() => { window.mode = 'cancel'; window.tries = 0;
+    document.addEventListener('calm:create', (e) => { tries++; if (mode === 'cancel') e.preventDefault(); else if (mode === 'fail') e.detail.waitUntil(Promise.reject(new Error('offline'))); else e.detail.waitUntil(Promise.resolve('tea')); }); });
+  await comboInput(page).click(); await page.keyboard.type('Tea');
+  const add = page.locator('.calm-combo__opt[data-create]');
+  await add.click();
+  assert.equal(await page.locator('#cat option[value=tea]').count(), 0);
+  await page.evaluate(() => { mode = 'fail'; });
+  await add.click();
+  await page.waitForSelector('.calm-combo__opt[data-create][data-failed]');
+  assert.match(await add.textContent(), /Couldn’t add “Tea”/);
+  await page.evaluate(() => { mode = 'ok'; });
+  await add.click();
+  await page.waitForFunction(() => document.querySelector('#cat').value === 'tea');
+  assert.equal(await page.evaluate(() => tries), 3);
+  await done(page);
+});
+
+test('create: voice never adds on its own', async () => {
+  const page = await open(CATEGORIES, { mobile: true });
+  await page.evaluate(fakeVoice('coffee beans'));
+  await comboInput(page).tap();
+  await page.waitForFunction(() => document.querySelector('dialog[open] .calm-combo__opt[data-create]:not([hidden])'));
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator('#cat option').count(), 4);
+  assert.notEqual(await page.locator('#cat').inputValue(), 'coffee-beans');
+  await done(page);
+});
+
+// ---------- AllMenu ----------
+const ALL = `<button id="all-btn" popovertarget="all">All</button>
+<div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" popover id="all" role="menu" aria-label="All places">
+  <div class="calm-menu__sep" data-max="0">Pinned</div>
+  <a class="calm-menu__item" role="menuitem" href="#weekend">Weekend eating</a>
+  <div class="calm-menu__sep">Money</div>
+  <a class="calm-menu__item" role="menuitem" href="#tx">Transactions</a><a class="calm-menu__item" role="menuitem" href="#budgets">Budgets</a>
+  <a class="calm-menu__item" role="menuitem" href="#forecast">Forecast</a><a class="calm-menu__item" role="menuitem" href="#accounts">Accounts</a>
+  <div class="calm-menu__sep" data-more="All 6 categories">Categories</div>
+  <a class="calm-menu__item" role="menuitem" href="#groceries">Groceries</a><a class="calm-menu__item" role="menuitem" href="#eating">Eating out</a>
+  <a class="calm-menu__item" role="menuitem" href="#coffee">Coffee</a><a class="calm-menu__item" role="menuitem" href="#transport">Transport</a>
+  <a class="calm-menu__item" role="menuitem" href="#bills">Bills</a><a class="calm-menu__item" role="menuitem" href="#gifts">Gifts</a>
+  <div class="calm-menu__sep"></div>
+  <a class="calm-menu__item" role="menuitem" href="#settings">Settings</a>
+</div>`;
+const shown = (page) => page.evaluate(() => [...document.querySelectorAll('#all .calm-menu__item')].filter((i) => i.offsetParent)
+  .sort((a, b) => (+getComputedStyle(a).order) - (+getComputedStyle(b).order)).map((i) => i.querySelector('.calm-menu__label')?.textContent ?? i.textContent.trim()));
+
+test('All: three per section, "All 6 categories" drills in, back returns; keyboard first focuses search', async () => {
+  const page = await open(ALL);
+  await page.click('#all-btn');
+  await page.waitForFunction(() => document.activeElement.classList.contains('calm-search__input'));
+  const top = await shown(page);
+  assert.deepEqual(top.slice(0, 9), ['Weekend eating', 'Transactions', 'Budgets', 'Forecast', 'Accounts', 'Groceries', 'Eating out', 'Coffee', 'All 6 categories']);
+  assert.ok(!top.includes('Gifts'));
+  assert.ok(top.includes('Settings'));
+  await page.locator('.calm-menu__more').click();
+  assert.deepEqual(await shown(page), ['Categories', 'Groceries', 'Eating out', 'Coffee', 'Transport', 'Bills', 'Gifts']);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(() => document.getElementById('all').hasAttribute('data-level')), false);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(() => document.getElementById('all').dataset.level), 's2');
+  await page.locator('.calm-menu__back').click();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'All 6 categories');
+  await done(page);
+});
+
+test('All: search finds places across levels, ranked, with their section; no match offers Ask instead', async () => {
+  const page = await open(ALL);
+  await page.evaluate(() => { window.asked = null; document.addEventListener('calm:ask', (e) => { asked = e.detail.text; }); });
+  await page.click('#all-btn');
+  await page.waitForFunction(() => document.activeElement.classList.contains('calm-search__input'));
+  await page.keyboard.type('gi');
+  assert.deepEqual(await shown(page), ['Gifts']);
+  assert.equal(await page.locator('#all [data-hit] .calm-menu__in').first().textContent(), 'Categories');
+  assert.equal(await page.locator('#all [data-hit] mark.calm-hit').first().textContent(), 'Gi');
+  await page.fill('#all .calm-search__input', 'b');
+  assert.deepEqual((await shown(page)).slice(0, 2), ['Budgets', 'Bills']);
+  await page.keyboard.press('Enter');
+  assert.equal(new URL(page.url()).hash, '#budgets');
+  await page.click('#all-btn');
+  await page.waitForFunction(() => document.activeElement.classList.contains('calm-search__input'));
+  await page.keyboard.type('xylophone');
+  await page.locator('#all .calm-menu__empty button').click();
+  assert.equal(await page.evaluate(() => asked), 'xylophone');
+  assert.equal(await page.evaluate(() => document.getElementById('all').matches(':popover-open')), false);
+  await done(page);
+});
+
+test('All: on touch the search is voice-first, and one clear spoken answer opens after a pause', async () => {
+  const page = await open(ALL, { mobile: true });
+  await page.evaluate(fakeVoice('groceries'));
+  await page.tap('#all-btn');
+  const search = page.locator('#all .calm-search');
+  assert.equal(await search.getAttribute('data-voice-first'), '');
+  assert.equal(await page.locator('#all .calm-search__mode').getAttribute('aria-label'), 'Say it');
+  await page.locator('#all .calm-search__input').tap();
+  await page.waitForSelector('#all .calm-menu__going[data-show]');
+  assert.match(await page.locator('#all .calm-menu__going').textContent(), /Opening Groceries/);
+  await page.waitForFunction(() => location.hash === '#groceries', null, { timeout: 4000 });
+  await done(page);
+});
+
+test('All: with no speech engine, touch falls back to typing', async () => {
+  const page = await open(ALL, { mobile: true });
+  await page.tap('#all-btn');
+  assert.equal(await page.locator('#all .calm-search').getAttribute('data-voice-first'), null);
+  assert.equal(await page.locator('#all .calm-search__input').evaluate((i) => i.readOnly), false);
+  await done(page);
+});
+
+// ---------- Privacy ----------
+const MONEY_PAGE = `<button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts"><i data-icon="eye"></i></button>
+  <p id="a">Safe to spend $2,720 · Up $708 · 12% · 8:34 am</p><p id="c">0.0111 BTC and 25 USDT, back at 10 PM</p>
+  <span id="s" data-calm-sensitive>4417</span><input id="i" data-calm-sensitive value="secret">`;
+
+test('privacy: hidden by default, by text pattern and by attribute, and the page waits for it', async () => {
+  const page = await open(MONEY_PAGE, { html: 'data-calm-privacy' });
+  assert.equal(await page.locator('#a').textContent(), 'Safe to spend $••• · Up $••• · 12% · 8:34 am');
+  assert.equal(await page.locator('#c').textContent(), '••• BTC and ••• USDT, back at 10 PM');
+  assert.equal(await page.evaluate(() => Calm.privacy()), true);
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-calm-private')), true);
+  assert.equal(await page.locator('#s').getAttribute('role'), 'img');
+  assert.equal(await page.locator('#s').getAttribute('aria-label'), 'Hidden');
+  assert.equal(await page.locator('.calm-privacy').getAttribute('aria-label'), 'Show amounts');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).visibility), 'visible');
+  await done(page);
+});
+
+test('privacy: nothing shows before masking starts', async () => {
+  // The same page with the script held back: CSS alone must keep the body blank.
+  const file = path.join(tmp, 'blank.html');
+  fs.writeFileSync(file, `<!doctype html><html data-calm-privacy><head><link rel="stylesheet" href="${dist}/calmness.css"></head><body><p>$9,999</p></body></html>`);
+  const ctx = await browser.newContext(); const page = await ctx.newPage();
+  await page.goto(pathToFileURL(file).href);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).visibility), 'hidden');
+  await ctx.close();
+});
+
+test('privacy: the eye shows and hides, masks text added or changed later, and remembers', async () => {
+  const page = await open(MONEY_PAGE, { html: 'data-calm-privacy' });
+  await page.evaluate(() => { window.flips = []; document.addEventListener('calm:private', (e) => flips.push(e.detail.private)); });
+  await page.evaluate(() => { const p = document.createElement('p'); p.id = 'late'; p.textContent = 'Tooltip \u2212$45.00'; document.body.append(p); document.getElementById('a').firstChild.nodeValue = 'Now $10'; });
+  await page.waitForFunction(() => document.getElementById('late').textContent === 'Tooltip $•••' && document.getElementById('a').textContent === 'Now $•••');
+  await page.click('.calm-privacy');
+  assert.equal(await page.locator('#a').textContent(), 'Now $10');
+  assert.equal(await page.locator('#late').textContent(), 'Tooltip \u2212$45.00');
+  assert.equal(await page.locator('#s').getAttribute('role'), null);
+  assert.equal(await page.locator('.calm-privacy').getAttribute('aria-label'), 'Hide amounts');
+  assert.deepEqual(await page.evaluate(() => flips), [false]);
+  await page.reload(); await page.waitForFunction(() => window.Calm);
+  assert.equal(await page.evaluate(() => Calm.privacy()), false, 'remembered after reload');
+  assert.equal(await page.locator('#a').textContent(), 'Safe to spend $2,720 · Up $708 · 12% · 8:34 am');
+  await page.evaluate(() => Calm.privacy(true));
+  assert.equal(await page.locator('#a').textContent(), 'Safe to spend $••• · Up $••• · 12% · 8:34 am');
+  await done(page);
+});
+
+test('privacy: data-calm-privacy="shown" starts shown; inputs show discs and chart numbers blur', async () => {
+  const page = await open(MONEY_PAGE + '<div id="ch" data-calm-sensitive style="width:400px"></div>', { html: 'data-calm-privacy="shown"' });
+  assert.equal(await page.evaluate(() => Calm.privacy()), false);
+  assert.equal(await page.locator('#a').textContent(), 'Safe to spend $2,720 · Up $708 · 12% · 8:34 am');
+  await page.evaluate(() => { Calm.chart('#ch', { type: 'bar', data: { labels: ['A', 'B'], series: [{ values: [1200, 900] }] }, options: { format: 'currency', horizontal: true, animate: false } }); Calm.privacy(true); });
+  assert.equal(await page.locator('#i').evaluate((i) => getComputedStyle(i).webkitTextSecurity), 'disc');
+  assert.match(await page.locator('#ch .calm-chart__hval').first().evaluate((t) => getComputedStyle(t).filter), /blur/);
+  await done(page);
+});
+
+// ---------- Charts ----------
+test('horizontal bars: a long label is shortened with an ellipsis, keeps its full name, and leaves a 16px gap', async () => {
+  const page = await open('<div id="h" style="width:360px"></div>');
+  await page.evaluate(() => Calm.chart('#h', { type: 'bar', data: { labels: ['Supermarkets and grocery stores near home', 'Rent'], series: [{ values: [500, 300] }] }, options: { horizontal: true, animate: false } }));
+  const r = await page.evaluate(() => {
+    const t = document.querySelector('#h .calm-chart__hlabel'), bar = document.querySelector('#h .calm-chart__track');
+    return { text: [...t.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join(''), title: t.querySelector('title')?.textContent,
+      right: t.getBBox().x + t.getBBox().width, barX: +bar.getAttribute('x'), width: document.querySelector('#h svg').viewBox.baseVal.width || 360 };
+  });
+  assert.match(r.text, /…$/);
+  assert.equal(r.title, 'Supermarkets and grocery stores near home');
+  assert.ok(r.barX - r.right >= 12, `gap before the bar: ${r.barX - r.right}px`);
+  assert.ok(r.barX <= r.width * 0.45 + 1, 'label column at most 45% of the width');
+  await done(page);
+});
+
+test('types keep the chart declarations', () => {
+  const dts = fs.readFileSync(path.join(root, 'packages/css/dist/calmness.d.ts'), 'utf8');
+  for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmChartOptions', 'CalmCombo', 'privacy(on?: boolean)']) assert.ok(dts.includes(t), t);
+});

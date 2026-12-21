@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # ScatterChart
 Two numbers per item: amount against day of month, temperature against energy. Points come as `{x, y, label}`.
 

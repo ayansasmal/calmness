@@ -1,4 +1,4 @@
-/*! CALMness v0.1.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.2.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* ==========================================================================
    CALMness — component styles
    Common App Language & Motion · Nuance, Elements, Surfaces, Spacing
@@ -834,7 +834,7 @@
   .calm-menu__in, .calm-menu__empty, .calm-menu__going { display: none; }
   /* inside a level: only that section, all of it */
   .calm-menu[data-level] .calm-menu__body > :is(.calm-menu__item, .calm-menu__sep, .calm-menu__more) { display: none; }
-  .calm-menu[data-level] .calm-menu__back { display: flex; }
+  .calm-menu[data-level] .calm-menu__body > .calm-menu__back { display: flex; }
   .calm-menu[data-level] .calm-menu__item[data-in-level] { display: flex; }
   .calm-menu[data-level] .calm-menu__body { animation: calm-level-in var(--calm-dur-base) var(--calm-ease-out); }
   .calm-menu[data-level-out] .calm-menu__body { animation: calm-level-out var(--calm-dur-base) var(--calm-ease-out); }
@@ -909,6 +909,8 @@
     color: var(--calm-ink-faint); letter-spacing: 0.06em; font-weight: 700;
   }
   [data-calm-private] input[data-calm-sensitive] { -webkit-text-security: disc; }
+  /* Real numbers never flash: a page with privacy on stays blank until masking has started. */
+  html[data-calm-privacy]:not([data-calm-privacy-ready]) body { visibility: hidden !important; }
   /* Charts keep their shape (the trend), but every number on them is blurred. */
   [data-calm-private] [data-calm-sensitive] :is(.calm-chart__axis[data-y] text, .calm-chart__axis-end, .calm-chart__hval, .calm-chart__key-val,
     .calm-chart__center-val, .calm-chart__tip-val, .calm-chart__ref text) { filter: blur(5px); user-select: none; -webkit-user-select: none; }

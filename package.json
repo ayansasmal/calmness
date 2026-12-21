@@ -1,6 +1,6 @@
 {
   "name": "calmness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "CALMness \u2014 Common App Language & Motion. A design system for personal apps across iPhone, iPad, Raspberry Pi kiosk and MacBook.",
   "type": "module",
@@ -13,11 +13,14 @@
     "check:chart": "node scripts/check-chart.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:types": "node scripts/check-types.mjs",
-    "check": "node scripts/check-types.mjs && node scripts/check-a11y.mjs && node scripts/check-chart.mjs"
+    "check": "node scripts/check-types.mjs && node scripts/check-bundle.mjs && node scripts/check-a11y.mjs && node scripts/check-chart.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "test": "node --test tests/behaviours.test.mjs"
   },
   "devDependencies": {
     "culori": "4.0.1",
     "dom-accessibility-api": "^0.7.1",
-    "jsdom": "^25.0.1"
+    "jsdom": "^25.0.1",
+    "playwright-core": "^1.66.1"
   }
 }

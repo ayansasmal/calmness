@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # DatePicker
 A calendar that opens from a TextField (`<input data-calm-date>`), or sits inline (`<div class="calm-calendar" data-inline>`). Weeks start on Monday (Australia); today is marked with a dot; the selected day fills with the accent and pops in with a small spring. Changing month slides the grid 16px in the direction of travel.
 

@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # DonutChart
 Parts of a whole: spending split, needs/wants/savings. `type: 'donut'` shows the total in the middle; `type: 'pie'` has no hole.
 

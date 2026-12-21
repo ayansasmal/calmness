@@ -1,3 +1,5 @@
+[CALMness](../README.md) › [Docs](README.md) › Brand book · [Components](components/README.md) · [Live demos](https://ayansasmal.github.io/calmness/)
+
 # CALMness
 
 **Common App Language & Motion**, built from **N**uance, **E**lements, **S**urfaces and **S**pacing.
@@ -256,7 +258,7 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 
 **Choosing from lists.** More than about 7 options gets a Combobox (search, then pick); lists people grow (categories, merchants) get ComboboxCreate, which adds "+ Add 'x'" when nothing matches exactly and lists close matches first so nothing is added twice. Voice can pick but never adds; adding waits for a tap. On phones both open as a sheet that's already listening.
 
-**Hide amounts.** Fintuition and any screen with money gets an eye button (see PrivacyToggle). Mark every $ figure, balance and money chart with `data-calm-sensitive`. One press hides them all across the app, as dots (text) or blur (chart numbers), and the choice is remembered on the device. Voice works too: "hide amounts", "show amounts".
+**Hide amounts.** Any app with money puts `data-calm-privacy` on `<html>` and an eye button on screen (see PrivacyToggle). Amounts are hidden until the eye is turned off, and the choice is remembered on the device. Masking works by text pattern: every "$1,500" becomes "$•••" and every "0.0111 BTC" becomes "••• BTC", including text added later, so a new screen needs nothing extra as long as each amount is written as one string. Anything else private gets `data-calm-sensitive`. The page stays blank until masking starts, so real figures never flash. Voice works too: "hide amounts", "show amounts".
 
 ## Iconography
 

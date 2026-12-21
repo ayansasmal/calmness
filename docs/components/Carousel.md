@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Carousel
 A scroll-snap carousel: swipe on touch, arrow buttons on MacBook (hidden on touch screens), and Left/Right keys when focused. Dots stretch into a pill for the current slide, and neighbouring slides scale to 94% and dim slightly (scroll-driven, Chromium).
 

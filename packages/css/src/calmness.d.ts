@@ -210,8 +210,12 @@ export interface CalmApi {
   /** Number formatting used by charts. */
   format(value: number, format?: CalmChartFormat, compact?: boolean): string;
   /**
-   * Hide or show everything marked data-calm-sensitive ($ figures, balances, chart numbers). Call with no argument to read it.
-   * Remembered on this device. A .calm-privacy button toggles it with an eye / eye-off icon and "Hide amounts" / "Show amounts".
+   * Hide or show money on screen; call with no argument to read it. Turn it on for a page with <html data-calm-privacy>
+   * (hidden until turned off; data-calm-privacy="shown" starts shown) or by placing a .calm-privacy button.
+   * While hidden, every text node with a money amount ("$1,500", "−$45.00", "US$1,000", "$1.5K") becomes "$•••" and
+   * every coin quantity ("0.0111 BTC") becomes "••• BTC", including text added later; anything marked data-calm-sensitive
+   * is masked too (dots, blurred chart numbers, disc inputs). Remembered on this device; the page stays blank until masking starts.
+   * Sets data-calm-private on <html> and fires calm:private ({private}).
    */
   privacy(on?: boolean): boolean;
   /** The smart dropdown controller for a <select data-calm-combo> (wires it up if needed). */

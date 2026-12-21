@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Stat
 A labelled number with an optional delta. Values use the `calm-numeral` style with tabular figures.
 

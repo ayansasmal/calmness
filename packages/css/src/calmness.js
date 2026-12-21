@@ -289,7 +289,10 @@
       m.addEventListener('toggle', function (e) {
         if (e.newState === 'open') {
           // A search at the top gets focus where there's a keyboard; on touch, focus the current place (no keyboard popping up).
-          var srch = m.querySelector('.calm-search__input'), fine = global.matchMedia && global.matchMedia('(any-pointer: fine)').matches && !(m.closest('[data-calm-input="voice"]'));
+          // Same rule as the search field: touch-only screens are voice-first, everything else has a keyboard.
+          var mq = function (q) { return !!(global.matchMedia && global.matchMedia(q).matches); }, forced = m.closest('[data-calm-input]');
+          var voiceFirst = forced ? forced.getAttribute('data-calm-input') === 'voice' : mq('(pointer: coarse)') && !mq('(any-pointer: fine)');
+          var srch = m.querySelector('.calm-search__input'), fine = !voiceFirst;
           var f = (srch && fine && srch) || m.querySelector('.calm-menu__item[aria-current="page"]') || m.querySelector('.calm-menu__item:not(.calm-menu__back)');
           if (f) f.focus({ preventScroll: true });
         }
@@ -635,11 +638,66 @@
 
 
   // ---------- privacy: hide $ figures and other sensitive content ----------
-  // Mark content with data-calm-sensitive (optionally a spoken name, e.g. data-calm-sensitive="Balance hidden").
-  // Calm.privacy(true) masks it everywhere; the choice is remembered on this device.
+  // Turn it on for a page with <html data-calm-privacy> (amounts hidden until the eye is turned off), or
+  // data-calm-privacy="shown" (shown until turned on). A .calm-privacy button on the page also turns it on.
+  // While private:
+  //  - every text node holding a money amount ("$1,500", "−$45.00", "US$1,000", "$1.5K") or a coin quantity
+  //    ("0.0111 BTC" → "••• BTC") is rewritten in place, including text a framework adds or changes later.
+  //    Only the node's value changes, never the node, so React and friends keep working.
+  //  - anything marked data-calm-sensitive is masked too: text as dots, chart numbers blurred, inputs as discs.
+  // The choice is remembered on the device, and CSS keeps the page blank until masking has started,
+  // so real numbers never flash on load. Calm.privacy(true|false) sets it, Calm.privacy() reads it.
   var PKEY = 'calm:private', docEl = doc && doc.documentElement;
-  try { if (docEl && !docEl.hasAttribute('data-calm-private') && global.localStorage.getItem(PKEY) === '1') docEl.setAttribute('data-calm-private', ''); } catch (e) {}
+  /** Money as apps write it: "$1,500", "−$45.00", "+$4,850", "US$1,000", "A$12", "$1.5K". */
+  var MONEY = /(?:US|A)?[\u2212+-]?\$\s?\d[\d,]*(?:\.\d+)?[KMB]?/g;
+  /** A coin quantity: a number before a ticker in capitals ("0.0111 BTC", "25 USDT"). Units and times ("10 PM", "8 GB") are left alone. */
+  var COINS = /\d[\d,]*(?:\.\d+)?(?=\s(?!(?:AM|PM|UTC|GMT|AEST|AEDT|ACST|AWST|KB|MB|GB|TB|KG|KM|CM|MM|HZ|KHZ|MHZ|GHZ|FPS|DPI|PX|PT)\b)[A-Z]{2,6}\b)/g;
+  function maskText(t) { return t.replace(MONEY, '$\u2022\u2022\u2022').replace(COINS, '\u2022\u2022\u2022'); }
+  function stored() { try { return global.localStorage.getItem(PKEY); } catch (e) { return null; } }
+  function startPrivate() { var v = stored(); return v === '1' ? true : v === '0' ? false : docEl.getAttribute('data-calm-privacy') !== 'shown'; }
+  var privacyOn = false;
+  function enablePrivacy() {
+    if (privacyOn || !docEl) return;
+    privacyOn = true;
+    if (!docEl.hasAttribute('data-calm-privacy')) docEl.setAttribute('data-calm-privacy', '');
+    if (startPrivate()) docEl.setAttribute('data-calm-private', ''); else docEl.removeAttribute('data-calm-private');
+  }
+  if (docEl && docEl.hasAttribute('data-calm-privacy')) enablePrivacy();
   function isPrivate() { return !!docEl && docEl.hasAttribute('data-calm-private'); }
+
+  // Text masking: rewrite node values, remember the originals, and watch for new or changed text.
+  var maskedText = new Map(), textObserver = null, prune = 0;
+  function skipText(n) { var p = n.parentElement; return !p || !!p.closest('script, style, textarea, title, noscript, .calm-privacy, [data-calm-public]'); }
+  function maskNode(n) {
+    if (skipText(n)) return;
+    var was = maskedText.get(n);
+    if (was && n.nodeValue === was.shown) return;
+    var original = n.nodeValue || '', shown = maskText(original);
+    if (shown === original) { maskedText.delete(n); return; }
+    maskedText.set(n, { original: original, shown: shown });
+    n.nodeValue = shown;
+  }
+  function sweepText(from) {
+    if (from.nodeType === 3) { maskNode(from); return; }
+    if (from.nodeType !== 1 && from.nodeType !== 9 && from.nodeType !== 11) return;
+    var w = doc.createTreeWalker(from, 4 /* SHOW_TEXT */);
+    for (var n = w.nextNode(); n; n = w.nextNode()) maskNode(n);
+  }
+  function startTextMask() {
+    if (textObserver || !doc.body || !global.MutationObserver) return;
+    sweepText(doc.body);
+    textObserver = new MutationObserver(function (records) {
+      records.forEach(function (r) { if (r.type === 'characterData') maskNode(r.target); else [].forEach.call(r.addedNodes, sweepText); });
+      textObserver.takeRecords(); // our own edits are not news
+      if (++prune > 200) { prune = 0; maskedText.forEach(function (v, n) { if (!n.isConnected) maskedText.delete(n); }); }
+    });
+    textObserver.observe(doc.body, { subtree: true, childList: true, characterData: true });
+  }
+  function stopTextMask() {
+    if (textObserver) { textObserver.disconnect(); textObserver = null; }
+    maskedText.forEach(function (v, n) { if (n.isConnected && n.nodeValue === v.shown) n.nodeValue = v.original; });
+    maskedText.clear();
+  }
   function maskEl(el, on) {
     if (el.matches('.calm-chart, [data-calm-chart], svg, canvas, img, input')) {
       // Charts keep their shape for sighted people; their numbers are blurred in CSS and the tooltip is muted for screen readers.
@@ -668,19 +726,24 @@
     var text = b.querySelector('.calm-privacy__text'); if (text) text.textContent = label;
   }
   function applyPrivacy(root) {
+    var btns = $$(root, '.calm-privacy');
+    if (root.nodeType === 1 && root.matches('.calm-privacy')) btns.unshift(root);
+    if (btns.length) enablePrivacy();
+    if (!privacyOn) return;
     var on = isPrivate(), list = $$(root, '[data-calm-sensitive]');
     if (root.nodeType === 1 && root.matches('[data-calm-sensitive]')) list.unshift(root);
     list.forEach(function (el) { maskEl(el, on); });
-    var btns = $$(root, '.calm-privacy');
-    if (root.nodeType === 1 && root.matches('.calm-privacy')) btns.unshift(root);
+    if (on) startTextMask(); else stopTextMask();
     btns.forEach(function (b) {
       syncPrivacyButton(b);
       if (once(b, 'privacy')) b.addEventListener('click', function () { privacy(!isPrivate()); });
     });
+    if (doc.body) docEl.setAttribute('data-calm-privacy-ready', '');
   }
   function privacy(on) {
     if (on === undefined) return isPrivate();
     on = !!on;
+    enablePrivacy();
     if (on !== isPrivate()) {
       if (on) docEl.setAttribute('data-calm-private', ''); else docEl.removeAttribute('data-calm-private');
       try { global.localStorage.setItem(PKEY, on ? '1' : '0'); } catch (e) {}
@@ -690,6 +753,8 @@
     }
     return on;
   }
+  // If the script runs while the page is still loading (at the end of <body>), mask straight away, before first paint.
+  if (privacyOn && doc.body) applyPrivacy(doc.body);
 
   // ---------- init ----------
   // Plugins (e.g. charts) register an init function; it runs on every init, and at once if the page already started.
@@ -703,7 +768,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.1.0' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '@@VERSION@@' };
   global.Calm = Calm;
 
   if (doc) {

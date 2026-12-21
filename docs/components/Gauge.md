@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Gauge
 One value against a limit: budget used, battery, a target. A half ring that changes colour through `bands`.
 

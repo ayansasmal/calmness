@@ -1,3 +1,5 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
 # Switch
 An instant on/off setting. The knob springs across (`calm-ease-spring`) and stretches while pressed.
 
