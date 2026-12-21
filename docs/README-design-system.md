@@ -4,7 +4,7 @@
 
 **Common App Language & Motion**, built from **N**uance, **E**lements, **S**urfaces and **S**pacing.
 
-CALMness is a design system for personal and home apps: Fintuition (money), Bloom (pregnancy), Pip (the Raspberry Pi home companion), Sous (groceries) and whatever comes next. One set of tokens, components and motion runs on four screens: iPhone, 12.9" iPad, the 7" Pi kiosk (Chromium) and a 16" MacBook.
+CALMness is a design system for personal and home apps: Fintuition (money), Sous (groceries), Pip (the Raspberry Pi home companion) and whatever comes next. One set of tokens, components and motion runs on four screens: iPhone, 12.9" iPad, the 7" Pi kiosk (Chromium) and a 16" MacBook.
 
 Source: `github.com/ayansasmal/calmness`, with packages `@calmness/tokens` and `@calmness/css` (stylesheet plus dependency-free behaviours). A live demo is in `demo/index.html` and the Pi screen in `demo/pip-kiosk.html`.
 
@@ -51,10 +51,10 @@ Every colour comes from a 12-step scale, and each step has one job (adapted from
 |---|---|---|
 | `calm` (default) | indigo | quiet, trustworthy, for shared tools |
 | `fintuition` | tide | a deep sea-teal: the trust of blue with calm energy |
-| `bloom` | sage | grounded and gentle; deliberately not pink or blue |
+| `sous` | sage | fresh and grounded, like herbs |
 | `pip` | ember | warm amber that reads like a lamp on a dark screen at night |
 
-**Accent themes (default only).** Two extra themes re-tint the CALMness default, for shared tools that are not one of the apps: **purple** (`calm-iris-*`) and **orange** (`calm-tangerine-*`). Set `data-accent="purple" | "orange"` where there is no `data-app` or `data-app="calm"`, or call `Calm.setAccent('purple')`; `Calm.setAccent(null)` removes it. Inside an app (`fintuition`, `bloom`, `pip`) `data-accent` is ignored, so every app keeps exactly one accent. Both pass the same contrast checks. Orange takes dark text on its solid fill in both themes.
+**Accent themes (default only).** Two extra themes re-tint the CALMness default, for shared tools that are not one of the apps: **purple** (`calm-iris-*`) and **orange** (`calm-tangerine-*`). Set `data-accent="purple" | "orange"` where there is no `data-app` or `data-app="calm"`, or call `Calm.setAccent('purple')`; `Calm.setAccent(null)` removes it. Inside an app (`fintuition`, `sous`, `pip`) `data-accent` is ignored, so every app keeps exactly one accent. Both pass the same contrast checks. Orange takes dark text on its solid fill in both themes.
 
 **Status**: `calm-success*` (green), `calm-warning*` (amber), `calm-danger*` (red), each as a solid fill, a `-soft` tint and an `-ink` text colour. **Money**: `calm-gain` and `calm-loss`, always paired with ▲/▼ or +/−, so colour is never the only signal.
 
@@ -133,7 +133,7 @@ Every style is a CSS shorthand token (`font: var(--calm-title-2)`), with letter-
 - Any number that can change or line up in a column uses `.calm-num` (tabular figures), so amounts don't jiggle as they update.
 - Zero carries a slash in this font. Keep it: it's what makes $1,000 unmistakable from $1,OOO.
 - Never fake bold or italic: the real weights and italics are in the files.
-- Don't swap the font per app. The accent colour changes between Fintuition, Bloom and Pip; the voice stays the same.
+- Don't swap the font per app. The accent colour changes between Fintuition, Sous and Pip; the voice stays the same.
 
 ## Spacing, shape and depth
 
@@ -298,7 +298,7 @@ There are two ways in. Both are self-contained: nothing else defines a `--calm-*
 
 ### Core and candidates
 
-Principle 7 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. **Carousel** stays in the core: Bloom's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
+Principle 7 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. **Carousel** stays in the core: Sous's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
 
 ## Scope and what's next
 

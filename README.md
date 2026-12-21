@@ -4,7 +4,7 @@
 
 **[Docs](docs/README.md)** (brand book and every component) · **Live demos:** https://ayansasmal.github.io/calmness/ (components, the voice-first concept, app mockups and the Pi kiosk). They are published from `main` by `.github/workflows/pages.yml`.
 
-One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Bloom, Pip, Sous and whatever comes next.
+One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Pip, Sous and whatever comes next.
 
 ## What's inside
 
@@ -16,7 +16,7 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 | `packages/css/dist/` | `calmness.css` (fonts + tokens + core components, self-contained), `calmness.candidates.css` (Hero, Footer, MediaCard), `calmness.components.css` (components only), `fonts.css`, `calmness.js` |
 | `packages/css/fonts/` | Atkinson Hyperlegible Next, Source Sans 3, Nunito (all SIL OFL 1.1) |
 | `demo/index.html` | Every component, with live app / theme / density switches |
-| `demo/mockups.html` | Fintuition (MacBook), Bloom (iPhone), Home (iPad) and Pip (Pi) mockups |
+| `demo/mockups.html` | Fintuition (MacBook), Sous (iPhone), Home (iPad) and Pip (Pi) mockups |
 | `demo/pip-kiosk.html` | The Pi kiosk screen at 720×1280 |
 | `docs/README-design-system.md` | The brand book: principles, voice, colour, type, density, motion |
 | `docs/components/*.md` | Guidelines for each of the 45 components (42 core incl. 7 charts and foundations, 3 candidates) |
@@ -25,7 +25,7 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 ## Use it
 
 ```html
-<html lang="en-AU" data-app="fintuition">              <!-- calm | fintuition | bloom | pip -->
+<html lang="en-AU" data-app="fintuition">              <!-- calm | fintuition | sous | pip -->
 <link rel="stylesheet" href="packages/css/dist/calmness.css">             <!-- self-contained: fonts + tokens + core -->
 <link rel="stylesheet" href="packages/css/dist/calmness.candidates.css">  <!-- only for Hero / Footer / MediaCard -->
 <script src="packages/css/dist/calmness.js"></script> <!-- no dependencies, auto-initialises -->

@@ -30,7 +30,7 @@ export const SCALES = {
   indigo: scale({ h: 272, c: 0.135, base: 0.545, baseDark: 0.6, text11: 0.5, text11Dark: 0.8 }),
   // Fintuition: tide, a deep sea-teal (trust + calm energy)
   tide: scale({ h: 205, c: 0.1, base: 0.53, baseDark: 0.6, text11: 0.48, text11Dark: 0.8 }),
-  // Pregnancy: sage, grounded and gentle
+  // Groceries (Sous): sage, fresh and grounded
   sage: scale({ h: 155, c: 0.065, base: 0.56, baseDark: 0.62, text11: 0.46, text11Dark: 0.8 }),
   // Pip / home: ember, a warm night-friendly amber
   ember: scale({ h: 62, c: 0.15, base: 0.74, baseDark: 0.74, text11: 0.5, text11Dark: 0.82 }),

@@ -13,7 +13,7 @@ const scaleUsage = {
   slate: 'Neutral',
   indigo: 'Default accent (system, shared tools)',
   tide: 'Fintuition accent',
-  sage: 'Pregnancy app accent',
+  sage: 'Groceries app accent',
   ember: 'Pip and home-control accent',
   iris: 'Purple accent theme (data-accent="purple")',
   tangerine: 'Orange accent theme (data-accent="orange")',

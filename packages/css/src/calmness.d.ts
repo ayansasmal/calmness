@@ -1,7 +1,7 @@
 // CALMness behaviours — window.Calm (@calmness/css/calmness.js). Source: packages/css/src/calmness.d.ts
 // Components are HTML classes + data attributes; this script wires their behaviour.
 export type CalmTone = 'info' | 'success' | 'warning' | 'danger';
-export type CalmApp = 'calm' | 'fintuition' | 'bloom' | 'pip';
+export type CalmApp = 'calm' | 'fintuition' | 'sous' | 'pip';
 export type CalmDensity = 'compact' | 'comfortable' | 'kiosk';
 export interface ToastAction { label: string; onClick?: (toast: CalmToast) => void | false; variant?: 'ghost' | 'soft' | 'primary' | 'danger'; }
 export interface ToastOptions {

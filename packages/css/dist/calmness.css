@@ -1174,7 +1174,7 @@
   --calm-accent-10: var(--calm-tide-10); --calm-accent-11: var(--calm-tide-11); --calm-accent-12: var(--calm-tide-12);
   --calm-on-accent: var(--calm-on-tide);
 }
-[data-app="bloom"], [data-app="bloom"] [data-theme] {
+[data-app="sous"], [data-app="sous"] [data-theme] {
   --calm-accent-1: var(--calm-sage-1); --calm-accent-2: var(--calm-sage-2); --calm-accent-3: var(--calm-sage-3);
   --calm-accent-4: var(--calm-sage-4); --calm-accent-5: var(--calm-sage-5); --calm-accent-6: var(--calm-sage-6);
   --calm-accent-7: var(--calm-sage-7); --calm-accent-8: var(--calm-sage-8); --calm-accent-9: var(--calm-sage-9);
@@ -1200,7 +1200,7 @@
 
 /* An element that carries both data-app and data-theme keeps its own app, even inside another app. */
 [data-theme][data-app="fintuition"] { --calm-accent-1: var(--calm-tide-1); --calm-accent-2: var(--calm-tide-2); --calm-accent-3: var(--calm-tide-3); --calm-accent-4: var(--calm-tide-4); --calm-accent-5: var(--calm-tide-5); --calm-accent-6: var(--calm-tide-6); --calm-accent-7: var(--calm-tide-7); --calm-accent-8: var(--calm-tide-8); --calm-accent-9: var(--calm-tide-9); --calm-accent-10: var(--calm-tide-10); --calm-accent-11: var(--calm-tide-11); --calm-accent-12: var(--calm-tide-12); --calm-on-accent: var(--calm-on-tide); }
-[data-theme][data-app="bloom"] { --calm-accent-1: var(--calm-sage-1); --calm-accent-2: var(--calm-sage-2); --calm-accent-3: var(--calm-sage-3); --calm-accent-4: var(--calm-sage-4); --calm-accent-5: var(--calm-sage-5); --calm-accent-6: var(--calm-sage-6); --calm-accent-7: var(--calm-sage-7); --calm-accent-8: var(--calm-sage-8); --calm-accent-9: var(--calm-sage-9); --calm-accent-10: var(--calm-sage-10); --calm-accent-11: var(--calm-sage-11); --calm-accent-12: var(--calm-sage-12); --calm-on-accent: var(--calm-on-sage); }
+[data-theme][data-app="sous"] { --calm-accent-1: var(--calm-sage-1); --calm-accent-2: var(--calm-sage-2); --calm-accent-3: var(--calm-sage-3); --calm-accent-4: var(--calm-sage-4); --calm-accent-5: var(--calm-sage-5); --calm-accent-6: var(--calm-sage-6); --calm-accent-7: var(--calm-sage-7); --calm-accent-8: var(--calm-sage-8); --calm-accent-9: var(--calm-sage-9); --calm-accent-10: var(--calm-sage-10); --calm-accent-11: var(--calm-sage-11); --calm-accent-12: var(--calm-sage-12); --calm-on-accent: var(--calm-on-sage); }
 [data-theme][data-app="pip"] { --calm-accent-1: var(--calm-ember-1); --calm-accent-2: var(--calm-ember-2); --calm-accent-3: var(--calm-ember-3); --calm-accent-4: var(--calm-ember-4); --calm-accent-5: var(--calm-ember-5); --calm-accent-6: var(--calm-ember-6); --calm-accent-7: var(--calm-ember-7); --calm-accent-8: var(--calm-ember-8); --calm-accent-9: var(--calm-ember-9); --calm-accent-10: var(--calm-ember-10); --calm-accent-11: var(--calm-ember-11); --calm-accent-12: var(--calm-ember-12); --calm-on-accent: var(--calm-on-ember); }
 [data-theme][data-app="calm"] { --calm-accent-1: var(--calm-indigo-1); --calm-accent-2: var(--calm-indigo-2); --calm-accent-3: var(--calm-indigo-3); --calm-accent-4: var(--calm-indigo-4); --calm-accent-5: var(--calm-indigo-5); --calm-accent-6: var(--calm-indigo-6); --calm-accent-7: var(--calm-indigo-7); --calm-accent-8: var(--calm-indigo-8); --calm-accent-9: var(--calm-indigo-9); --calm-accent-10: var(--calm-indigo-10); --calm-accent-11: var(--calm-indigo-11); --calm-accent-12: var(--calm-indigo-12); --calm-on-accent: var(--calm-on-indigo); }
 

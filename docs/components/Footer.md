@@ -4,7 +4,7 @@
 The end of a page: brand and one-line description, up to four link columns, then a bottom row for version, licences and status. Links grow an underline from the left on hover.
 
 - Full footer for docs, marketing-style pages and the system site.
-- `data-compact` keeps only the bottom row: use it at the end of app screens (Fintuition, Bloom) where navigation already lives in the side or bottom nav.
+- `data-compact` keeps only the bottom row: use it at the end of app screens (Fintuition, Sous) where navigation already lives in the side or bottom nav.
 - On phones the columns go two-up, then everything centres below 560px.
 - Never put primary actions in a footer.
 
