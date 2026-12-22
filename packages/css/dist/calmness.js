@@ -1,4 +1,4 @@
-/*! CALMness v0.6.1 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.6.2 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* CALMness behaviours — dependency-free, framework-agnostic.
    Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
    and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
@@ -789,7 +789,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.6.1' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.6.2' };
   global.Calm = Calm;
 
   if (doc) {

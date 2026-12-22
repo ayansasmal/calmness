@@ -1,4 +1,4 @@
-/*! CALMness v0.6.1 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.6.2 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -857,7 +857,7 @@
   }
   /* flex-basis is the share; when the pieces fill the bar, the gaps shrink them in proportion. A tiny share stays 3px. */
   .calm-meter__piece {
-    display: block; flex: 0 1 calc(var(--_v, 0) * 100%); min-width: 3px; background: var(--_c, var(--calm-chart-1));
+    display: block; flex: 0 1 calc(var(--_v, 0) * 100%); min-width: 3px; background: var(--_c, var(--calm-chart-1)); border-radius: 5px;
     transition: flex-basis var(--calm-dur-base) var(--calm-ease-out), opacity var(--calm-dur-fast) linear;
     animation: calm-meter-in var(--calm-dur-slow) var(--calm-ease-out) both; animation-delay: calc(var(--_i, 0) * 70ms);
   }
