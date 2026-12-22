@@ -6,7 +6,7 @@
 
 One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Pip, Sous and whatever comes next.
 
-**What changed:** see the [changelog](CHANGELOG.md). Current version: 0.6.2.
+**What changed:** see the [changelog](CHANGELOG.md).
 
 ## What's inside
 
