@@ -189,6 +189,31 @@ export interface CalmComboCreateDetail {
   /** Save it first: resolve with the stored value, or { value, label, group }. Reject to show "Couldn't add". */
   waitUntil(p: Promise<string | { value: string; label?: string; group?: string }>): void;
 }
+/** One part of a meter. color: a palette slot ('chart-3'), a tone or any CSS colour; by default chart-1…6 in order, and chart-7 for a piece named "Other". */
+export interface CalmMeterPiece { name: string; value: number; color?: CalmChartColor; /** Sent back in calm:select; defaults to name. */ id?: string; }
+export interface CalmMeterOptions {
+  pieces: CalmMeterPiece[];
+  /** The whole. Larger than the pieces' sum: the rest is drawn empty and listed as `rest`. Smaller: the bar is full and the legend says "Over by". Defaults to the sum. */
+  total?: number;
+  /** How values are written in the legend and the spoken label. Default 'number'. */
+  format?: CalmChartFormat;
+  /** Start of the spoken label, e.g. 'Spent against budget'. Every piece and its amount follow it. */
+  label?: string;
+  /** Show the legend under the bar (default true). */
+  legend?: boolean;
+  /** Name of the empty remainder in the legend (default 'Left'); false leaves it out of the legend. */
+  rest?: string | false;
+  /** Pieces and legend rows are pressable and fire calm:select ({ id, name, value, index }). Default false. */
+  select?: boolean;
+  /** While amounts are hidden (Calm.privacy), draw equal pieces so proportions are hidden too. */
+  hideShares?: boolean;
+}
+export interface CalmMeter {
+  el: HTMLElement;
+  /** Redraw with changed options; with the same pieces, widths slide instead of regrowing. */
+  update(options: Partial<CalmMeterOptions>): CalmMeter;
+  destroy(): void;
+}
 /** One suggestion for a .calm-suggest. `feature` groups suggestions that open the same place. */
 export interface CalmSuggestion { id: string; text: string; feature?: string; icon?: string; }
 /** A suggestion to rank. relevance is 0..1 (how much it matters right now; default 0.5). */
@@ -243,6 +268,11 @@ export interface CalmApi {
   privacy(on?: boolean): boolean;
   /** The smart dropdown controller for a <select data-calm-combo> (wires it up if needed). */
   combo(el: Element | string): CalmCombo | null;
+  /**
+   * A stacked bar showing how a total splits into parts (like a storage bar), with a legend of values. Calling it again
+   * on the same element updates it. Hand-written markup works too: .calm-meter with .calm-meter__piece (--_v share, --_c colour).
+   */
+  meter(el: Element | string, options: CalmMeterOptions): CalmMeter | null;
   /** Suggestions under an ask or search field: show them, and rank them by relevance and novelty. */
   suggest: CalmSuggest;
   /** Clear the "not opened yet" dot (data-calm-new="id") wherever it shows, as if it were opened; fires calm:seen. */
@@ -255,5 +285,5 @@ export interface CalmApi {
   reduced: MediaQueryList;
   version: string;
 }
-/** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
+/** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:select ({id, name, value, index}) on a meter piece or legend row with data-id; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
 declare global { interface Window { Calm: CalmApi } }

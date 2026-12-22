@@ -659,9 +659,9 @@
   // so real numbers never flash on load. Calm.privacy(true|false) sets it, Calm.privacy() reads it.
   var PKEY = 'calm:private', docEl = doc && doc.documentElement;
   /** Money as apps write it: "$1,500", "−$45.00", "+$4,850", "US$1,000", "A$12", "$1.5K". */
-  var MONEY = /(?:US|A)?[\u2212+-]?\$\s?\d[\d,]*(?:\.\d+)?[KMB]?/g;
+  var MONEY = /(?:US|A)?[\u2212+-]?\$\s?\d+(?:,\d{3})*(?:\.\d+)?[KMB]?/g;
   /** A coin quantity: a number before a ticker in capitals ("0.0111 BTC", "25 USDT"). Units and times ("10 PM", "8 GB") are left alone. */
-  var COINS = /\d[\d,]*(?:\.\d+)?(?=\s(?!(?:AM|PM|UTC|GMT|AEST|AEDT|ACST|AWST|KB|MB|GB|TB|KG|KM|CM|MM|HZ|KHZ|MHZ|GHZ|FPS|DPI|PX|PT)\b)[A-Z]{2,6}\b)/g;
+  var COINS = /\d+(?:,\d{3})*(?:\.\d+)?(?=\s(?!(?:AM|PM|UTC|GMT|AEST|AEDT|ACST|AWST|KB|MB|GB|TB|KG|KM|CM|MM|HZ|KHZ|MHZ|GHZ|FPS|DPI|PX|PT)\b)[A-Z]{2,6}\b)/g;
   function maskText(t) { return t.replace(MONEY, '$\u2022\u2022\u2022').replace(COINS, '\u2022\u2022\u2022'); }
   function stored() { try { return global.localStorage.getItem(PKEY); } catch (e) { return null; } }
   function startPrivate() { var v = stored(); return v === '1' ? true : v === '0' ? false : docEl.getAttribute('data-calm-privacy') !== 'shown'; }
@@ -743,6 +743,16 @@
     var on = isPrivate(), list = $$(root, '[data-calm-sensitive]');
     if (root.nodeType === 1 && root.matches('[data-calm-sensitive]')) list.unshift(root);
     list.forEach(function (el) { maskEl(el, on); });
+    // Spoken labels that carry amounts (a meter's "Rent $1,160, …") are masked like text.
+    var labelled = $$(root, '.calm-meter[aria-label], [data-calm-mask-label][aria-label]');
+    if (root.nodeType === 1 && root.matches('.calm-meter[aria-label], [data-calm-mask-label][aria-label]')) labelled.unshift(root);
+    labelled.forEach(function (el) {
+      var now = el.getAttribute('aria-label'), was = el.__calmLabel;
+      if (on) {
+        if (was && now === was.masked) return;
+        var masked = maskText(now); el.__calmLabel = { shown: now, masked: masked }; if (masked !== now) el.setAttribute('aria-label', masked);
+      } else if (was) { if (now === was.masked) el.setAttribute('aria-label', was.shown); el.__calmLabel = null; }
+    });
     if (on) startTextMask(); else stopTextMask();
     btns.forEach(function (b) {
       syncPrivacyButton(b);

@@ -20,7 +20,8 @@ const core = fs.readFileSync(path.join(src, 'calmness.js'), 'utf8');
 const voice = fs.readFileSync(path.join(src, 'calmness-voice.js'), 'utf8');
 const arcLocals = new Set(['x0', 'x1', 'y0', 'y1', 'large']); // fields of the local arc() result, also named o
 const chartOpts = members(block('CalmChartOptions'));
-for (const name of new Set([...charts.matchAll(/\bo\.(\w+)/g)].map((m) => m[1])))
+const chartsOnly = charts.slice(0, charts.indexOf('// ---------- meter')) + charts.slice(charts.indexOf('Calm.meter = meter'));
+for (const name of new Set([...chartsOnly.matchAll(/\bo\.(\w+)/g)].map((m) => m[1])))
   if (!arcLocals.has(name) && !chartOpts.has(name)) problems.push(`chart option ${name} is not in CalmChartOptions`);
 const apiKeys = members(block('CalmApi'));
 for (const k of objKeys(core, 'var Calm = {')) if (!apiKeys.has(k)) problems.push(`Calm.${k} is not in CalmApi`);
@@ -33,5 +34,8 @@ for (const [, k] of suggestSrc.matchAll(/\n {4}(\w+): function/g)) if (!suggestK
 const toastSrc = core.slice(core.indexOf('function toast(opts)'), core.indexOf('toast.promise'));
 const toastOpts = members(block('ToastOptions'));
 for (const name of new Set([...toastSrc.matchAll(/\bo(?:pts)?\.(\w+)/g)].map((m) => m[1]))) if (!toastOpts.has(name)) problems.push(`toast option ${name} is not in ToastOptions`);
+const meterSrc = charts.slice(charts.indexOf('// ---------- meter'), charts.indexOf('Calm.meter = meter'));
+const meterOpts = members(block('CalmMeterOptions'));
+for (const name of new Set([...meterSrc.matchAll(/\bo\.(\w+)/g)].map((m) => m[1]))) if (!meterOpts.has(name)) problems.push(`meter option ${name} is not in CalmMeterOptions`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`types: ${declared.size} declared, all used names resolve`);

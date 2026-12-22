@@ -58,6 +58,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | --- | --- |
 | [Stat](Stat.md) | A labelled number with an optional delta. |
 | [ProgressRing](ProgressRing.md) | A ring that draws itself to its value when it comes into view (calm-dur-reveal). |
+| [Meter](Meter.md) | One bar that shows how a total splits into parts, like the storage bar on a Mac: spending against a budget, where a month's money went, how full a disk is. |
 | [ProgressBar](ProgressBar.md) | A labelled horizontal meter that fills from the left when it comes into view. |
 | [ListRow](ListRow.md) | Leading icon, title + subtitle, trailing value. |
 | [Table](Table.md) | Data tables with a sticky header, hover rows, tabular numbers and click-to-sort columns. |

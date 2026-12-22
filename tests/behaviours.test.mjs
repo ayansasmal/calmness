@@ -390,6 +390,108 @@ test('toast: a route line says where the opened screen lives', async () => {
   await done(page);
 });
 
+// ---------- Meter ----------
+const pieceWidths = (page, sel = '#m') => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .calm-meter__piece`)].map((p) => Math.round(p.getBoundingClientRect().width)), sel);
+
+test('meter markup: pieces as wide as their shares with 2px gaps, a tiny share stays visible, the rest is empty', async () => {
+  const page = await open(`<div style="width:402px"><div class="calm-meter" id="m" role="img" aria-label="Rent $200, Food $100, Fees $1, Left $99">
+    <span class="calm-meter__piece" style="--_v:0.5;--_c:var(--calm-chart-1)"></span><span class="calm-meter__piece" style="--_v:0.25;--_c:var(--calm-chart-2)"></span>
+    <span class="calm-meter__piece" style="--_v:0.0025;--_c:var(--calm-chart-3)"></span></div></div>`);
+  const w = await pieceWidths(page);
+  assert.deepEqual(w, [201, 101, 3]);
+  const st = await page.evaluate(() => { const m = document.getElementById('m'), cs = getComputedStyle(m), ps = [...m.children].map((p) => p.getBoundingClientRect());
+    return { h: m.getBoundingClientRect().height, gap: Math.round(ps[1].left - ps[0].right), r: cs.borderRadius, c1: getComputedStyle(m.children[0]).backgroundColor, t1: getComputedStyle(document.documentElement).getPropertyValue('--calm-chart-1').trim() }; });
+  assert.equal(st.h, 20);
+  assert.equal(st.gap, 2);
+  assert.ok(parseFloat(st.r) >= 10);
+  await done(page);
+});
+
+test('Calm.meter: chart colours in order, "Other" neutral, the rest listed as Left, a full spoken label; two legend columns on a phone', async () => {
+  const page = await open('<div id="w"></div>', { mobile: true });
+  await page.evaluate(() => Calm.meter('#w', { label: 'Spent against budget', format: 'currency', total: 2081,
+    pieces: [{ name: 'Rent', value: 1160 }, { name: 'Groceries', value: 633 }, { name: 'Other', value: 0 }] }));
+  const r = await page.evaluate(() => {
+    const bar = document.querySelector('#w .calm-meter'), cols = getComputedStyle(document.querySelector('#w .calm-meter__legend')).gridTemplateColumns.split(' ').length;
+    return { label: bar.getAttribute('aria-label'), role: bar.getAttribute('role'), pieces: [...bar.children].map((p) => p.style.getPropertyValue('--_c')),
+      legend: [...document.querySelectorAll('#w .calm-meter__legend li')].map((li) => li.textContent), rest: !!document.querySelector('#w li[data-rest]'), cols };
+  });
+  assert.equal(r.role, 'img');
+  assert.equal(r.label, 'Spent against budget: Rent $1,160, Groceries $633, Other $0, Left $288');
+  assert.deepEqual(r.pieces, ['var(--calm-chart-1)', 'var(--calm-chart-2)']); // a zero piece is left out of the bar
+  assert.deepEqual(r.legend, ['Rent$1,160', 'Groceries$633', 'Other$0', 'Left$288']);
+  assert.equal(await page.locator('#w li').nth(2).locator('.calm-meter__dot').evaluate((d) => d.style.getPropertyValue('--_c')), 'var(--calm-chart-7)');
+  assert.ok(r.rest);
+  assert.equal(r.cols, 2);
+  const w = await pieceWidths(page, '#w');
+  const bar = await page.locator('#w .calm-meter').evaluate((b) => b.getBoundingClientRect().width);
+  assert.ok(Math.abs(w[0] - bar * 1160 / 2081) <= 1 && Math.abs(w[1] - bar * 633 / 2081) <= 1, `${w} of ${bar}`);
+  await done(page);
+});
+
+test('Calm.meter: over the total the bar is full and the legend says by how much; updating slides the same pieces', async () => {
+  const page = await open('<div id="w" style="width:500px"></div>');
+  await page.evaluate(() => Calm.meter('#w', { format: 'currency', total: 1000, pieces: [{ name: 'Rent', value: 900 }, { name: 'Food', value: 300 }] }));
+  const r = await page.evaluate(() => ({ over: document.querySelector('#w .calm-meter').hasAttribute('data-over'), last: document.querySelector('#w li:last-child').textContent,
+    label: document.querySelector('#w .calm-meter').getAttribute('aria-label') }));
+  assert.ok(r.over);
+  assert.equal(r.last, 'Over by$200');
+  assert.match(r.label, /over by \$200$/);
+  const sum = (await pieceWidths(page, '#w')).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum + 2 - 500) <= 1, `pieces fill the bar: ${sum} + gap`);
+  const first = await page.evaluate(() => { window.firstPiece = document.querySelector('#w .calm-meter__piece'); return true; });
+  await page.evaluate(() => Calm.meter('#w', { pieces: [{ name: 'Rent', value: 500 }, { name: 'Food', value: 300 }] }));
+  assert.ok(first && await page.evaluate(() => document.querySelector('#w .calm-meter__piece') === window.firstPiece));
+  assert.equal(await page.locator('#w li[data-over]').count(), 0);
+  await done(page);
+});
+
+test('Calm.meter: with select, legend rows are buttons and pieces are pressable; both fire calm:select', async () => {
+  const page = await open('<div id="w" style="width:500px"></div>');
+  await page.evaluate(() => { window.got = []; document.addEventListener('calm:select', (e) => got.push(e.detail));
+    Calm.meter('#w', { select: true, total: 100, pieces: [{ name: 'Rent', value: 60, id: 'rent' }, { name: 'Food', value: 30 }] }); });
+  await page.getByRole('button', { name: /Food/ }).click();
+  await page.locator('#w .calm-meter__piece').first().click();
+  assert.deepEqual(await page.evaluate(() => got), [{ id: 'Food', name: 'Food', value: 30, index: 1 }, { id: 'rent', name: 'Rent', value: 60, index: 0 }]);
+  assert.equal(await page.locator('#w li[data-rest] button').count(), 0);
+  await page.evaluate(() => Calm.meter('#w', { select: false }));
+  assert.equal(await page.locator('#w button').count(), 0);
+  await page.evaluate(() => Calm.meter('#w', { legend: false }));
+  assert.equal(await page.locator('#w .calm-meter__legend').count(), 0);
+  await done(page);
+});
+
+test('Calm.meter: hidden amounts mask the legend and the spoken label; hideShares draws equal pieces; showing restores', async () => {
+  const page = await open('<button class="calm-privacy"></button><div id="w" style="width:500px"></div>', { html: 'data-calm-privacy' });
+  await page.evaluate(() => Calm.meter('#w', { label: 'Budget', format: 'currency', total: 2000, pieces: [{ name: 'Rent', value: 1500 }, { name: 'Food', value: 300 }] }));
+  await page.waitForFunction(() => document.querySelector('#w li b').textContent === '$•••');
+  assert.equal(await page.locator('#w .calm-meter').getAttribute('aria-label'), 'Budget: Rent $•••, Food $•••, Left $•••');
+  const [a, b] = await pieceWidths(page, '#w');
+  assert.ok(a > b * 4, 'shares still show');
+  await page.evaluate(() => Calm.meter('#w', { hideShares: true }));
+  await page.waitForTimeout(400); // widths slide
+  const [c, d] = await pieceWidths(page, '#w');
+  assert.ok(Math.abs(c - d) <= 1, `equal pieces: ${c}, ${d}`);
+  await page.evaluate(() => Calm.privacy(false));
+  assert.equal(await page.locator('#w .calm-meter').getAttribute('aria-label'), 'Budget: Rent $1,500, Food $300, Left $200');
+  assert.equal(await page.locator('#w li b').first().textContent(), '$1,500');
+  await page.waitForTimeout(400);
+  const [e2, f2] = await pieceWidths(page, '#w');
+  assert.ok(e2 > f2 * 4, 'shares back once amounts show');
+  await done(page);
+});
+
+test('meter: pieces grow in from the left, and not at all with reduced motion', async () => {
+  const page = await open('<div id="w"></div>');
+  await page.evaluate(() => Calm.meter('#w', { pieces: [{ name: 'A', value: 1 }, { name: 'B', value: 2 }] }));
+  const anim = await page.locator('#w .calm-meter__piece').nth(1).evaluate((p) => { const cs = getComputedStyle(p); return [cs.animationName, cs.animationDelay]; });
+  assert.deepEqual(anim, ['calm-meter-in', '0.07s']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dur = await page.locator('#w .calm-meter__piece').first().evaluate((p) => parseFloat(getComputedStyle(p).animationDuration));
+  assert.ok(dur < 0.001);
+  await done(page);
+});
+
 test('privacy: hidden by default, by text pattern and by attribute, and the page waits for it', async () => {
   const page = await open(MONEY_PAGE, { html: 'data-calm-privacy' });
   assert.equal(await page.locator('#a').textContent(), 'Safe to spend $••• · Up $••• · 12% · 8:34 am');

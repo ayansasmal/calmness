@@ -206,6 +206,7 @@ Charts are part of CALMness, not a library on the side: SVG drawn by `calmness.j
 | `donut`, `pie` | Parts of a whole, at most seven slices. Total in the middle; the legend shows each value and share. |
 | `sparkline` | A tiny trend next to a number, in a Stat or a table row. |
 | `gauge` | One value against a limit, coloured by `bands` (budget used). |
+| Meter (`Calm.meter`) | One total split into parts, like a storage bar: spending against a budget, with the rest left empty and a legend of values. Not a `Calm.chart` type, because it has no axes; see [Meter](https://github.com/ayansasmal/calmness/blob/main/docs/components/Meter.md). |
 | `heatmap` | A calendar of days (daily spending, sleep). |
 | `scatter` | Two numbers per item; `r` per point makes a bubble chart. |
 

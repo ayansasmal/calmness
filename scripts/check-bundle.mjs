@@ -19,11 +19,13 @@ const MARKERS = {
   'search field': ['calm-search__mode', 'capture('],
   privacy: ['calm-privacy', 'data-calm-sensitive', 'data-calm-private', 'privacy: privacy', 'MONEY', 'COINS'],
   'horizontal bar labels': ['* 13 / 12', '0.45', 'gap = 16'],
+  'finding things': ['data-calm-also', 'data-calm-new', 'data-dock-at', 'Calm.suggest', 'calm-toast__route'],
+  meter: ['Calm.meter', 'calm-meter__piece', 'hideShares', "'calm:select'"],
   version: ["version: '" + pkg.version + "'"],
 };
 for (const [what, marks] of Object.entries(MARKERS))
   for (const m of marks) if (!js.includes(m)) problems.push(`build is missing ${what} (${m})`);
-for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)'])
+for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest'])
   if (!dts.includes(t)) problems.push(`types are missing ${t}`);
 
 const ds = process.argv[2];
@@ -33,7 +35,7 @@ if (ds) {
   if (!bundle.startsWith('/* @ds-bundle:')) problems.push('bundle.js has no @ds-bundle header');
   if (bundle.slice(bundle.indexOf('\n') + 1) !== js) problems.push('components/bundle.js is not this build (run: node scripts/build.mjs <folder>)');
   if (read('components/index.d.ts') !== dts) problems.push('components/index.d.ts is not this build');
-  if (!read('components/bundle.css').includes('.calm-combo__opt')) problems.push('components/bundle.css is missing the smart dropdown styles');
+  for (const c of ['.calm-combo__opt', '.calm-meter__piece', '.calm-suggest__item']) if (!read('components/bundle.css').includes(c)) problems.push(`components/bundle.css is missing ${c}`);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`bundle: v${pkg.version}, every behaviour present${ds ? ', design-system copy matches the build' : ''}`);

@@ -722,6 +722,99 @@
     list.forEach(function (el) { if (el._calmChart || (Calm.managed && Calm.managed(el))) return; chart(el, readDecl(el)); });
   }
 
+  // ---------- meter: one total split into parts ----------
+  // Calm.meter(el, { pieces: [{ name, value, color?, id? }], total?, format?, label?, legend?, rest?, select?, hideShares? })
+  // Pieces are drawn side by side, each as wide as its share of total (or of their sum). If total is larger, the rest is
+  // empty and the legend names it ("Left"); if the pieces add up to more, the bar is full and the legend says by how much.
+  function meterModel(o) {
+    var pieces = (o.pieces || []).map(function (p, i) {
+      var c = p.color != null ? color(p.color, i) : /^other$/i.test(p.name || '') ? 'var(--calm-chart-7)' : 'var(--calm-chart-' + ((i % 6) + 1) + ')';
+      return { id: p.id != null ? String(p.id) : String(p.name), name: String(p.name), value: Math.max(0, +p.value || 0), color: c, index: i };
+    });
+    var sum = pieces.reduce(function (a, p) { return a + p.value; }, 0);
+    var total = o.total != null && +o.total > 0 ? +o.total : sum;
+    var whole = Math.max(total, sum) || 1;
+    pieces.forEach(function (p) { p.share = p.value / whole; });
+    return { pieces: pieces, sum: sum, total: total, rest: Math.max(0, total - sum), over: Math.max(0, sum - total) };
+  }
+  function Meter(el, o) { this.el = el; this.render(o); }
+  Meter.prototype.render = function (o) {
+    o = this.o = Object.assign({ format: 'number', legend: true, rest: 'Left', select: false, label: '' }, this.o || {}, o || {});
+    var el = this.el, m = meterModel(o), f = function (v) { return fmt(v, o.format); }, self = this;
+    el.classList.add('calm-meter-wrap');
+    var bar = el.querySelector(':scope > .calm-meter');
+    if (!bar) { bar = doc.createElement('div'); bar.className = 'calm-meter'; bar.setAttribute('role', 'img'); el.insertBefore(bar, el.firstChild); }
+    var parts = m.pieces.map(function (p) { return p.name + ' ' + f(p.value); });
+    if (m.rest && o.rest) parts.push(o.rest + ' ' + f(m.rest));
+    if (m.over) parts.push('over by ' + f(m.over));
+    bar.setAttribute('aria-label', (o.label ? o.label + ': ' : '') + parts.join(', '));
+    bar.toggleAttribute('data-over', m.over > 0);
+    if (o.hideShares) bar.setAttribute('data-private', 'shares'); else if (bar.getAttribute('data-private') === 'shares') bar.removeAttribute('data-private');
+    // Same pieces as before: change widths in place (they slide); otherwise draw afresh (they grow in from the left).
+    var shown = m.pieces.filter(function (p) { return p.value > 0; });
+    var old = [].slice.call(bar.children), same = old.length === shown.length && old.every(function (n, i) { return n.getAttribute('data-key') === shown[i].id; });
+    if (!same) bar.innerHTML = '';
+    shown.forEach(function (p, i) {
+      var n = same ? old[i] : doc.createElement('span');
+      n.className = 'calm-meter__piece';
+      n.style.setProperty('--_v', String(p.share)); n.style.setProperty('--_c', p.color); n.style.setProperty('--_i', String(i));
+      n.setAttribute('data-key', p.id); n.setAttribute('data-id', p.id); n.setAttribute('data-name', p.name); n.setAttribute('data-value', String(p.value)); n.setAttribute('data-index', String(p.index));
+      if (!o.select) n.removeAttribute('data-id');
+      if (!same) bar.appendChild(n);
+    });
+    var leg = el.querySelector(':scope > .calm-meter__legend');
+    if (!o.legend) { if (leg) leg.remove(); return this; }
+    if (!leg) { leg = doc.createElement('ul'); leg.className = 'calm-meter__legend'; el.appendChild(leg); }
+    leg.innerHTML = '';
+    var row = function (attrs, name, value, c, piece) {
+      var li = doc.createElement('li'); Object.keys(attrs).forEach(function (k) { li.setAttribute(k, attrs[k]); });
+      var box = li;
+      if (piece && o.select) {
+        box = doc.createElement('button'); box.type = 'button'; box.className = 'calm-meter__item';
+        box.setAttribute('data-id', piece.id); box.setAttribute('data-name', piece.name); box.setAttribute('data-value', String(piece.value)); box.setAttribute('data-index', String(piece.index));
+        li.appendChild(box);
+      }
+      var dot = doc.createElement('span'); dot.className = 'calm-meter__dot'; dot.setAttribute('aria-hidden', 'true'); if (c) dot.style.setProperty('--_c', c);
+      var nm = doc.createElement('span'); nm.className = 'calm-meter__name'; nm.textContent = name;
+      var v = doc.createElement('b'); v.className = 'calm-num'; v.textContent = value;
+      box.append(dot, nm, v);
+      leg.appendChild(li);
+    };
+    m.pieces.forEach(function (p) { row({ 'data-index': String(p.index) }, p.name, f(p.value), p.color, p); });
+    if (m.rest && o.rest) row({ 'data-rest': '' }, o.rest, f(m.rest));
+    if (m.over) row({ 'data-over': '' }, 'Over by', f(m.over));
+    if (Calm.init) Calm.init(el); // privacy masks the new text and label
+    return this;
+  };
+  Meter.prototype.update = function (o) { return this.render(o); };
+  Meter.prototype.destroy = function () { this.el.innerHTML = ''; this.el.classList.remove('calm-meter-wrap'); delete this.el._calmMeter; };
+  function meter(el, o) {
+    el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el) return null;
+    if (el._calmMeter) return el._calmMeter.update(o);
+    el._calmMeter = new Meter(el, o); return el._calmMeter;
+  }
+  if (doc) {
+    // A piece or legend row with data-id fires calm:select { id, name, value, index }, from Calm.meter or hand-written markup.
+    doc.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('.calm-meter__piece[data-id], .calm-meter__item[data-id]'); if (!t) return;
+      t.dispatchEvent(new CustomEvent('calm:select', { bubbles: true, detail: {
+        id: t.getAttribute('data-id'), name: t.getAttribute('data-name') || t.textContent.trim(),
+        value: t.hasAttribute('data-value') ? +t.getAttribute('data-value') : null, index: t.hasAttribute('data-index') ? +t.getAttribute('data-index') : null } }));
+    });
+    // Pointing at a legend row brings its piece forward.
+    var hover = function (e, on) {
+      var it = e.target.closest && e.target.closest('.calm-meter__legend [data-index]'); if (!it) return;
+      var wrap = it.closest('.calm-meter-wrap'); if (!wrap) return;
+      var i = it.getAttribute('data-index');
+      [].forEach.call(wrap.querySelectorAll('.calm-meter__piece'), function (p) { p.toggleAttribute('data-on', on && p.getAttribute('data-index') === i); });
+      wrap.toggleAttribute('data-focus', on && !!wrap.querySelector('.calm-meter__piece[data-on]'));
+    };
+    doc.addEventListener('pointerover', function (e) { hover(e, true); });
+    doc.addEventListener('pointerout', function (e) { hover(e, false); });
+    doc.addEventListener('focusin', function (e) { hover(e, true); });
+    doc.addEventListener('focusout', function (e) { hover(e, false); });
+  }
+  Calm.meter = meter;
   Calm.chart = chart;
   Calm.Chart = Chart;
   Calm.format = fmt;
