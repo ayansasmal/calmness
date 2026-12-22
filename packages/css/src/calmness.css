@@ -294,8 +294,11 @@
   .calm-meter__note { grid-column: 2 / -1; font: var(--calm-caption); color: var(--calm-ink-muted); font-variant-numeric: tabular-nums; }
   .calm-meter__note[data-left] { color: var(--calm-success-ink); font-weight: 600; }
   .calm-meter__note[data-over] { color: var(--calm-danger-ink); font-weight: 600; }
-  /* A piece past its own limit gets a thin danger edge on top, so it reads in the bar as well as the legend. */
-  .calm-meter__piece[data-over] { box-shadow: inset 0 3px 0 var(--calm-danger); }
+  /* A piece past its own limit is ringed in a red halo, so it reads in the bar as well as the legend. The halo sits inside
+     the piece: the bar clips its rounded ends, and a ring inside never covers a neighbour. */
+  .calm-meter__piece[data-over] {
+    box-shadow: inset 0 0 0 2px var(--calm-danger), inset 0 0 5px 1px color-mix(in oklch, var(--calm-danger) 45%, transparent);
+  }
   .calm-meter__legend b, .calm-meter__value { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .calm-meter__dot { flex: none; width: 10px; height: 10px; border-radius: var(--calm-radius-full); background: var(--_c, var(--calm-chart-1)); }
   .calm-meter__legend [data-rest] .calm-meter__dot { background: var(--calm-surface-sunken); box-shadow: inset 0 0 0 1.5px var(--calm-ink-faint); }

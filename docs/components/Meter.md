@@ -6,7 +6,7 @@ One bar that shows how a total splits into parts, like the storage bar on a Mac:
 - **Pieces** sit side by side in a 20px pill, each as wide as its share, with a 2px gap. A tiny share stays at least 3px wide so it never vanishes.
 - **The rest** of the total is left empty (the sunken surface) and listed in the legend with a hollow dot, named "Left" unless you say otherwise.
 - **Over the total**, the bar is simply full, ringed in the danger colour, and the legend ends with "Over by $200".
-- **Each piece's own budget:** give a piece a `limit` and its legend row says what's left or over under the name: "$40 left" in green, "$18 over" in red, "All used" in grey. A piece past its limit also gets a thin red edge in the bar, and the spoken label says it too ("Eating out $318 ($18 over)").
+- **Each piece's own budget:** give a piece a `limit` and its legend row says what's left or over under the name: "$40 left" in green, "$18 over" in red, "All used" in grey. A piece past its limit is also ringed in a red halo in the bar, and the spoken label says it too ("Eating out $318 ($18 over)").
 - **Colours** come from the chart palette in order (chart-1 to chart-6), with chart-7 as the neutral for "Other", so a meter matches the other charts in light and dark.
 - **Never colour alone:** the legend gives every name and value, and the bar's spoken label lists every piece and amount ("Spent against budget: Rent $1,160, Groceries $633, Left $288").
 - **Motion:** the pieces grow in from the left, one after another; with reduced motion they're simply there. Changing the values slides the widths.

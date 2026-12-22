@@ -194,7 +194,7 @@ export interface CalmMeterPiece {
   name: string; value: number; color?: CalmChartColor;
   /** Sent back in calm:select; defaults to name. */
   id?: string;
-  /** This piece's own budget. Its legend row then says "$40 left", "$18 over" or "All used", and an over piece gets a danger edge in the bar. */
+  /** This piece's own budget. Its legend row then says "$40 left", "$18 over" or "All used", and an over piece is ringed in a red halo in the bar. */
   limit?: number;
 }
 export interface CalmMeterOptions {
