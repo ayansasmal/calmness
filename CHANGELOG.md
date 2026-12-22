@@ -1,0 +1,113 @@
+# Changelog
+
+Every version of CALMness, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/): while CALMness is below 1.0, a minor version (0.x.0) can change behaviour or types, and a patch (0.x.y) only fixes or polishes.
+
+**Build** is the design-system build id: the version of the CALMness design system that carries this release. Use it when updating a vendored copy (Fintuition's `packages/calmness`).
+
+How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
+
+## [Unreleased]
+
+## [0.6.2] - 2026-12-22
+
+Build `1797900250-3ef2`
+
+### Changed
+- **Meter:** pieces have slightly rounded corners (5px), and the red halo follows them. The bar's ends stay pill-shaped.
+
+## [0.6.1] - 2026-12-22
+
+Build `1797900082-bd61`
+
+### Changed
+- **Meter:** a piece past its own `limit` is ringed in a red halo in the bar, replacing the thin red top edge from 0.6.0.
+
+## [0.6.0] - 2026-12-22
+
+Build `1797899834-8eaf`
+
+### Added
+- **Meter:** each piece can take its own `limit`. Its legend row then says "$40 left" (green), "$18 over" (red) or "All used" (grey) under the name, the spoken label includes it, and the piece is marked in the bar. Markup: `data-has-note` on the `<li>` and a `.calm-meter__note` with `data-left` or `data-over`.
+
+## [0.5.0] - 2026-12-22
+
+Build `1797899569-769f`
+
+### Added
+- **Meter:** one bar showing how a total splits into parts, like a storage bar. `.calm-meter` markup, or `Calm.meter(el, { pieces, total, format, label, legend, rest, select, hideShares })`.
+  - The remainder of `total` is left empty and listed as "Left" (`rest`). Over the total, the bar is full, ringed in red, and the legend ends with "Over by".
+  - Colours follow the chart palette in order, with chart-7 for a piece named "Other". A piece is never narrower than 3px.
+  - With `select: true`, pieces and legend rows fire `calm:select` (`{ id, name, value, index }`).
+  - Pieces grow in from the left (none with reduced motion), and changing the values slides the widths.
+  - While amounts are hidden, the legend values and the meter's spoken label are masked. `hideShares: true` also draws equal pieces.
+- Types `CalmMeter`, `CalmMeterOptions`, `CalmMeterPiece`; `Calm.meter` on `CalmApi`.
+
+### Fixed
+- **Privacy:** hiding amounts no longer swallows a comma that follows an amount ("$1,500, Food" stays "$•••, Food").
+
+## [0.4.0] - 2026-12-22
+
+Build `1797897563-8527`
+
+Help people find things. These pieces are candidates: only Fintuition uses them so far. See [Help people find things](docs/patterns/finding-things.md).
+
+### Added
+- **Other names:** `data-calm-also="subscriptions, bills"` on a menu item. Menu search and voice match them, and the result shows which name matched.
+- **Closest matches:** when menu search finds nothing, the three closest places are offered as buttons before Ask instead.
+- **Not opened yet:** `data-calm-new="id"` shows a dot on the item, its section's "All…" row and the All button. Opening it fires `calm:seen` (`{ id, label }`); `Calm.seen(id)` clears it from code.
+- **Docked All:** `data-dock-at="1600"` turns the All menu into an always-visible sidebar from that window width; fires `calm:dock`. Pages can use `html[data-calm-docked]` and `--calm-dock-w`.
+- **Suggestions:** `.calm-suggest` shows up to three suggestions with Not now, firing `calm:suggest` and `calm:dismiss`. `Calm.suggest.render`, `.rank`, `.opened` and `.dismissed` choose and track them; CALMness stores nothing.
+- **Toast route:** `Calm.toast({ route: ['All', 'Money', 'Recurring'] })` adds a line saying where an opened screen lives.
+- Docs: a Patterns section, starting with Help people find things.
+
+## [0.3.0] - 2026-12-22
+
+Build `1797894200-37d5`
+
+### Added
+- **Board:** `.calm-board`, a tile grid that adds columns and grows its tiles and their charts as its container widens. `data-tile="small" | "large"` and `data-span="2"`.
+- **Content widths:** `data-width="wide"` (2400px) or `"full"` on `.calm-content`, for dashboards. Reading pages keep 1200px.
+- **Charts:** line, area, vertical bar, sparkline and scatter charts take their height from `--calm-chart-height` when `height` is unset or `'auto'`.
+- **Wide screens:** type and spacing grow about 6% past 2000px and 12% past 2600px; `html[data-calm-wide="off"]` turns it off.
+- A wide-screen demo.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+- **Privacy by text pattern:** every money amount and coin quantity on the page is masked ("$•••", "••• BTC"), including text added later, so a new screen needs nothing extra. `data-calm-public` opts out.
+- **Hidden by default:** `<html data-calm-privacy>` starts with amounts hidden (`="shown"` starts shown), the choice is remembered, and the page stays blank until masking starts so real figures never flash.
+- Browser behaviour tests in real Chrome (`npm test`) and CI for the checks and tests.
+- A shared top bar across the demos and a docs index.
+
+### Changed
+- The groceries app is **Sous**: its accent (`data-app="sous"`), demos, docs and the `CalmApp` type. The previous groceries app name is no longer accepted.
+- The design system's `bundle.js` is now written by the build, and `npm run check` fails if it is stale, so a published copy always has every behaviour (smart dropdowns, the All menu, privacy).
+- Sample dates in demos and docs are neutral.
+
+### Fixed
+- Long labels in horizontal bar charts end with an ellipsis, keep their full name as a tooltip, and leave a 16px gap.
+- The back row in an All menu level shows again.
+- The chart types are back in `index.d.ts`.
+
+## [0.1.0] - 2026-12-21
+
+First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and the MacBook.
+
+### Added
+- Tokens: OKLCH colour scales for light and dark, app accents, a seven-colour chart palette, spacing, radius, shadow, motion and type, from one W3C DTCG source.
+- Core components, densities for each device, and Atkinson Hyperlegible Next.
+- Charts drawn in SVG with no dependencies: line, area, bar, donut, pie, sparkline, gauge, heatmap and scatter.
+- Voice: "say what you see" commands built on accessible names, and a voice-first search field on touch screens.
+- Navigation with Home, Ask and All, the All menu with levels and search, and smart dropdowns that can add a missing choice.
+- Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
+- Toasts, an accessibility check, demos and mockups for each app.
+
+[Unreleased]: https://github.com/ayansasmal/calmness/compare/253acb2...HEAD
+[0.6.2]: https://github.com/ayansasmal/calmness/commit/253acb2
+[0.6.1]: https://github.com/ayansasmal/calmness/commit/254b82c
+[0.6.0]: https://github.com/ayansasmal/calmness/commit/1c6bb86
+[0.5.0]: https://github.com/ayansasmal/calmness/commit/4e650f3
+[0.4.0]: https://github.com/ayansasmal/calmness/commit/361ef59
+[0.3.0]: https://github.com/ayansasmal/calmness/commit/24a5087
+[0.2.0]: https://github.com/ayansasmal/calmness/commit/ae7cbee
+[0.1.0]: https://github.com/ayansasmal/calmness/commit/f4c09d6

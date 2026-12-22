@@ -23,6 +23,12 @@ const MARKERS = {
   meter: ['Calm.meter', 'calm-meter__piece', 'hideShares', "'calm:select'"],
   version: ["version: '" + pkg.version + "'"],
 };
+const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+if (!changelog.includes(`## [${pkg.version}]`)) problems.push(`CHANGELOG.md has no entry for ${pkg.version}`);
+for (const f of ['packages/css/package.json', 'packages/tokens/package.json']) {
+  const v = JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')).version;
+  if (v !== pkg.version) problems.push(`${f} is ${v}, not ${pkg.version}`);
+}
 for (const [what, marks] of Object.entries(MARKERS))
   for (const m of marks) if (!js.includes(m)) problems.push(`build is missing ${what} (${m})`);
 for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest'])
@@ -38,4 +44,4 @@ if (ds) {
   for (const c of ['.calm-combo__opt', '.calm-meter__piece', '.calm-suggest__item']) if (!read('components/bundle.css').includes(c)) problems.push(`components/bundle.css is missing ${c}`);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-console.log(`bundle: v${pkg.version}, every behaviour present${ds ? ', design-system copy matches the build' : ''}`);
+console.log(`bundle: v${pkg.version}, in the changelog, every behaviour present${ds ? ', design-system copy matches the build' : ''}`);

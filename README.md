@@ -6,6 +6,8 @@
 
 One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Raspberry Pi kiosk (Chromium) and a 16" MacBook. Used by Fintuition, Pip, Sous and whatever comes next.
 
+**What changed:** see the [changelog](CHANGELOG.md). Current version: 0.6.2.
+
 ## What's inside
 
 | Path | What |
@@ -52,8 +54,11 @@ Charts: `Calm.chart(el, { type, data, options })` draws line, area, bar (grouped
 npm install
 npm run build      # tokens.json -> tokens.css / tokens.ts, then dist/calmness.css + calmness.js
 npm run demo       # serves the repo; open /demo/
-npm run check        # accessibility (every control speakable) + chart colour checks
+npm run check      # types, bundle and changelog, accessibility (every control speakable), chart colours
+npm test           # behaviour tests in Chrome
 ```
+
+**Releasing:** bump the version in the three `package.json` files and add an entry to [CHANGELOG.md](CHANGELOG.md), with the design-system build id once it's updated. `npm run check` fails if the version has no entry.
 
 ## Principles (short form)
 
