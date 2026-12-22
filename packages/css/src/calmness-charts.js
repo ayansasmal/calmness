@@ -729,7 +729,8 @@
   function meterModel(o) {
     var pieces = (o.pieces || []).map(function (p, i) {
       var c = p.color != null ? color(p.color, i) : /^other$/i.test(p.name || '') ? 'var(--calm-chart-7)' : 'var(--calm-chart-' + ((i % 6) + 1) + ')';
-      return { id: p.id != null ? String(p.id) : String(p.name), name: String(p.name), value: Math.max(0, +p.value || 0), color: c, index: i };
+      var lim = p.limit != null && isFinite(+p.limit) ? Math.max(0, +p.limit) : null;
+      return { id: p.id != null ? String(p.id) : String(p.name), name: String(p.name), value: Math.max(0, +p.value || 0), color: c, index: i, limit: lim };
     });
     var sum = pieces.reduce(function (a, p) { return a + p.value; }, 0);
     var total = o.total != null && +o.total > 0 ? +o.total : sum;
@@ -741,10 +742,16 @@
   Meter.prototype.render = function (o) {
     o = this.o = Object.assign({ format: 'number', legend: true, rest: 'Left', select: false, label: '' }, this.o || {}, o || {});
     var el = this.el, m = meterModel(o), f = function (v) { return fmt(v, o.format); }, self = this;
+    // Against its own limit: "$40 left", "$18 over", or "All used".
+    var note = function (p) {
+      if (p.limit == null) return null;
+      var d = p.limit - p.value;
+      return d > 0 ? { text: f(d) + ' left', over: false, left: true } : d < 0 ? { text: f(-d) + ' over', over: true } : { text: 'All used', over: false };
+    };
     el.classList.add('calm-meter-wrap');
     var bar = el.querySelector(':scope > .calm-meter');
     if (!bar) { bar = doc.createElement('div'); bar.className = 'calm-meter'; bar.setAttribute('role', 'img'); el.insertBefore(bar, el.firstChild); }
-    var parts = m.pieces.map(function (p) { return p.name + ' ' + f(p.value); });
+    var parts = m.pieces.map(function (p) { var n = note(p); return p.name + ' ' + f(p.value) + (n ? ' (' + n.text + ')' : ''); });
     if (m.rest && o.rest) parts.push(o.rest + ' ' + f(m.rest));
     if (m.over) parts.push('over by ' + f(m.over));
     bar.setAttribute('aria-label', (o.label ? o.label + ': ' : '') + parts.join(', '));
@@ -759,6 +766,7 @@
       n.className = 'calm-meter__piece';
       n.style.setProperty('--_v', String(p.share)); n.style.setProperty('--_c', p.color); n.style.setProperty('--_i', String(i));
       n.setAttribute('data-key', p.id); n.setAttribute('data-id', p.id); n.setAttribute('data-name', p.name); n.setAttribute('data-value', String(p.value)); n.setAttribute('data-index', String(p.index));
+      n.toggleAttribute('data-over', p.limit != null && p.value > p.limit);
       if (!o.select) n.removeAttribute('data-id');
       if (!same) bar.appendChild(n);
     });
@@ -766,7 +774,7 @@
     if (!o.legend) { if (leg) leg.remove(); return this; }
     if (!leg) { leg = doc.createElement('ul'); leg.className = 'calm-meter__legend'; el.appendChild(leg); }
     leg.innerHTML = '';
-    var row = function (attrs, name, value, c, piece) {
+    var row = function (attrs, name, value, c, piece, sub) {
       var li = doc.createElement('li'); Object.keys(attrs).forEach(function (k) { li.setAttribute(k, attrs[k]); });
       var box = li;
       if (piece && o.select) {
@@ -778,9 +786,14 @@
       var nm = doc.createElement('span'); nm.className = 'calm-meter__name'; nm.textContent = name;
       var v = doc.createElement('b'); v.className = 'calm-num'; v.textContent = value;
       box.append(dot, nm, v);
+      if (sub) {
+        var sn = doc.createElement('span'); sn.className = 'calm-meter__note'; sn.textContent = sub.text;
+        if (sub.over) sn.setAttribute('data-over', ''); else if (sub.left) sn.setAttribute('data-left', '');
+        box.appendChild(sn); li.setAttribute('data-has-note', '');
+      }
       leg.appendChild(li);
     };
-    m.pieces.forEach(function (p) { row({ 'data-index': String(p.index) }, p.name, f(p.value), p.color, p); });
+    m.pieces.forEach(function (p) { row({ 'data-index': String(p.index) }, p.name, f(p.value), p.color, p, note(p)); });
     if (m.rest && o.rest) row({ 'data-rest': '' }, o.rest, f(m.rest));
     if (m.over) row({ 'data-over': '' }, 'Over by', f(m.over));
     if (Calm.init) Calm.init(el); // privacy masks the new text and label

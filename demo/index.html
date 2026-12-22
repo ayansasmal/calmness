@@ -579,8 +579,8 @@
 <script>
   // Meter: one total split into parts.
   Calm.meter('#ch-meter', { label: 'Spent against budget', format: 'currency', total: 3150, select: true, pieces: [
-    { name: 'Rent', value: 1160 }, { name: 'Groceries', value: 633 }, { name: 'Transport', value: 284 },
-    { name: 'Eating out', value: 318 }, { name: 'Bills', value: 212 }, { name: 'Other', value: 147 }] });
+    { name: 'Rent', value: 1160, limit: 1200 }, { name: 'Groceries', value: 633, limit: 700 }, { name: 'Transport', value: 284, limit: 250 },
+    { name: 'Eating out', value: 318, limit: 300 }, { name: 'Bills', value: 212, limit: 212 }, { name: 'Other', value: 147 }] });
   document.getElementById('ch-meter').addEventListener('calm:select', function (e) { document.getElementById('ch-meter-out').textContent = 'Would open ' + e.detail.name; });
 </script>
 </body>

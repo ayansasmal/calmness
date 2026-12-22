@@ -190,7 +190,13 @@ export interface CalmComboCreateDetail {
   waitUntil(p: Promise<string | { value: string; label?: string; group?: string }>): void;
 }
 /** One part of a meter. color: a palette slot ('chart-3'), a tone or any CSS colour; by default chart-1…6 in order, and chart-7 for a piece named "Other". */
-export interface CalmMeterPiece { name: string; value: number; color?: CalmChartColor; /** Sent back in calm:select; defaults to name. */ id?: string; }
+export interface CalmMeterPiece {
+  name: string; value: number; color?: CalmChartColor;
+  /** Sent back in calm:select; defaults to name. */
+  id?: string;
+  /** This piece's own budget. Its legend row then says "$40 left", "$18 over" or "All used", and an over piece gets a danger edge in the bar. */
+  limit?: number;
+}
 export interface CalmMeterOptions {
   pieces: CalmMeterPiece[];
   /** The whole. Larger than the pieces' sum: the rest is drawn empty and listed as `rest`. Smaller: the bar is full and the legend says "Over by". Defaults to the sum. */

@@ -481,6 +481,22 @@ test('Calm.meter: hidden amounts mask the legend and the spoken label; hideShare
   await done(page);
 });
 
+test('Calm.meter: a piece with its own limit says what is left or over, in the legend, the label and the bar', async () => {
+  const page = await open('<div id="w" style="width:600px"></div>');
+  await page.evaluate(() => Calm.meter('#w', { format: 'currency', total: 2500, select: true, pieces: [
+    { name: 'Rent', value: 1160, limit: 1200 }, { name: 'Eating out', value: 318, limit: 300 }, { name: 'Bills', value: 212, limit: 212 }, { name: 'Other', value: 90 }] }));
+  const notes = await page.locator('#w .calm-meter__legend li').evaluateAll((lis) => lis.map((li) => li.querySelector('.calm-meter__note')?.textContent ?? null));
+  assert.deepEqual(notes, ['$40 left', '$18 over', 'All used', null, null]);
+  assert.equal(await page.locator('#w .calm-meter__note[data-over]').count(), 1);
+  assert.equal(await page.locator('#w .calm-meter__note[data-left]').count(), 1); // green for left, red for over, plain for all used
+  assert.match(await page.locator('#w .calm-meter').getAttribute('aria-label'), /Rent \$1,160 \(\$40 left\), Eating out \$318 \(\$18 over\)/);
+  assert.deepEqual(await page.locator('#w .calm-meter__piece').evaluateAll((ps) => ps.map((p) => p.hasAttribute('data-over'))), [false, true, false, false]);
+  // the note sits under the name, inside the row's button
+  const box = await page.evaluate(() => { const b = document.querySelector('#w li .calm-meter__item'), n = b.querySelector('.calm-meter__name').getBoundingClientRect(), t = b.querySelector('.calm-meter__note').getBoundingClientRect(); return { below: t.top >= n.bottom - 1, left: Math.abs(t.left - n.left) < 1 }; });
+  assert.deepEqual(box, { below: true, left: true });
+  await done(page);
+});
+
 test('meter: pieces grow in from the left, and not at all with reduced motion', async () => {
   const page = await open('<div id="w"></div>');
   await page.evaluate(() => Calm.meter('#w', { pieces: [{ name: 'A', value: 1 }, { name: 'B', value: 2 }] }));
