@@ -508,6 +508,98 @@ test('meter: pieces grow in from the left, and not at all with reduced motion', 
   await done(page);
 });
 
+// ---------- Bars that read without tapping ----------
+const WEEKS = ['9–15 Nov', '16–22 Nov', '23–29 Nov', '30 Nov–6 Dec', '7–13 Dec', '14–20 Dec', '21–27 Dec', '28 Dec–3 Jan'];
+const drawBars = (page, sel, series, options, labels = WEEKS) => page.evaluate(([sel, series, options, labels]) => {
+  Calm.chart(sel, { type: 'bar', data: { labels, series }, options: { format: 'currency', animate: false, ...options } });
+}, [sel, series, options, labels]);
+// Every printed text stays inside the chart and off every other one.
+const collisions = (page, sel) => page.evaluate((sel) => {
+  const svg = document.querySelector(`${sel} svg`).getBoundingClientRect(), bad = [];
+  const ts = [...document.querySelectorAll(`${sel} .calm-chart__svg text`)].map((t) => [t.textContent, t.getBoundingClientRect()]);
+  ts.forEach(([a, r], i) => {
+    if (r.left < svg.left - 1 || r.right > svg.right + 1 || r.top < svg.top - 1 || r.bottom > svg.bottom + 1) bad.push(`clipped ${a}`);
+    ts.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 3 && q.top < r.bottom - 3) bad.push(`${a} over ${b}`); });
+  });
+  if (document.documentElement.scrollWidth > innerWidth) bad.push('page scrolls sideways');
+  return bad;
+}, sel);
+const texts = (page, sel) => page.locator(sel).allTextContents();
+
+test('bars on a phone: rows print right-aligned values, a labelled average line, tones and a hatch', async () => {
+  const page = await open('<div id="c"></div>', { mobile: true });
+  const over = (value) => ({ value, tone: 'warning', note: 'over average' });
+  await drawBars(page, '#c', [{ name: 'Eating out', values: [212, 198, 340, 265, 236, over(12345), over(402), { value: 96, partial: true }] }], { horizontal: true, lines: [{ value: 374, label: 'Avg $374' }] });
+  assert.deepEqual(await texts(page, '#c .calm-chart__hval'), ['$212', '$198', '$340', '$265', '$236', '$12,345', '$402', '$96']);
+  const r = await page.evaluate(() => ({
+    rights: [...new Set([...document.querySelectorAll('#c .calm-chart__hval')].map((t) => Math.round(t.getBoundingClientRect().right)))],
+    nodes: [...document.querySelectorAll('#c .calm-chart__hval')].every((t) => t.childNodes.length === 1),
+    tones: [...document.querySelectorAll('#c .calm-chart__hrow')].map((g) => g.style.getPropertyValue('--c')),
+    hatched: [...document.querySelectorAll('#c .calm-chart__hrow .calm-chart__bar')].map((b) => /url\(/.test(b.style.fill)),
+    line: document.querySelectorAll('#c .calm-chart__ref line').length, label: document.querySelector('#c .calm-chart__ref text').textContent }));
+  assert.equal(r.rights.length, 1, 'one right edge');
+  assert.ok(r.nodes, 'each amount is one text node');
+  assert.deepEqual(r.tones.map((t) => t === 'var(--calm-warning)'), [false, false, false, false, false, true, true, false]);
+  assert.deepEqual(r.hatched, [false, false, false, false, false, false, false, true]);
+  assert.deepEqual([r.line, r.label], [1, 'Avg $374']);
+  assert.deepEqual(await collisions(page, '#c'), []);
+  await drawBars(page, '#c', [{ name: 'Eating out', values: [1, 2] }], { horizontal: true, lines: [{ value: 1 }] }, ['A', 'B']);
+  assert.equal(await page.locator('#c .calm-chart__ref text').count(), 0);
+  await done(page);
+});
+
+test('bars on a phone: no chart is left without numbers, whatever fits', async () => {
+  const page = await open('<div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div>', { mobile: true });
+  const M = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], Y = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', ...M];
+  // above each bar, and the axis steps aside
+  await drawBars(page, '#a', [{ name: 'Spent', values: [980, 1120, 860, 12345, 1010, 640] }], { lines: [{ value: 1000, label: 'Average' }] }, M);
+  assert.equal(await page.locator('#a .calm-chart__vval').count(), 6);
+  assert.equal(await page.locator('#a [data-y]').count(), 0);
+  // side by side: a row per series under the months
+  await drawBars(page, '#b', [{ name: 'In', values: [8450, 8450, 8450, 8450, 8450, 8450] }, { name: 'Out', values: [6200, 5900, 7100, 6650, 6010, 4200] }], {}, M);
+  assert.equal(await page.locator('#b .calm-chart__vrow').count(), 12);
+  // too many: the highest and the latest, and the axis stays
+  await drawBars(page, '#c', [{ name: 'Spent', values: [4980, 5120, 4860, 12345, 5010, 2640, 980, 1200, 4500, 4200, 3900, 800] }], {}, Y);
+  assert.deepEqual(await texts(page, '#c .calm-chart__vval'), ['$12.3K', '$800']);
+  assert.equal(await page.locator('#c [data-y] text').count() > 2, true);
+  // stacked: the total
+  await drawBars(page, '#d', [{ name: 'A', values: [1, 2, 3, 4, 5, 6] }, { name: 'B', values: [1, 1, 1, 1, 1, 1] }], { stacked: true }, M);
+  assert.deepEqual(await texts(page, '#d .calm-chart__vval'), ['$2', '$3', '$4', '$5', '$6', '$7']);
+  for (const id of ['#a', '#b', '#c', '#d']) assert.deepEqual(await collisions(page, id), [], id);
+  await done(page);
+});
+
+test('bars on a wide screen look as before; values true or false decides it', async () => {
+  const page = await open('<div id="c" style="width:900px"></div>');
+  const M = ['Jul', 'Aug', 'Sep'], S = [{ name: 'Spent', values: [980, 1120, 860] }];
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await drawBars(page, '#c', S, {}, M);
+  assert.equal(await page.locator('#c .calm-chart__vval').count(), 0);
+  assert.ok(await page.locator('#c [data-y] text').count() > 2);
+  await drawBars(page, '#c', S, { values: true }, M);
+  assert.equal(await page.locator('#c .calm-chart__vval').count(), 3);
+  await page.evaluate(() => { document.getElementById('c').style.width = '340px'; });
+  await drawBars(page, '#c', S, { values: false }, M);
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#c .calm-chart__vval').count(), 0);
+  await done(page);
+});
+
+test('bars: one screen reader entry per bar with its words, arrow keys read it, hidden amounts are masked everywhere', async () => {
+  const page = await open('<div id="c"></div>', { mobile: true, html: 'data-calm-privacy="shown"' });
+  await drawBars(page, '#c', [{ name: 'Eating out', values: [212, { value: 340, tone: 'warning', note: 'over average' }, { value: 96, partial: true }] }], { horizontal: true, label: 'Eating out by week' }, ['1–7 Dec', '8–14 Dec', '15–21 Dec']);
+  assert.deepEqual(await texts(page, '#c .calm-chart__sr li'), ['1–7 Dec, $212', '8–14 Dec, $340, over average', '15–21 Dec, $96, not finished']);
+  await page.focus('#c .calm-chart__plot');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('#c .calm-chart__live').textContent(), '8–14 Dec, $340, over average');
+  assert.equal(await page.locator('#c .calm-chart__tip-note').textContent(), 'over average');
+  await page.evaluate(() => Calm.privacy(true));
+  await page.waitForFunction(() => document.querySelector('#c .calm-chart__hval').textContent === '$•••');
+  assert.equal(await page.evaluate(() => /\$\d/.test(document.getElementById('c').textContent)), false);
+  assert.equal(await page.locator('#c .calm-chart__sr li').nth(1).textContent(), '8–14 Dec, $•••, over average');
+  await done(page);
+});
+
 test('privacy: hidden by default, by text pattern and by attribute, and the page waits for it', async () => {
   const page = await open(MONEY_PAGE, { html: 'data-calm-privacy' });
   assert.equal(await page.locator('#a').textContent(), 'Safe to spend $••• · Up $••• · 12% · 8:34 am');

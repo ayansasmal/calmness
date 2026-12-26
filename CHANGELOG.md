@@ -6,7 +6,26 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
-## [Unreleased]
+## Unreleased
+
+## [0.7.0] - 2026-12-26
+
+Build `1798274935-61a5`
+
+Bar charts that read without tapping.
+
+### Added
+- **Values up front:** bar charts print their values when they are under 600px wide or the screen is touch-only. `values: true | false` decides it. Above each bar, as a total above a stack, or as a row per series under side-by-side bars; with too many bars, the highest and the latest are labelled and the axis stays.
+- **Marks:** a bar's value can be `{ value, tone, note, partial }`: its own colour, the words for it, and a diagonal hatch for a week or month not over yet.
+- **Reference lines on horizontal bars:** `lines` now crosses every row, with an optional label.
+- **Screen readers:** one entry per bar, with its note, and the arrow keys read the bar you land on. Hidden amounts are masked there too.
+- Type `CalmChartMark`; options `values` and `yAxis`.
+
+### Changed
+- **Existing bar charts change on phones:** values appear without any code change, and the y axis steps aside when every value is printed. Set `values: false` to keep a chart as it was. Charts 600px or wider on a computer look the same.
+
+### Fixed
+- Wide amounts such as "$12,345" no longer run past the edge of a horizontal bar chart.
 
 ## [0.6.2] - 2026-12-22
 
@@ -102,7 +121,6 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
-[Unreleased]: https://github.com/ayansasmal/calmness/compare/253acb2...HEAD
 [0.6.2]: https://github.com/ayansasmal/calmness/commit/253acb2
 [0.6.1]: https://github.com/ayansasmal/calmness/commit/254b82c
 [0.6.0]: https://github.com/ayansasmal/calmness/commit/1c6bb86

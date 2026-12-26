@@ -146,12 +146,29 @@
     return 'M' + r1(x) + ',' + r1(y + h) + 'V' + r1(y + r) + 'Q' + r1(x) + ',' + r1(y) + ' ' + r1(x + r) + ',' + r1(y) + 'H' + r1(x + w - r) + 'Q' + r1(x + w) + ',' + r1(y) + ' ' + r1(x + w) + ',' + r1(y + r) + 'V' + r1(y + h) + 'Z';
   }
 
+  // A value can carry its own mark: { value: 340, tone: 'warning', note: 'over average' } or { value: 96, partial: true }.
+  // Values stay plain numbers; marks sit beside them, by index.
+  function unmark(v, marks, j) {
+    if (v != null && typeof v === 'object') {
+      if (v.tone || v.note || v.partial) marks[j] = { tone: v.tone || null, note: v.note || '', partial: !!v.partial };
+      else delete marks[j];
+      v = v.value;
+    } else delete marks[j];
+    return v == null || v === '' ? null : +v;
+  }
+  // The words a mark adds: its note, or "not finished" for a partial bar.
+  function markNote(m) { return m ? (m.note || (m.partial ? 'not finished' : '')) : ''; }
+  function hatch(id, c) {
+    return '<pattern id="' + id + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<rect width="6" height="6" style="fill:' + c + '"/><rect class="calm-chart__hatch" width="2.5" height="6"/></pattern>';
+  }
+
   // ---------- normalise input ----------
   function normalise(type, data) {
     data = data || {};
     var labels = data.labels || [], series = data.series;
     if (!series && data.values) series = [{ name: data.name || '', values: data.values }];
-    series = (series || []).map(function (s, i) { return { name: s.name != null ? s.name : 'Series ' + (i + 1), values: (s.values || []).map(function (v) { return v == null ? null : +v; }), points: s.points, color: s.color, type: s.type, dashed: !!s.dashed, forecastFrom: s.forecastFrom, area: s.area, format: s.format, icon: s.icon }; });
+    series = (series || []).map(function (s, i) { var marks = []; return { name: s.name != null ? s.name : 'Series ' + (i + 1), values: (s.values || []).map(function (v, j) { return unmark(v, marks, j); }), marks: marks, points: s.points, color: s.color, type: s.type, dashed: !!s.dashed, forecastFrom: s.forecastFrom, area: s.area, format: s.format, icon: s.icon }; });
     if (!labels.length && series[0] && series[0].values) labels = series[0].values.map(function (_, i) { return i + 1; });
     return { labels: labels, series: series };
   }
@@ -190,6 +207,7 @@
     if (this.type !== 'sparkline') { this.plot.tabIndex = 0; this.plot.setAttribute('role', 'img'); }
     this.plot.setAttribute('aria-label', this.o.label || this.o.title || (this.type + ' chart'));
     this.legend();
+    this.speakable();
     if (!first) this.draw();
   };
 
@@ -203,9 +221,10 @@
   // Live data: append one point (label + one value per series); keeps the last `max` points.
   Chart.prototype.push = function (label, values, max) {
     var d = this.data; d.labels.push(label);
-    d.series.forEach(function (s, i) { s.values.push(Array.isArray(values) ? values[i] : values); });
+    d.series.forEach(function (s, i) { s.marks = s.marks || []; s.values.push(unmark(Array.isArray(values) ? values[i] : values, s.marks, s.values.length)); });
     max = max || this.o.max;
-    if (max) while (d.labels.length > max) { d.labels.shift(); d.series.forEach(function (s) { s.values.shift(); }); }
+    if (max) while (d.labels.length > max) { d.labels.shift(); d.series.forEach(function (s) { s.values.shift(); if (s.marks) s.marks.shift(); }); }
+    this.speakable();
     var from = this.snap(); from.vals = null; // positions shift, so only the axis range tweens
     this.tween(from, 300);
     return this;
@@ -267,6 +286,14 @@
     if (o.legendPosition === 'top') this.host.insertBefore(ul, this.plot); else this.host.append(ul);
     this.keys = ul;
   };
+  // Values up front: bar charts print every value when the chart is narrow (a phone) or the screen is touch-only,
+  // because a tap to read a number is a second step. options.values true or false decides it outright.
+  Chart.prototype.showValues = function (w, h) {
+    var v = this.o.values; if (v === true || v === false) return v;
+    if (h && h < 120) return false; // too short to print on, such as a small dashboard tile
+    var mq = function (q) { return !!(global.matchMedia && global.matchMedia(q).matches); };
+    return w < 600 || (mq('(pointer: coarse)') && !mq('(any-pointer: fine)'));
+  };
   Chart.prototype.vals0 = function () { var d = this.data; return d.series[0] ? d.series[0].values : []; };
 
   // ---------- drawing ----------
@@ -281,7 +308,7 @@
     else if (t === 'donut' || t === 'pie') h = Math.min(w, o.size || 220);
     else if (t === 'gauge') h = Math.min(w * 0.52, 170);
     else if (t === 'heatmap') h = 0;
-    else if (t === 'bar' && o.horizontal) h = this.data.labels.length * (o.barSize || 30) + 8;
+    else if (t === 'bar' && o.horizontal) h = this.data.labels.length * (o.barSize || 30) + 8 + ((o.lines || []).some(function (l) { return l.label; }) ? 18 : 0);
     else h = DEFAULT_H[t] ? (w < 420 && t !== 'sparkline' ? DEFAULT_H[t] - 40 : DEFAULT_H[t]) : 240;
     return { w: w, h: h };
   };
@@ -328,6 +355,34 @@
     if (zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
     if (o.yMin != null) lo = o.yMin; if (o.yMax != null) hi = o.yMax;
     var H = sz.h, W = sz.w, axis = !spark && o.axis !== false;
+    // Values up front on bars: the numbers are printed, so the y axis steps aside (yAxis: true keeps it).
+    // Only when every number really is printed, though. How values are printed (vmode):
+    //   all  above (or below) every bar;   rows  under each label, one line per series, when side-by-side bars are too thin;
+    //   key  the highest and the latest only, with the axis kept, when there are too many bars for either.
+    var barKs = d.series.map(function (s, k) { return isBar(s) && vis[k] ? k : -1; }).filter(function (k) { return k >= 0; });
+    var showV = !spark && barKs.length > 0 && this.showValues(W, H), vmode = '';
+    var fitLabel = function (v, room, scale) {
+      var full = fmt(v, o.format); if (textW(full) * scale <= room) return full;
+      var short = fmt(v, o.format, true); return textW(short) * scale <= room ? short : '';
+    };
+    var stackSum = function (i) { return barKs.reduce(function (a, k) { return a + (tv[k][i] || 0); }, 0); };
+    if (showV) {
+      var band0 = (W - 10) / Math.max(1, n), per = stacked ? 1 : barKs.length;
+      var room0 = per > 1 ? Math.min(o.barMax || 40, band0 * 0.78 / per) + 2 : band0 - 4;
+      var fitsAll = function (room, scale) {
+        for (var i = 0; i < n; i++) {
+          if (stacked) { if (!fitLabel(stackSum(i), room, scale)) return false; }
+          else if (!barKs.every(function (k) { return tv[k][i] == null || fitLabel(tv[k][i], room, scale); })) return false;
+        }
+        return true;
+      };
+      vmode = fitsAll(room0, 1.17) ? 'all' : per > 1 && per <= 3 && fitsAll(band0 - 11, 1.06) ? 'rows' : 'key';
+    }
+    var hasLine = d.series.some(function (s, k) { return !isBar(s) && vis[k]; });
+    var yLab = axis && (!showV || vmode === 'key' || hasLine || o.yAxis === true);
+    this.host.toggleAttribute('data-values', showV);
+    var refKey = showV && (o.lines || []).some(function (l) { return l.label; }) ? 20 : 0;
+    var negPad = showV && vmode !== 'rows' && lo < 0 ? 16 : 0;
     var sc = spark ? { lo: lo - (hi - lo) * 0.08, hi: hi + (hi - lo) * 0.08, ticks: [] } : nice(lo, hi, H < 200 ? 3 : 4);
     if (spark && lo === hi) sc = { lo: lo - 1, hi: hi + 1, ticks: [] };
     var target = { lo: sc.lo, hi: sc.hi, vis: vis, vals: tv };
@@ -340,8 +395,8 @@
     }
     // layout
     var fy = function (v) { return fmt(v, o.format, true); };
-    var left = axis ? Math.ceil(Math.max.apply(null, sc.ticks.map(function (v) { return textW(fy(v)); }).concat([16]))) + 10 : (spark ? 3 : 0);
-    var top = spark ? 4 : 10, right = spark ? 5 : 8, bottom = axis ? 26 : (spark ? 4 : 2);
+    var left = yLab ? Math.ceil(Math.max.apply(null, sc.ticks.map(function (v) { return textW(fy(v)); }).concat([16]))) + 10 : (spark ? 3 : axis ? 2 : 0);
+    var top = spark ? 4 : (showV && vmode !== 'rows' ? 24 : 10) + refKey, right = spark ? 5 : 8, bottom = (axis ? 26 : (spark ? 4 : 2)) + negPad + (vmode === 'rows' ? barKs.length * 17 : 0);
     var pw = Math.max(10, W - left - right), ph = Math.max(10, H - top - bottom);
     var anyBar = d.series.some(isBar);
     var band = anyBar ? pw / Math.max(1, n) : 0;
@@ -350,9 +405,10 @@
     this.geo = { X: X, Y: Y, left: left, top: top, pw: pw, ph: ph, band: band, n: n, W: W, H: H, S: S };
     var svg = '<g class="calm-chart__under"></g>';
     // grid + y axis
+    if (axis && !yLab) svg += '<g class="calm-chart__grid"><line data-zero x1="' + left + '" x2="' + (left + pw) + '" y1="' + r1(Y(Math.max(S.lo, Math.min(0, S.hi)))) + '" y2="' + r1(Y(Math.max(S.lo, Math.min(0, S.hi)))) + '"/></g>';
     if (axis) {
-      svg += '<g class="calm-chart__grid">' + sc.ticks.map(function (v) { var y = r1(Y(v)); return y < top - 1 || y > top + ph + 1 ? '' : '<line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"' + (v === 0 ? ' data-zero' : '') + '/>'; }).join('') + '</g>';
-      svg += '<g class="calm-chart__axis" data-y>' + sc.ticks.map(function (v) { var y = Y(v); return y < top - 1 || y > top + ph + 1 ? '' : '<text x="' + (left - 8) + '" y="' + r1(y) + '" dy="0.32em" text-anchor="end">' + esc(fy(v)) + '</text>'; }).join('') + '</g>';
+      if (yLab) svg += '<g class="calm-chart__grid">' + sc.ticks.map(function (v) { var y = r1(Y(v)); return y < top - 1 || y > top + ph + 1 ? '' : '<line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"' + (v === 0 ? ' data-zero' : '') + '/>'; }).join('') + '</g>';
+      if (yLab) svg += '<g class="calm-chart__axis" data-y>' + sc.ticks.map(function (v) { var y = Y(v); return y < top - 1 || y > top + ph + 1 ? '' : '<text x="' + (left - 8) + '" y="' + r1(y) + '" dy="0.32em" text-anchor="end">' + esc(fy(v)) + '</text>'; }).join('') + '</g>';
       // x labels, thinned so they never collide
       var lab = axisLabels(d.labels, o.xFormat), xs = '', lastEnd = -Infinity;
       var ws = lab.map(textW), avg = ws.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, ws.length) + 16;
@@ -361,22 +417,47 @@
         var lw = ws[j], cxl = clamp(X(j), lw / 2, W - lw / 2), x0l = cxl - lw / 2;
         if (x0l < lastEnd + 10) continue;
         lastEnd = x0l + lw;
-        xs += '<text x="' + r1(cxl) + '" y="' + (top + ph + 18) + '" text-anchor="middle">' + esc(lab[j]) + '</text>';
+        xs += '<text x="' + r1(cxl) + '" y="' + (top + ph + 18 + negPad) + '" text-anchor="middle">' + esc(lab[j]) + '</text>';
       }
       svg += '<g class="calm-chart__axis" data-x>' + xs + '</g>';
     }
     // reference lines and bands
     (o.bands || []).forEach(function (b) { var y0 = Y(b.to), y1 = Y(b.from); svg += '<rect class="calm-chart__band" x="' + left + '" width="' + pw + '" y="' + r1(Math.min(y0, y1)) + '" height="' + r1(Math.abs(y1 - y0)) + '" style="--c:' + color(b.tone || 'accent') + '"/>'; });
     // bars
-    var bars = d.series.map(function (s, k) { return isBar(s) ? k : -1; }).filter(function (k) { return k >= 0; });
+    var bars = d.series.map(function (s, k) { return isBar(s) ? k : -1; }).filter(function (k) { return k >= 0; }), vvals = '';
     if (bars.length) {
       var groups = stacked ? 1 : bars.length, gap = Math.max(2, band * 0.22), inner = band - gap, bw = Math.min(o.barMax || 40, inner / groups);
-      var base = Y(Math.max(S.lo, Math.min(0, S.hi)));
+      var base = Y(Math.max(S.lo, Math.min(0, S.hi))), vlab = '';
+      var keyed = [], hiI = -1, hiV = -Infinity, lastI = -1;
+      for (var q = 0; q < n; q++) {
+        var qv = stacked ? stackSum(q) : Math.max.apply(null, barKs.map(function (k) { return tv[k][q] == null ? -Infinity : tv[k][q]; }));
+        if (barKs.some(function (k) { return tv[k][q] != null; })) lastI = q;
+        if (qv > hiV) { hiV = qv; hiI = q; }
+      }
+      var putLabel = function (v, x, yTop, yBottom, room, i) {
+        if (vmode === 'rows') return;
+        if (vmode === 'key') { if (i !== hiI && (i !== lastI || groups > 1) || groups > 1 && v !== hiV) return; room = Math.max(room, 44); }
+        var txt = fitLabel(v, room, 1.17); if (!txt) return;
+        var w = textW(txt) * 1.17, y = v < 0 ? yBottom + 15 : yTop - 7;
+        if (vmode === 'key' && i === n - 1 && n > 1) x = Math.max(x, x - bw / 2 + w / 2); // the last label leans right, off its neighbour
+        x = clamp(x, w / 2, W - w / 2);
+        if (vmode === 'key') { if (keyed.some(function (o2) { return Math.abs(o2.x - x) < (o2.w + w) / 2 + 4 && Math.abs(o2.y - y) < 16; })) return; keyed.push({ x: x, y: y, w: w }); }
+        vlab += '<text class="calm-chart__vval" x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="middle">' + esc(txt) + '</text>';
+      };
+      if (vmode === 'rows') barKs.forEach(function (k, ri) {
+        for (var i = 0; i < n; i++) {
+          if (tv[k][i] == null) continue;
+          var txt = fitLabel(tv[k][i], band - 11, 1.06), w = textW(txt) * 1.06 + 7, x = X(i) - w / 2, y = top + ph + 36 + ri * 17;
+          vlab += '<rect class="calm-chart__vkey" x="' + r1(x) + '" y="' + (y - 9) + '" width="3" height="10" rx="1.5" style="--c:' + color(d.series[k].color, k, d.series.length === 1) + '"/>' +
+            '<text class="calm-chart__vrow" x="' + r1(x + 7) + '" y="' + y + '">' + esc(txt) + '</text>';
+        }
+      });
       for (var i2 = 0; i2 < n; i2++) {
-        var cx = X(i2), accP = 0, accN = 0;
+        var cx = X(i2), accP = 0, accN = 0, anyShown = false, totalV = 0;
         bars.forEach(function (k, gi) {
-          var s = d.series[k], v = S.vals[k][i2], vf = S.vis[k];
+          var s = d.series[k], v = S.vals[k][i2], vf = S.vis[k], mk = (s.marks || [])[i2];
           if (v == null || vf <= 0) return;
+          anyShown = true; totalV += tv[k][i2] || 0;
           var val = v * vf * self.p, x0, y0, y1, dir;
           if (stacked) {
             x0 = cx - bw / 2;
@@ -387,9 +468,15 @@
             x0 = cx - groups * bw / 2 + gi * bw + (groups > 1 ? 1 : 0);
             y0 = Math.min(Y(val), base); y1 = Math.max(Y(val), base); dir = val >= 0 ? 'up' : 'down';
           }
-          svg += '<path class="calm-chart__bar" data-i="' + i2 + '" data-s="' + k + '" style="--c:' + color(s.color, k, d.series.length === 1) + ';opacity:' + clamp(vf, 0, 1) + '" d="' + bar(x0, y0, Math.max(1, bw - (groups > 1 ? 2 : 0) - (stacked ? 0 : 0)), Math.max(0, y1 - y0 - (stacked && dir === 'none' ? 1 : 0)), stacked && dir === 'none' ? 0 : 4, dir) + '"/>';
+          var cb = mk && mk.tone ? color(mk.tone) : color(s.color, k, d.series.length === 1), fillB = '';
+          if (mk && mk.partial) { var hid = self.id + 'h' + i2 + '_' + k; svg += '<defs>' + hatch(hid, cb) + '</defs>'; fillB = ';fill:url(#' + hid + ')'; }
+          if (showV && !stacked) putLabel(tv[k][i2], x0 + Math.max(1, bw - (groups > 1 ? 2 : 0)) / 2, y0, y1, groups > 1 ? bw + 2 : band - 4, i2);
+          svg += '<path class="calm-chart__bar"' + (mk ? ' data-mark' : '') + ' data-i="' + i2 + '" data-s="' + k + '" style="--c:' + cb + ';opacity:' + clamp(vf, 0, 1) + fillB + '" d="' + bar(x0, y0, Math.max(1, bw - (groups > 1 ? 2 : 0) - (stacked ? 0 : 0)), Math.max(0, y1 - y0 - (stacked && dir === 'none' ? 1 : 0)), stacked && dir === 'none' ? 0 : 4, dir) + '"/>';
         });
+        // stacked: one total above the stack
+        if (showV && stacked && anyShown) putLabel(totalV, cx, Y(accP), Y(accN), band - 4, i2);
       }
+      vvals = '<g class="calm-chart__vvals">' + vlab + '</g>';
     }
     // lines and areas (with clip for the intro reveal)
     var clip = this.id + 'c';
@@ -430,15 +517,19 @@
       svg += g + '</g>';
       if (stackA) shown.forEach(function (v, i) { if (v != null) cum[i] = v; });
     });
+    // With values printed, a line's label moves to a key above the bars, where it can't run into a value.
+    var refX = left;
+    var refLabel = function (text) { var x = refX; refX += textW(text) + 40; return '<line x1="' + x + '" x2="' + (x + 16) + '" y1="9" y2="9"/><text x="' + (x + 22) + '" y="13">' + esc(text) + '</text>'; };
     (o.lines || []).forEach(function (l) {
       var y = r1(Y(l.value)), c = color(l.tone || 'muted');
-      svg += '<g class="calm-chart__ref" style="--c:' + c + '"><line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"/>' + (l.label ? '<text x="' + (left + 4) + '" y="' + (y - 6) + '">' + esc(l.label) + '</text>' : '') + '</g>';
+      svg += '<g class="calm-chart__ref" style="--c:' + c + '"><line x1="' + left + '" x2="' + (left + pw) + '" y1="' + y + '" y2="' + y + '"/>' + (l.label ? (refKey ? refLabel(l.label) : '<text x="' + (left + 4) + '" y="' + (y - 6) + '">' + esc(l.label) + '</text>') : '') + '</g>';
     });
     (o.marks || []).forEach(function (m) {
       var i = typeof m.at === 'number' ? m.at : d.labels.indexOf(m.at); if (i < 0) return;
       var x = r1(X(i));
       svg += '<g class="calm-chart__ref" data-v style="--c:' + color(m.tone || 'muted') + '"><line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (top + ph) + '"/>' + (m.label ? '<text x="' + (x + 5) + '" y="' + (top + 10) + '">' + esc(m.label) + '</text>' : '') + '</g>';
     });
+    svg += vvals; // value labels sit above reference lines
     if (spark && o.label) this.plot.title = o.label;
     return { svg: svg, h: H };
   };
@@ -446,7 +537,9 @@
   // Horizontal bars: rankings (top merchants, categories by spend).
   Chart.prototype.hbar = function (sz, from, t) {
     var self = this, o = this.o, d = this.data, s = d.series[0] || { values: [] }, n = d.labels.length;
-    var vals = s.values, max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat([o.max || 0, 1]));
+    var vals = s.values, marks = s.marks || [], lines = o.lines || [], showV = this.showValues(sz.w);
+    var max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat(lines.map(function (l) { return Math.abs(l.value || 0); }), [o.max || 0, 1]));
+    this.host.toggleAttribute('data-values', showV);
     // Labels are drawn at 13px and textW measures 12px. A label too long for its column (at most 45% of the width)
     // is shortened with an ellipsis, and there is always a 16px gap before the bar. The full name stays in a <title>.
     var wide = function (s) { return textW(s) * 13 / 12; }, gap = 16;
@@ -456,24 +549,37 @@
       while (s.length > 1 && wide(s + '\u2026') > labW - gap) s = s.slice(0, -1);
       return s.replace(/\s+$/, '') + '\u2026';
     };
-    var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)); }).concat([20])) + 10;
+    // Values are drawn at 13px (600 weight when up front); textW measures 12px, so scale it up, or wide amounts clip.
+    var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)) * (showV ? 1.17 : 1.09); }).concat([20])) + (showV ? 14 : 10);
     var bs = o.barSize || 30, bh = Math.max(8, bs - 12), pw = Math.max(20, sz.w - labW - valW);
+    var top = lines.some(function (l) { return l.label; }) ? 22 : 4, defs = '';
     var prev = from && from.vals && from.vals[0] && from.vals[0].length === n ? from.vals[0] : null;
     this.last = { lo: 0, hi: max, vis: [1], vals: [vals.slice()] };
     var svg = '';
     for (var i = 0; i < n; i++) {
       var v = vals[i] || 0; if (prev && t != null) v = lerp(prev[i] || 0, v, t);
-      var y = 4 + i * bs, w = pw * Math.abs(v) / max * this.p;
+      var y = top + i * bs, w = pw * Math.abs(v) / max * this.p, mk = marks[i];
       var c = color((o.colors || [])[i] || s.color, o.colors ? i : 0, !o.colors && !o.multicolor);
       if (o.multicolor) c = color(null, i, false);
+      if (mk && mk.tone) c = color(mk.tone);
+      var fill = '';
+      if (mk && mk.partial) { var hid = this.id + 'h' + i; defs += hatch(hid, c); fill = ' style="fill:url(#' + hid + ')"'; }
       svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
         '<text class="calm-chart__hlabel" x="0" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
         '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
-        '<path class="calm-chart__bar" d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
-        '<text class="calm-chart__hval" x="' + r1(labW + pw + 8) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>';
+        '<path class="calm-chart__bar"' + (mk ? ' data-mark' : '') + fill + ' d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
+        (showV
+          ? '<text class="calm-chart__hval" x="' + r1(sz.w) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em" text-anchor="end">' + esc(fmt(vals[i], o.format)) + '</text></g>'
+          : '<text class="calm-chart__hval" x="' + r1(labW + pw + 8) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>');
     }
-    this.geo = { hbar: true, bs: bs, n: n };
-    return { svg: svg, h: n * bs + 8 };
+    // Reference lines cross every row; a label sits above the first row.
+    lines.forEach(function (l) {
+      var x = r1(labW + pw * Math.abs(l.value || 0) / max), c2 = color(l.tone || 'muted');
+      svg += '<g class="calm-chart__ref" data-v style="--c:' + c2 + '"><line x1="' + x + '" x2="' + x + '" y1="' + (top - 4) + '" y2="' + (top + n * bs - 4) + '"/>' +
+        (l.label ? '<text x="' + r1(clamp(x, labW + 24, labW + pw - 24)) + '" y="' + (top - 9) + '" text-anchor="middle">' + esc(l.label) + '</text>' : '') + '</g>';
+    });
+    this.geo = { hbar: true, bs: bs, n: n, top: top };
+    return { svg: (defs ? '<defs>' + defs + '</defs>' : '') + svg, h: top + n * bs + 4 };
   };
 
   // Donut and pie.
@@ -594,7 +700,7 @@
         for (var i = 0; i < g.angles.length; i++) if (a >= g.angles[i][0] && a < g.angles[i][1]) return i;
         return -1;
       }
-      if (g.hbar) { var i2 = Math.floor((pt.y - 4) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
+      if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
       if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= 0 && k < self.vals0().length ? k : -1; }
       if (g.scatter) { var best = -1, bd = 24 * 24; g.pts.forEach(function (p, i) { var dd = (p.x - pt.x) * (p.x - pt.x) + (p.y - pt.y) * (p.y - pt.y); if (dd < bd) { bd = dd; best = i; } }); return best; }
       if (pt.x < g.left - 6 || pt.x > g.left + g.pw + 6) return -1;
@@ -615,9 +721,35 @@
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); self.hover(self.active < 0 ? n - 1 : Math.max(0, self.active - 1)); }
       else if (e.key === 'Home') { e.preventDefault(); self.hover(0); } else if (e.key === 'End') { e.preventDefault(); self.hover(n - 1); }
       else if (e.key === 'Escape') self.hover(-1);
+      if (/^(Arrow|Home|End)/.test(e.key)) self.announce();
       else if ((e.key === 'Enter' || e.key === ' ') && self.active >= 0) { e.preventDefault(); self.host.dispatchEvent(new CustomEvent('calm:select', { bubbles: true, detail: self.detail(self.active) })); }
     });
     plot.addEventListener('blur', function () { self.hover(-1); });
+  };
+
+  // Bar charts: one entry per bar for screen readers ("14–20 Dec, $1,240, over average"), hidden on screen.
+  // Amounts in it are text, so privacy masks them. Moving with the arrow keys reads the bar you land on.
+  Chart.prototype.describe = function (i) {
+    var self = this, o = this.o, d = this.data, parts = [fmtLabel(d.labels[i], 'long')], sum = 0, many = d.series.length > 1;
+    d.series.forEach(function (s, k) {
+      if (self.hidden[k]) return; var v = s.values[i]; if (v != null) sum += v;
+      parts.push(many ? s.name + ' ' + fmt(v, s.format || o.format) : fmt(v, s.format || o.format));
+    });
+    if (o.stacked && many) parts.push('total ' + fmt(sum, o.format));
+    d.series.forEach(function (s, k) { var nt = !self.hidden[k] && markNote((s.marks || [])[i]); if (nt) parts.push(many ? s.name + ' ' + nt : nt); });
+    return parts.join(', ');
+  };
+  Chart.prototype.speakable = function () {
+    var self = this, plot = this.plot, list = plot.querySelector(':scope > .calm-chart__sr'), live = plot.querySelector(':scope > .calm-chart__live');
+    if (this.type !== 'bar') { if (list) list.remove(); if (live) live.remove(); this.svg.removeAttribute('aria-hidden'); return; }
+    if (!list) { list = doc.createElement('ul'); list.className = 'calm-chart__sr calm-visually-hidden'; plot.appendChild(list); }
+    if (!live) { live = doc.createElement('div'); live.className = 'calm-chart__live calm-visually-hidden'; live.setAttribute('aria-live', 'polite'); plot.appendChild(live); }
+    plot.setAttribute('role', 'group'); this.svg.setAttribute('aria-hidden', 'true');
+    list.innerHTML = this.data.labels.map(function (_, i) { return '<li>' + esc(self.describe(i)) + '</li>'; }).join('');
+  };
+  Chart.prototype.announce = function () {
+    var live = this.plot.querySelector(':scope > .calm-chart__live');
+    if (live && this.active >= 0) live.textContent = this.describe(this.active);
   };
 
   Chart.prototype.detail = function (i) {
@@ -650,8 +782,9 @@
       }
     } else if (g.hbar) {
       title = fmtLabel(d.labels[i]); rows.push(row(color(d.series[0].color, 0, true), d.series[0].name || 'Value', fmt(d.series[0].values[i], o.format)));
+      if (markNote((d.series[0].marks || [])[i])) rows.push('<div class="calm-chart__tip-note">' + esc(markNote(d.series[0].marks[i])) + '</div>');
       var hr = this.svg.querySelector('.calm-chart__hrow[data-i="' + i + '"]'); if (hr) hr.setAttribute('data-active', '');
-      ax = this.plot.clientWidth / 2; ay = 4 + i * g.bs;
+      ax = this.plot.clientWidth / 2; ay = g.top + i * g.bs;
     } else if (g.heat) {
       title = fmtLabel(d.labels[i], 'long'); rows.push(row(color(o.color || 'accent'), o.valueLabel || 'Value', fmt(this.vals0()[i], o.format)));
       var cell = this.svg.querySelector('.calm-chart__cell[data-i="' + i + '"]'); if (cell) cell.setAttribute('data-active', '');
@@ -680,6 +813,7 @@
       });
       [].forEach.call(this.svg.querySelectorAll('.calm-chart__bar[data-i="' + i + '"]'), function (el) { el.setAttribute('data-active', ''); });
       if (o.stacked && rows.length > 1) rows.push(row('transparent', 'Total', fmt(sum, o.format), true));
+      d.series.forEach(function (s, k) { var nt = !self.hidden[k] && markNote((s.marks || [])[i]); if (nt) rows.push('<div class="calm-chart__tip-note">' + esc(d.series.length > 1 ? s.name + ': ' + nt : nt) + '</div>'); });
       ax = X; ay = isFinite(minY) ? minY : g.top;
     }
     this.over.innerHTML = over;
@@ -708,7 +842,7 @@
     var data = json.data || { labels: json.labels, series: json.series, values: json.values, name: json.name };
     var opts = Object.assign({}, json.options || {});
     ['format', 'curve', 'height', 'label'].forEach(function (k) { var v = el.getAttribute('data-' + k); if (v != null) opts[k] = k === 'height' ? +v : v; });
-    ['stacked', 'horizontal', 'area', 'points', 'multicolor'].forEach(function (k) { if (el.hasAttribute('data-' + k)) opts[k] = el.getAttribute('data-' + k) !== 'false'; });
+    ['stacked', 'horizontal', 'area', 'points', 'multicolor', 'values'].forEach(function (k) { if (el.hasAttribute('data-' + k)) opts[k] = el.getAttribute('data-' + k) !== 'false'; });
     if (el.hasAttribute('data-legend')) opts.legend = el.getAttribute('data-legend') !== 'false';
     if (el.hasAttribute('data-value')) opts.value = +el.getAttribute('data-value');
     if (el.hasAttribute('data-min')) opts.min = +el.getAttribute('data-min');

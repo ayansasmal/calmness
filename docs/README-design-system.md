@@ -13,7 +13,7 @@ Source: `github.com/ayansasmal/calmness`, with packages `@calmness/tokens` and `
 These are the tie-breakers. When two good options compete, the higher principle wins.
 
 1. **Calm before clever.** One accent per screen, grey everywhere else. A screen has at most one primary button. If something needs a second colour to stand out, it probably needs less around it instead.
-2. **Readable from across the room.** Atkinson Hyperlegible Next, 16px body minimum (18px on the Pi), tabular numbers for money, every text pair at 4.5:1 or better in both themes. Off-black on off-white, never pure black on pure white.
+2. **Readable from across the room.** Atkinson Hyperlegible Next, 16px body minimum (18px on the Pi), tabular numbers for money, every text pair at 4.5:1 or better in both themes. Off-black on off-white, never pure black on pure white. **Nothing important needs a tap:** on a phone, the numbers in a chart are printed; the tooltip only adds detail.
 3. **One system, four screens.** Devices change *density*, not design. The same component gets taller targets and more padding on touch and the Pi. It is never redrawn per device.
 4. **Native first, nothing to install.** Built on `<dialog>`, `popover`, `<details>`, scroll-snap, `@starting-style` and View Transitions. The behaviours script has no dependencies, so the same files work in React, plain HTML and the Pi kiosk.
 5. **Motion explains, never decorates.** Animate only to show where something came from or went. Things enter slower than they leave. Only `transform`/`opacity`-type properties move, so the Pi stays at 60fps. Everything respects Reduce Motion.

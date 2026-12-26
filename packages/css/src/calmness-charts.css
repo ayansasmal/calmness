@@ -12,6 +12,16 @@
   .calm-chart__grid line[data-zero] { stroke: var(--calm-line); }
   .calm-chart__ref line { stroke: var(--c); stroke-width: 1.25; stroke-dasharray: 4 4; }
   .calm-chart__ref text { fill: var(--c); font-weight: 650; font-size: 11px; }
+  /* Values up front: printed on or beside every bar, with a halo so a reference line never runs through them. */
+  .calm-chart .calm-chart__vval { fill: var(--calm-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+    paint-order: stroke; stroke: var(--calm-surface-1); stroke-width: 4px; stroke-linejoin: round; }
+  .calm-chart[data-values] .calm-chart__hval { fill: var(--calm-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .calm-chart__ref[data-v] text { paint-order: stroke; stroke: var(--calm-surface-1); stroke-width: 4px; stroke-linejoin: round; }
+  /* A partial bar (a week or month not over yet): diagonal stripes of the card colour over the bar colour. */
+  .calm-chart .calm-chart__vrow { fill: var(--calm-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .calm-chart[data-values] .calm-chart__ref text { fill: var(--calm-ink-muted); font-size: 12px; }
+  .calm-chart__vkey { fill: var(--c); }
+  .calm-chart__hatch { fill: var(--calm-surface-1); opacity: 0.55; }
   .calm-chart__band { fill: var(--c); fill-opacity: 0.08; }
 
   /* lines and areas */
@@ -68,6 +78,7 @@
   .calm-chart__tip[hidden] { display: none; }
   .calm-chart__tip-title { font-weight: 650; margin-bottom: 4px; color: var(--calm-ink); }
   .calm-chart__tip-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 2px 0; color: var(--calm-ink-muted); }
+  .calm-chart__tip-note { margin-top: 4px; font-weight: 650; color: var(--calm-ink); }
   .calm-chart__tip-row[data-strong] { color: var(--calm-ink); font-weight: 650; border-top: 1px solid var(--calm-line-subtle); margin-top: 4px; padding-top: 6px; }
   .calm-chart__tip-val { color: var(--calm-ink); font-variant-numeric: tabular-nums; font-weight: 600; text-align: end; }
 

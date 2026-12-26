@@ -38,9 +38,20 @@ export type CalmChartFormat = 'number' | 'currency' | 'percent' | `unit:${string
 /** A palette slot, a semantic tone, or any CSS colour. */
 export type CalmChartColor = 'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'chart-6' | 'chart-7' | 'accent' | 'gain' | 'loss' | 'warning' | 'danger' | 'success' | 'muted' | (string & {});
 export interface CalmChartPoint { x: number; y: number; label?: string; }
+/** One bar with its own mark. The colour and hatch are never the only signal: the words are read out and shown in the tooltip. */
+export interface CalmChartMark {
+  value: number | null;
+  /** Colours this bar only, e.g. 'warning' for over average. Give it a note that says why. */
+  tone?: CalmChartColor;
+  /** What the mark means, e.g. 'over average'. */
+  note?: string;
+  /** Not over yet (this week, this month): diagonal hatch, read as "not finished" unless note says otherwise. */
+  partial?: boolean;
+}
 export interface CalmChartSeries {
   name?: string;
-  values?: (number | null)[];
+  /** Plain numbers; in bar charts any value can carry a mark. */
+  values?: (number | null | CalmChartMark)[];
   /** Scatter only. */
   points?: CalmChartPoint[];
   color?: CalmChartColor;
@@ -74,13 +85,20 @@ export interface CalmChartOptions {
   animate?: boolean;
   stacked?: boolean;
   horizontal?: boolean;
+  /**
+   * Bar charts: print the values, so nothing needs a tap. Left out, it is on when the chart is under 600px wide or the
+   * screen is touch-only (and the chart is at least 120px tall). true or false decides it.
+   */
+  values?: boolean;
+  /** Bar charts: keep the y axis even when every value is printed. */
+  yAxis?: boolean;
   curve?: 'smooth' | 'linear' | 'step';
   points?: boolean;
   zero?: boolean;
   axis?: boolean;
   yMin?: number;
   yMax?: number;
-  /** Horizontal reference lines. */
+  /** Reference lines at a value: across the chart, or down every row when horizontal. The label is optional. */
   lines?: { value: number; label?: string; tone?: CalmChartColor }[];
   /** Shaded ranges. */
   bands?: { from?: number; to?: number; tone?: CalmChartColor }[];
@@ -125,7 +143,7 @@ export interface CalmChart {
   /** Morph to new data and/or options. Pass null to keep the data. */
   update(data?: CalmChartData | null, options?: CalmChartOptions): CalmChart;
   /** Append one point (one value per series); keep the last `max` points. */
-  push(label: string | number, values: number | (number | null)[], max?: number): CalmChart;
+  push(label: string | number, values: number | CalmChartMark | (number | null | CalmChartMark)[], max?: number): CalmChart;
   destroy(): void;
 }
 /** Chart events: calm:select ({index, label, values}) on click/Enter, calm:toggle ({index, name, visible}) on legend keys. */

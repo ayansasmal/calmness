@@ -272,6 +272,7 @@
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Living room</span><span class="calm-stat__value calm-num" id="live-temp">23.4°</span><span class="calm-stat__delta" data-dir="flat">Live · every 2 s</span></div><div id="ch-live-spark"></div></div>
           <div class="calm-card calm-reveal"><span class="calm-card__title">Budget used</span><div id="ch-gauge"></div></div>
         </div>
+        <div class="calm-card calm-reveal calm-stack" style="gap:10px"><span class="calm-card__title">Eating out by week</span><div id="ch-weeks"></div><span class="calm-caption calm-muted">Amber weeks are over average. The hatched week isn’t finished.</span></div>
         <div class="calm-card calm-reveal calm-stack" style="gap:10px"><span class="calm-card__title">Spent against budget · Meter</span><div id="ch-meter"></div><span class="calm-caption calm-muted" id="ch-meter-out" aria-live="polite">Tap a piece or a row.</span></div>
         <div class="demo-two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
           <div class="calm-card calm-reveal">
@@ -577,6 +578,10 @@
   document.addEventListener('calm:pick', function (e) { if (e.detail.created) Calm.toast({ title: 'Added ' + e.detail.label, tone: 'success', body: 'Category saved and selected.' }); });
 </script>
 <script>
+  // Weeks as rows: values printed, an average line, marks on single bars.
+  Calm.chart('#ch-weeks', { type: 'bar', data: { labels: ['9–15 Nov', '16–22 Nov', '23–29 Nov', '30 Nov–6 Dec', '7–13 Dec', '14–20 Dec', '21–27 Dec', '28 Dec–3 Jan'],
+    series: [{ name: 'Eating out', values: [212, 198, 340, 265, 236, { value: 1240, tone: 'warning', note: 'over average' }, { value: 402, tone: 'warning', note: 'over average' }, { value: 96, partial: true }] }] },
+    options: { horizontal: true, values: true, format: 'currency', label: 'Eating out by week', lines: [{ value: 374, label: 'Avg $374' }] } });
   // Meter: one total split into parts.
   Calm.meter('#ch-meter', { label: 'Spent against budget', format: 'currency', total: 3150, select: true, pieces: [
     { name: 'Rent', value: 1160, limit: 1200 }, { name: 'Groceries', value: 633, limit: 700 }, { name: 'Transport', value: 284, limit: 250 },
