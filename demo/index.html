@@ -265,7 +265,7 @@
 
       <!-- Charts -->
       <section class="demo-section" id="charts">
-        <header><h2 class="calm-title-1">Charts</h2><p class="calm-muted">SVG, no libraries. Hover or drag across a chart, tap keys to hide series, or focus one and use the arrow keys. Charts follow theme and app accent.</p></header>
+        <header><h2 class="calm-title-1">Charts</h2><p class="calm-muted">SVG, no libraries. On a phone the numbers are printed, so nothing needs a tap. Hover or drag across a chart for detail, tap keys to hide series, or use the arrow keys. Charts follow theme and app accent.</p></header>
         <div class="calm-grid" data-stagger style="--_min: 180px">
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value calm-num">$2,140</span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>8.2%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Net worth</span><span class="calm-stat__value calm-num">$84.2k</span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i>3.1%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[71,72.4,73,74.8,74.1,76.6,78,79.2,81.5,84.2],"options":{"color":"gain"}}</script></div></div>
@@ -298,11 +298,15 @@
       </section>
 
       <!-- Voice -->
+      <section class="demo-section" id="screens">
+        <header><h2 class="calm-title-1">Phone, iPad, desktop</h2><p class="calm-muted">The same tiles at three widths. Each measures the space it is given, not the screen.</p></header>
+        <div id="screens-out" class="calm-stack" style="gap:var(--calm-space-6)"></div>
+      </section>
       <section class="demo-section" id="voice">
         <header><h2 class="calm-title-1">Voice commands</h2><p class="calm-muted">Say what you see. Every button, tab, link and chip on this page is a command, named by its accessible name, so a well-labelled control is automatically speakable. Type here what you would say; a speech engine would feed the same function.</p></header>
         <div class="calm-card calm-reveal" style="gap:14px">
           <form class="calm-row" id="vc-form" style="gap:10px;flex-wrap:wrap">
-            <label class="calm-field" style="flex:1;min-width:240px"><span class="calm-field__label">What you'd say</span><input class="calm-field__input" id="vc-input" placeholder="e.g. dark, 1Y, show numbers" autocomplete="off"></label>
+            <label class="calm-field" style="flex:1;min-width:240px"><span class="calm-field__label">What you'd say</span><span class="calm-field__control"><input id="vc-input" placeholder="e.g. dark, 1Y, show numbers" autocomplete="off"></span></label>
             <button class="calm-btn" data-variant="primary" type="submit" style="align-self:flex-end" data-calm-voice="off"><i data-icon="mic"></i>Run</button>
           </form>
           <div class="calm-row" style="gap:8px;flex-wrap:wrap" data-calm-voice="off"><span class="calm-caption calm-muted">Try:</span>
@@ -338,7 +342,6 @@
           <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="wallet" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Fintuition</span><span class="calm-caption">Spending, subscriptions, forecasts</span></div></article>
           <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="shopping-cart" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Sous</span><span class="calm-caption">Groceries and use-by dates, shared at home</span></div></article>
           <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="house" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Pip</span><span class="calm-caption">Home control and ambient screen</span></div></article>
-          <article class="calm-card calm-media calm-reveal" data-interactive><div class="calm-media__art"><i data-icon="refrigerator" style="width:48px;height:48px"></i></div><div class="calm-media__body"><span class="calm-card__title">Sous</span><span class="calm-caption">Grocery use-by tracker</span></div></article>
         </div>
       </section>
 
@@ -409,7 +412,7 @@
         <nav class="calm-footer__col" aria-label="Resources"><span class="calm-footer__heading">Resources</span><a href="https://github.com/ayansasmal/calmness">GitHub</a><a href="https://lucide.dev">Lucide icons</a><a href="https://openfontlicense.org">Font licences</a></nav>
       </div>
       <div class="calm-footer__bottom">
-        <span>CALMness v0.1.0 · Atkinson Hyperlegible Next, Source Sans 3, Nunito (SIL OFL) · Lucide (ISC)</span>
+        <span>CALMness v<span id="calm-version"></span> · Atkinson Hyperlegible Next, Source Sans 3, Nunito (SIL OFL) · Lucide (ISC)</span>
         <div class="calm-footer__meta"><span class="calm-badge" data-tone="success" data-dot>All systems calm</span><span>Made with care</span></div>
       </div>
     </footer>
@@ -484,6 +487,9 @@
   });
   document.getElementById('theme-seg').addEventListener('calm:change', function (e) { Calm.setTheme(e.detail.value); });
   document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.addEventListener('click', function () { Calm.setTheme(b.dataset.themeSet); }); });
+  document.getElementById('calm-version').textContent = Calm.version;
+  // Touch screens already use the comfortable density; show that in the switch.
+  if (matchMedia('(pointer: coarse)').matches) document.querySelectorAll('#density-seg .calm-seg__opt').forEach(function (b) { b.setAttribute('aria-pressed', String(b.value === 'comfortable')); });
   document.getElementById('density-seg').addEventListener('calm:change', function (e) { Calm.transition(function () { Calm.setDensity(e.detail.value); }); });
   document.getElementById('busy-btn').addEventListener('click', function () {
     var b = this; b.setAttribute('aria-busy', 'true');
@@ -582,6 +588,21 @@
   Calm.chart('#ch-weeks', { type: 'bar', data: { labels: ['9–15 Nov', '16–22 Nov', '23–29 Nov', '30 Nov–6 Dec', '7–13 Dec', '14–20 Dec', '21–27 Dec', '28 Dec–3 Jan'],
     series: [{ name: 'Eating out', values: [212, 198, 340, 265, 236, { value: 1240, tone: 'warning', note: 'over average' }, { value: 402, tone: 'warning', note: 'over average' }, { value: 96, partial: true }] }] },
     options: { horizontal: true, values: true, format: 'currency', label: 'Eating out by week', lines: [{ value: 374, label: 'Avg $374' }] } });
+  // The same tiles at three widths.
+  (function () {
+    var M = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], L = [], V = [], d, i;
+    for (i = 0; i < 139; i++) { d = new Date(2026, 7, 10 + i); L.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); V.push((i * 37 % 11 < 2 ? 0 : 20 + i * 53 % 70) + (d.getDay() % 6 ? 0 : 45)); }
+    var charts = [
+      ['Balance', { type: 'area', data: { labels: M, series: [{ name: 'Balance', values: [12400, 13100, 12800, 14200, 15100, 15800] }] }, options: { format: 'currency', height: 190, headline: true } }],
+      ['Money in and out', { type: 'bar', data: { labels: M, series: [{ name: 'In', values: [8450, 8450, 9100, 8450, 8450, 8450] }, { name: 'Out', values: [6200, 5900, 7100, 6650, 6010, 4180] }] }, options: { format: 'currency', height: 210 } }],
+      ['Daily spending', { type: 'heatmap', data: { labels: L, values: V }, options: { format: 'currency', valueLabel: 'Spent' } }]];
+    [['Phone', 358], ['iPad', 760], ['Desktop', 1180]].forEach(function (z) {
+      var box = document.createElement('div'); box.className = 'calm-stack'; box.style.cssText = 'gap:8px;max-width:' + z[1] + 'px;width:100%;container:calm-content / inline-size';
+      box.innerHTML = '<span class="calm-label calm-muted">' + z[0] + '</span><div class="calm-board"></div>';
+      document.getElementById('screens-out').appendChild(box);
+      charts.forEach(function (c) { var t = document.createElement('div'); t.className = 'calm-card'; t.innerHTML = '<span class="calm-card__title">' + c[0] + '</span><div></div>'; box.lastChild.appendChild(t); Calm.chart(t.lastChild, JSON.parse(JSON.stringify(c[1]))); });
+    });
+  })();
   // Meter: one total split into parts.
   Calm.meter('#ch-meter', { label: 'Spent against budget', format: 'currency', total: 3150, select: true, pieces: [
     { name: 'Rent', value: 1160, limit: 1200 }, { name: 'Groceries', value: 633, limit: 700 }, { name: 'Transport', value: 284, limit: 250 },

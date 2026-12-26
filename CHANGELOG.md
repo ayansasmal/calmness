@@ -8,6 +8,28 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-26
+
+Build `1798275472-df51`
+
+The rest of the phone review: lines, the heatmap, touch and the header.
+
+### Added
+- **Lines and areas:** on a phone, each line ends with its latest value beside its colour, and a forecast prints the value it starts from. Same `values` option as bars.
+- **Headline:** `headline: true` (or `{ value, note }`) puts the number that matters above any line, area or bar chart.
+- **Heatmap on a phone:** the latest weeks in bigger cells, with a line saying which day is busiest and the highest value (`summary`).
+- **Header with an ask field:** `calm-header__ask` moves to its own line on a phone.
+- **Screen readers:** one line per series in line charts; arrow keys read points and heatmap days.
+- Docs: Device layouts, the same design on a phone, an iPad and a desktop.
+
+### Changed
+- **Rows with values up front:** labels end where the bar starts and values start where it ends, so both sit beside the bar.
+- **Touch:** small buttons and segmented options answer to a 44px tall area, chart legend keys are 44px tall, and carousel dots have more room around them.
+- **Mockups** redrawn: Fintuition's Today screen on iPhone, iPad and MacBook from the same markup, with Home, Ask and All everywhere.
+
+### Fixed
+- The mockups, voice concept and wide-screen pages no longer scroll sideways on a phone or iPad.
+
 ## [0.7.0] - 2026-12-26
 
 Build `1798274935-61a5`

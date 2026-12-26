@@ -10,6 +10,7 @@ The one control for doing things: press-in feedback, five variants, three sizes,
 - **danger**: destructive confirmation only, never as the first button a person meets.
 
 Sizes: `data-size="sm" | "lg"`. Height follows density (34 / 44 / 56px on MacBook / iPhone-iPad / Pi).
+On touch screens small buttons keep their look but answer to a 44px tall area.
 Icon-only: add `data-icon-only` and an `aria-label`. Busy: set `aria-busy="true"` and the label is replaced by a spinner.
 Wording: verb first, sentence case: "Save budget", "Cancel subscription".
 

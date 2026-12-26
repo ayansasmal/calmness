@@ -42,6 +42,13 @@
   .calm-header__mark { width: 28px; height: 28px; border-radius: var(--calm-radius-sm); background: var(--calm-accent-9); color: var(--calm-on-accent); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
   .calm-header__spacer { flex: 1; }
   .calm-header__actions { display: flex; align-items: center; gap: var(--calm-space-2); }
+  /* An ask or search field in the bar: beside the buttons when there is room, on its own full line on a phone. */
+  .calm-header__ask { flex: 1 1 320px; min-width: 0; max-width: 720px; }
+  .calm-header__ask ~ .calm-header__actions { margin-inline-start: auto; }
+  @media (max-width: 640px) {
+    .calm-header:has(> .calm-header__ask) { height: auto; flex-wrap: wrap; gap: var(--calm-space-2); padding-block: var(--calm-space-2); }
+    .calm-header > .calm-header__ask { order: 9; flex: 1 0 100%; max-width: none; }
+  }
 
   /* Top nav (horizontal links with sliding underline) ------------------- */
   .calm-nav { position: relative; display: flex; gap: var(--calm-space-1); }

@@ -16,6 +16,6 @@ Calm.chart('#spend', { type: 'bar', data: { labels: months, series: [{ name: 'Gr
 - **Marks:** a value can carry its own: `{ value: 402, tone: 'warning', note: 'over average' }`, or `{ value: 96, partial: true }` for a week or month that isn't over (diagonal hatch, read as "not finished"). Always give a tone its note: colour is never the only signal.
 - **Reference lines:** `lines: [{ value: 374, label: 'Avg $374' }]` crosses every bar, in both directions. Leave `label` out for a plain line.
 - **Screen readers** get one entry per bar ("21–27 Dec, $402, over average"), and the arrow keys read the bar you land on. Hidden amounts are masked in the bars, the entries and the tooltip.
-- **horizontal: true** draws a ranked list (top merchants) or weeks, with the values in a right-aligned column. Height follows the number of rows (`barSize`, default 30px).
+- **horizontal: true** draws a ranked list (top merchants) or weeks, with the value after each bar. When values are up front, both columns hug the bars: labels line up where the bar starts, values where it ends. Height follows the number of rows (`barSize`, default 30px).
 - Negative values hang below the zero line with their rounded end at the bottom.
 - One series uses the app accent; several use `calm-chart-1…7` in order. Set `color` per series to override (`accent`, `gain`, `loss`, `warning`, `chart-3`).

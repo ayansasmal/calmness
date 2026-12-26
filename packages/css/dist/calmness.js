@@ -1,4 +1,4 @@
-/*! CALMness v0.7.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.8.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* CALMness behaviours — dependency-free, framework-agnostic.
    Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
    and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
@@ -789,7 +789,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.7.0' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.8.0' };
   global.Calm = Calm;
 
   if (doc) {
@@ -850,6 +850,7 @@
   function asDate(s) { return typeof s === 'string' && ISO.test(s) ? new Date(s.length === 7 ? s + '-01T00:00' : s.length === 10 ? s + 'T00:00' : s) : null; }
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var LMON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WDS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   // mode: 'long' (tooltips), 'year' (axis label that also needs the year), default short axis label
   function fmtLabel(s, mode) {
@@ -1084,6 +1085,7 @@
         if (!self.hidden[i] && visible === 1) return; // keep at least one
         var from = self.snap();
         self.hidden[i] = !self.hidden[i]; b.setAttribute('aria-pressed', String(!self.hidden[i]));
+        self.speakable();
         self.tween(from, 300);
         self.host.dispatchEvent(new CustomEvent('calm:toggle', { bubbles: true, detail: { index: i, name: name, visible: !self.hidden[i] } }));
       });
@@ -1187,6 +1189,17 @@
     var hasLine = d.series.some(function (s, k) { return !isBar(s) && vis[k]; });
     var yLab = axis && (!showV || vmode === 'key' || hasLine || o.yAxis === true);
     this.host.toggleAttribute('data-values', showV);
+    // Lines and areas: the latest value is printed at the end of each line, in a gutter on the right.
+    var ends = [], endW = 0;
+    if (!spark && hasLine && !barKs.length && this.showValues(W, H)) {
+      d.series.forEach(function (s, k) {
+        if (isBar(s) || !vis[k]) return; var i = n - 1; while (i >= 0 && tv[k][i] == null) i--; if (i < 0) return;
+        var f = s.format || o.format, txt = fmt(tv[k][i], f); if (textW(txt) * 1.17 > 58) txt = fmt(tv[k][i], f, true);
+        ends.push({ k: k, i: i, txt: txt }); endW = Math.max(endW, textW(txt) * 1.17 + 10);
+      });
+      if (ends.length > 1) endW += 6;
+      this.host.toggleAttribute('data-values', ends.length > 0);
+    }
     var refKey = showV && (o.lines || []).some(function (l) { return l.label; }) ? 20 : 0;
     var negPad = showV && vmode !== 'rows' && lo < 0 ? 16 : 0;
     var sc = spark ? { lo: lo - (hi - lo) * 0.08, hi: hi + (hi - lo) * 0.08, ticks: [] } : nice(lo, hi, H < 200 ? 3 : 4);
@@ -1202,7 +1215,7 @@
     // layout
     var fy = function (v) { return fmt(v, o.format, true); };
     var left = yLab ? Math.ceil(Math.max.apply(null, sc.ticks.map(function (v) { return textW(fy(v)); }).concat([16]))) + 10 : (spark ? 3 : axis ? 2 : 0);
-    var top = spark ? 4 : (showV && vmode !== 'rows' ? 24 : 10) + refKey, right = spark ? 5 : 8, bottom = (axis ? 26 : (spark ? 4 : 2)) + negPad + (vmode === 'rows' ? barKs.length * 17 : 0);
+    var top = spark ? 4 : (showV && vmode !== 'rows' ? 24 : 10) + refKey, right = spark ? 5 : 8 + endW, bottom = (axis ? 26 : (spark ? 4 : 2)) + negPad + (vmode === 'rows' ? barKs.length * 17 : 0);
     var pw = Math.max(10, W - left - right), ph = Math.max(10, H - top - bottom);
     var anyBar = d.series.some(isBar);
     var band = anyBar ? pw / Math.max(1, n) : 0;
@@ -1250,10 +1263,12 @@
         if (vmode === 'key') { if (keyed.some(function (o2) { return Math.abs(o2.x - x) < (o2.w + w) / 2 + 4 && Math.abs(o2.y - y) < 16; })) return; keyed.push({ x: x, y: y, w: w }); }
         vlab += '<text class="calm-chart__vval" x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="middle">' + esc(txt) + '</text>';
       };
+      // rows are read across, so they are all exact or all short, never a mix
+      var allExact = vmode === 'rows' && barKs.every(function (k) { return tv[k].every(function (v) { return v == null || textW(fmt(v, o.format)) * 1.06 <= band - 11; }); });
       if (vmode === 'rows') barKs.forEach(function (k, ri) {
         for (var i = 0; i < n; i++) {
           if (tv[k][i] == null) continue;
-          var txt = fitLabel(tv[k][i], band - 11, 1.06), w = textW(txt) * 1.06 + 7, x = X(i) - w / 2, y = top + ph + 36 + ri * 17;
+          var txt = fmt(tv[k][i], o.format, !allExact), w = textW(txt) * 1.06 + 7, x = X(i) - w / 2, y = top + ph + 36 + ri * 17;
           vlab += '<rect class="calm-chart__vkey" x="' + r1(x) + '" y="' + (y - 9) + '" width="3" height="10" rx="1.5" style="--c:' + color(d.series[k].color, k, d.series.length === 1) + '"/>' +
             '<text class="calm-chart__vrow" x="' + r1(x + 7) + '" y="' + y + '">' + esc(txt) + '</text>';
         }
@@ -1335,6 +1350,30 @@
       var x = r1(X(i));
       svg += '<g class="calm-chart__ref" data-v style="--c:' + color(m.tone || 'muted') + '"><line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (top + ph) + '"/>' + (m.label ? '<text x="' + (x + 5) + '" y="' + (top + 10) + '">' + esc(m.label) + '</text>' : '') + '</g>';
     });
+    if (ends.length && this.p >= 1) {
+      var cumE = 0, putE = '';
+      ends.forEach(function (e) {
+        var s = d.series[e.k], v = S.vals[e.k][e.i], b = 0;
+        if (stacked && self.type === 'area') for (var q = 0; q < e.k; q++) if (vis[q]) b += S.vals[q][e.i] || 0;
+        e.c = color(s.color, e.k, d.series.length === 1); e.x = X(e.i); e.at = Y(b + v); e.y = e.at;
+        putE += '<circle class="calm-chart__dot" style="--c:' + e.c + '" cx="' + r1(e.x) + '" cy="' + r1(e.at) + '" r="3.5"/>';
+        // a forecast: also print where it starts from, usually today
+        var ff = s.forecastFrom;
+        if (ff != null && ff >= 0 && ff < e.i && tv[e.k][ff] != null && o.headline !== true) {
+          var fy2 = Y(b + S.vals[e.k][ff]), tx = fmt(tv[e.k][ff], s.format || o.format), w = textW(tx) * 1.17, xR = clamp(X(ff) - 8, left + w, W), hiY = fy2, loY = fy2;
+          for (var z = 0; z <= ff; z++) if (S.vals[e.k][z] != null && X(z) >= xR - w - 8) { hiY = Math.min(hiY, Y(b + S.vals[e.k][z])); loY = Math.max(loY, Y(b + S.vals[e.k][z])); }
+          putE += '<circle class="calm-chart__dot" style="--c:' + e.c + '" cx="' + r1(X(ff)) + '" cy="' + r1(fy2) + '" r="3.5"/>' +
+            '<text class="calm-chart__vval" x="' + r1(xR) + '" y="' + r1(hiY - 9 < top + 10 ? loY + 20 : hiY - 9) + '" text-anchor="end">' + esc(tx) + '</text>';
+        }
+      });
+      // keep the labels 15px apart, inside the plot
+      var ord = ends.slice().sort(function (a, b) { return a.y - b.y; });
+      ord.forEach(function (e, i) { e.y = Math.max(e.y, i ? ord[i - 1].y + 15 : top + 4); });
+      for (var oi = ord.length - 1; oi >= 0; oi--) ord[oi].y = Math.min(ord[oi].y, oi === ord.length - 1 ? top + ph - 2 : ord[oi + 1].y - 15);
+      var keyed2 = ends.length > 1;
+      ends.forEach(function (e) { putE += (keyed2 ? '<rect class="calm-chart__vkey" x="' + r1(left + pw + 9) + '" y="' + r1(e.y - 5) + '" width="3" height="10" rx="1.5" style="--c:' + e.c + '"/>' : '') + '<text class="calm-chart__vval" x="' + r1(left + pw + (keyed2 ? 16 : 10)) + '" y="' + r1(e.y) + '" dy="0.32em">' + esc(e.txt) + '</text>'; });
+      svg += '<g class="calm-chart__ends">' + putE + '</g>';
+    }
     svg += vvals; // value labels sit above reference lines
     if (spark && o.label) this.plot.title = o.label;
     return { svg: svg, h: H };
@@ -1371,12 +1410,11 @@
       var fill = '';
       if (mk && mk.partial) { var hid = this.id + 'h' + i; defs += hatch(hid, c); fill = ' style="fill:url(#' + hid + ')"'; }
       svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
-        '<text class="calm-chart__hlabel" x="0" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
+        '<text class="calm-chart__hlabel" x="' + (showV ? r1(labW - 12) + '" text-anchor="end' : '0') + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
         '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
         '<path class="calm-chart__bar"' + (mk ? ' data-mark' : '') + fill + ' d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
-        (showV
-          ? '<text class="calm-chart__hval" x="' + r1(sz.w) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em" text-anchor="end">' + esc(fmt(vals[i], o.format)) + '</text></g>'
-          : '<text class="calm-chart__hval" x="' + r1(labW + pw + 8) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>');
+        // up front, both columns hug the bars: labels end where the bar starts, values start where it ends
+        '<text class="calm-chart__hval" x="' + r1(labW + pw + (showV ? 12 : 8)) + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + esc(fmt(vals[i], o.format)) + '</text></g>';
     }
     // Reference lines cross every row; a label sits above the first row.
     lines.forEach(function (l) {
@@ -1438,9 +1476,18 @@
   Chart.prototype.heatmap = function (sz) {
     var o = this.o, d = this.data, vals = this.vals0(), days = d.labels.map(asDate);
     if (!days.length || !days[0]) return { svg: '', h: 0 };
+    // Phones: the latest weeks only, in cells big enough to see and touch, and a line that says what the colours show.
+    var narrow = this.showValues(sz.w), start = 0;
+    if (narrow) {
+      var fitW = Math.max(4, Math.floor((sz.w - 30) / 23)), lead = (days[0].getDay() + 6) % 7, allW = Math.ceil((vals.length + lead) / 7);
+      if (allW > fitW) start = (allW - fitW) * 7 - lead;
+      days = days.slice(start); vals = vals.slice(start);
+    }
+    this.host.toggleAttribute('data-values', narrow);
+    this.summarise(narrow, start);
     var first = days[0], off = (first.getDay() + 6) % 7, cells = vals.length + off, weeks = Math.ceil(cells / 7);
     var left = 30, top = 18, gap = o.gap != null ? o.gap : 3;
-    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || 18);
+    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || (narrow ? 24 : 18));
     var max = o.max || Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1])), steps = 5;
     var svg = '<g class="calm-chart__axis">' + ['Mon', '', 'Wed', '', 'Fri', '', ''].map(function (l, i) { return l ? '<text x="0" y="' + r1(top + i * (cs + gap) + cs / 2) + '" dy="0.32em">' + l + '</text>' : ''; }).join('');
     var lastM = -1, lastX = null;
@@ -1452,14 +1499,14 @@
     vals.forEach(function (v, i) {
       var k = i + off, x = left + Math.floor(k / 7) * (cs + gap), y = top + (k % 7) * (cs + gap);
       var lvl = v == null ? -1 : v <= 0 ? 0 : Math.min(steps - 1, Math.ceil(v / max * (steps - 1)));
-      svg += '<rect class="calm-chart__cell" data-i="' + i + '" data-l="' + lvl + '" x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" rx="' + Math.min(4, cs / 4) + '"/>';
+      svg += '<rect class="calm-chart__cell" data-i="' + (i + start) + '" data-l="' + lvl + '" x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" rx="' + Math.min(4, cs / 4) + '"/>';
     });
     svg += '</g>';
     var ly = top + 7 * (cs + gap) + 8, lx = left;
     svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
     for (var s = 0; s < steps; s++) svg += '<rect class="calm-chart__cell" data-l="' + s + '" x="' + (lx + 34 + s * 14) + '" y="' + ly + '" width="11" height="11" rx="3"/>';
     svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>';
-    this.geo = { heat: true, cs: cs, gap: gap, left: left, top: top, off: off };
+    this.geo = { heat: true, cs: cs, gap: gap, left: left, top: top, off: off - start, start: start };
     this.plot.style.opacity = String(this.p < 1 ? 0.2 + this.p * 0.8 : 1);
     return { svg: svg, h: ly + 16 };
   };
@@ -1507,7 +1554,7 @@
         return -1;
       }
       if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
-      if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= 0 && k < self.vals0().length ? k : -1; }
+      if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= g.start && k < self.vals0().length ? k : -1; }
       if (g.scatter) { var best = -1, bd = 24 * 24; g.pts.forEach(function (p, i) { var dd = (p.x - pt.x) * (p.x - pt.x) + (p.y - pt.y) * (p.y - pt.y); if (dd < bd) { bd = dd; best = i; } }); return best; }
       if (pt.x < g.left - 6 || pt.x > g.left + g.pw + 6) return -1;
       if (g.band) return clamp(Math.floor((pt.x - g.left) / g.band), 0, g.n - 1);
@@ -1547,11 +1594,49 @@
   };
   Chart.prototype.speakable = function () {
     var self = this, plot = this.plot, list = plot.querySelector(':scope > .calm-chart__sr'), live = plot.querySelector(':scope > .calm-chart__live');
-    if (this.type !== 'bar') { if (list) list.remove(); if (live) live.remove(); this.svg.removeAttribute('aria-hidden'); return; }
+    this.headline();
+    if (['bar', 'line', 'area', 'heatmap'].indexOf(this.type) < 0) { if (list) list.remove(); if (live) live.remove(); this.svg.removeAttribute('aria-hidden'); return; }
     if (!list) { list = doc.createElement('ul'); list.className = 'calm-chart__sr calm-visually-hidden'; plot.appendChild(list); }
     if (!live) { live = doc.createElement('div'); live.className = 'calm-chart__live calm-visually-hidden'; live.setAttribute('aria-live', 'polite'); plot.appendChild(live); }
     plot.setAttribute('role', 'group'); this.svg.setAttribute('aria-hidden', 'true');
-    list.innerHTML = this.data.labels.map(function (_, i) { return '<li>' + esc(self.describe(i)) + '</li>'; }).join('');
+    // Bars: one entry each. Lines: one per series, with its latest value and range.
+    var entries = this.type === 'heatmap' ? [] : this.type === 'bar' ? this.data.labels.map(function (_, i) { return self.describe(i); }) : this.data.series.map(function (s, k) {
+      if (self.hidden[k]) return ''; var i = self.latest(k); if (i < 0) return '';
+      var f = s.format || self.o.format, vs = s.values.filter(function (v) { return v != null; }), ff = s.forecastFrom, out = s.name + ', ';
+      if (ff != null && ff < i && s.values[ff] != null) out += fmt(s.values[ff], f) + ' on ' + fmtLabel(self.data.labels[ff], 'long') + ', forecast ';
+      return out + fmt(s.values[i], f) + (ff != null && ff < i ? ' by ' : ' at ') + fmtLabel(self.data.labels[i], 'long') + ', highest ' + fmt(Math.max.apply(null, vs), f) + ', lowest ' + fmt(Math.min.apply(null, vs), f);
+    });
+    list.innerHTML = entries.filter(Boolean).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+  };
+  // Heatmap: "Last 12 weeks · most on Saturdays, $84 on average · highest $150 on 12 Dec". options.summary: true, false or your words.
+  Chart.prototype.summarise = function (auto, start) {
+    var o = this.o, el = this.host.querySelector(':scope > .calm-chart__summary'), want = o.summary != null ? o.summary : auto, text = '';
+    if (typeof want === 'string') text = want;
+    else if (want) {
+      var vals = this.vals0(), labels = this.data.labels, by = [0, 0, 0, 0, 0, 0, 0], cnt = by.slice(), hi = -1;
+      for (var i = start; i < vals.length; i++) { var dt = asDate(labels[i]); if (vals[i] == null || !dt) continue; by[dt.getDay()] += vals[i]; cnt[dt.getDay()]++; if (hi < 0 || vals[i] > vals[hi]) hi = i; }
+      var avg = by.map(function (v, k) { return cnt[k] ? v / cnt[k] : -Infinity; }), top = avg.indexOf(Math.max.apply(null, avg));
+      if (hi >= 0) text = (start ? 'Last ' + Math.ceil((vals.length - start) / 7) + ' weeks · ' : '') + 'most on ' + WDS[top] + ', ' + fmt(o.format === 'currency' ? Math.round(avg[top]) : avg[top], o.format) + ' on average · highest ' + fmt(vals[hi], o.format) + ' on ' + fmtLabel(labels[hi]);
+      text = text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    if (!text) { if (el) el.remove(); return; }
+    if (!el) { el = doc.createElement('p'); el.className = 'calm-chart__summary'; this.host.appendChild(el); }
+    if (el.__t !== text) { el.__t = text; el.textContent = text; }
+  };
+  // Index of a series' last value.
+  Chart.prototype.latest = function (k) { var v = (this.data.series[k] || { values: [] }).values, i = v.length - 1; while (i >= 0 && v[i] == null) i--; return i; };
+  // options.headline: the number that matters, big, above the chart. true uses the latest value of the first series
+  // (or where its forecast starts, with the forecast beside it); { value, note } says it in your words.
+  Chart.prototype.headline = function () {
+    var h = this.o.headline, el = this.host.querySelector(':scope > .calm-chart__headline'), s = this.data.series[0], i = this.latest(0);
+    if (!h || h === true && (!s || i < 0)) { if (el) el.remove(); return; }
+    var f = s && s.format || this.o.format, labels = this.data.labels, value = h.value, note = h.note || '';
+    if (h === true) {
+      var ff = s.forecastFrom, fc = ff != null && ff < i && s.values[ff] != null, at = fc ? ff : i;
+      value = fmt(s.values[at], f); note = fmtLabel(labels[at]) + (fc ? ' · ' + fmt(s.values[i], f) + ' forecast by ' + fmtLabel(labels[i]) : '');
+    }
+    if (!el) { el = doc.createElement('div'); el.className = 'calm-chart__headline'; el.innerHTML = '<b></b><span></span>'; this.host.insertBefore(el, this.host.firstChild); }
+    el.firstChild.textContent = value; el.lastChild.textContent = note;
   };
   Chart.prototype.announce = function () {
     var live = this.plot.querySelector(':scope > .calm-chart__live');
@@ -1567,6 +1652,7 @@
   Chart.prototype.hover = function (i, redraw) {
     var self = this, o = this.o, d = this.data, g = this.geo, tip = this.tip, over = '';
     if (this.type === 'sparkline' || this.type === 'gauge' || !g) i = -1;
+    if (g && g.heat && i >= 0 && i < g.start) i = g.start;
     if (i === this.active && !redraw) return;
     this.active = i;
     [].forEach.call(this.svg.querySelectorAll('[data-active]'), function (el) { el.removeAttribute('data-active'); });

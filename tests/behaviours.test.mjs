@@ -526,18 +526,20 @@ const collisions = (page, sel) => page.evaluate((sel) => {
 }, sel);
 const texts = (page, sel) => page.locator(sel).allTextContents();
 
-test('bars on a phone: rows print right-aligned values, a labelled average line, tones and a hatch', async () => {
+test('bars on a phone: rows print values that start after the bar and labels that end before it, a labelled average line, tones and a hatch', async () => {
   const page = await open('<div id="c"></div>', { mobile: true });
   const over = (value) => ({ value, tone: 'warning', note: 'over average' });
   await drawBars(page, '#c', [{ name: 'Eating out', values: [212, 198, 340, 265, 236, over(12345), over(402), { value: 96, partial: true }] }], { horizontal: true, lines: [{ value: 374, label: 'Avg $374' }] });
   assert.deepEqual(await texts(page, '#c .calm-chart__hval'), ['$212', '$198', '$340', '$265', '$236', '$12,345', '$402', '$96']);
   const r = await page.evaluate(() => ({
-    rights: [...new Set([...document.querySelectorAll('#c .calm-chart__hval')].map((t) => Math.round(t.getBoundingClientRect().right)))],
+    starts: [...new Set([...document.querySelectorAll('#c .calm-chart__hval')].map((t) => t.getAttribute('x') + (t.getAttribute('text-anchor') || 'start')))],
+    ends: [...new Set([...document.querySelectorAll('#c .calm-chart__hlabel')].map((t) => t.getAttribute('x') + t.getAttribute('text-anchor')))],
     nodes: [...document.querySelectorAll('#c .calm-chart__hval')].every((t) => t.childNodes.length === 1),
     tones: [...document.querySelectorAll('#c .calm-chart__hrow')].map((g) => g.style.getPropertyValue('--c')),
     hatched: [...document.querySelectorAll('#c .calm-chart__hrow .calm-chart__bar')].map((b) => /url\(/.test(b.style.fill)),
     line: document.querySelectorAll('#c .calm-chart__ref line').length, label: document.querySelector('#c .calm-chart__ref text').textContent }));
-  assert.equal(r.rights.length, 1, 'one right edge');
+  assert.equal(r.starts.length, 1); assert.match(r.starts[0], /start$/);
+  assert.equal(r.ends.length, 1); assert.match(r.ends[0], /end$/);
   assert.ok(r.nodes, 'each amount is one text node');
   assert.deepEqual(r.tones.map((t) => t === 'var(--calm-warning)'), [false, false, false, false, false, true, true, false]);
   assert.deepEqual(r.hatched, [false, false, false, false, false, false, false, true]);
@@ -558,6 +560,8 @@ test('bars on a phone: no chart is left without numbers, whatever fits', async (
   // side by side: a row per series under the months
   await drawBars(page, '#b', [{ name: 'In', values: [8450, 8450, 8450, 8450, 8450, 8450] }, { name: 'Out', values: [6200, 5900, 7100, 6650, 6010, 4200] }], {}, M);
   assert.equal(await page.locator('#b .calm-chart__vrow').count(), 12);
+  const rows = await texts(page, '#b .calm-chart__vrow');
+  assert.equal(new Set(rows.map((t) => /K$/.test(t))).size, 1, `all exact or all short: ${rows}`);
   // too many: the highest and the latest, and the axis stays
   await drawBars(page, '#c', [{ name: 'Spent', values: [4980, 5120, 4860, 12345, 5010, 2640, 980, 1200, 4500, 4200, 3900, 800] }], {}, Y);
   assert.deepEqual(await texts(page, '#c .calm-chart__vval'), ['$12.3K', '$800']);
@@ -597,6 +601,71 @@ test('bars: one screen reader entry per bar with its words, arrow keys read it, 
   await page.waitForFunction(() => document.querySelector('#c .calm-chart__hval').textContent === '$•••');
   assert.equal(await page.evaluate(() => /\$\d/.test(document.getElementById('c').textContent)), false);
   assert.equal(await page.locator('#c .calm-chart__sr li').nth(1).textContent(), '8–14 Dec, $•••, over average');
+  await done(page);
+});
+
+// ---------- Lines, heatmap, touch and header on a phone ----------
+test('lines on a phone: the latest value ends each line, a forecast also prints where it starts, nothing collides', async () => {
+  const page = await open('<div id="a"></div><div id="b"></div>', { mobile: true });
+  await page.evaluate(() => {
+    const labels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], options = { format: 'currency', animate: false };
+    Calm.chart('#a', { type: 'line', data: { labels, series: [{ name: 'This year', values: [100, 300, 500, 900, 1200, 1500] }, { name: 'Last year', values: [90, 310, 480, 870, 1210, null] }] }, options });
+    Calm.chart('#b', { type: 'area', data: { labels, series: [{ name: 'Balance', values: [16500, 14300, 18200, 17100, 15900, 19680], forecastFrom: 3 }] }, options: { ...options, marks: [{ at: 3, label: 'Today' }] } });
+  });
+  assert.deepEqual(await texts(page, '#a .calm-chart__vval'), ['$1,500', '$1,210']);
+  assert.equal(await page.locator('#a .calm-chart__vkey').count(), 2); // colour keys tell them apart
+  assert.deepEqual(await texts(page, '#b .calm-chart__vval'), ['$17,100', '$19,680']);
+  for (const id of ['#a', '#b']) assert.deepEqual(await collisions(page, id), [], id);
+  assert.deepEqual(await texts(page, '#b .calm-chart__sr li'), ['Balance, $17,100 on Oct, forecast $19,680 by Dec, highest $19,680, lowest $14,300']);
+  await done(page);
+});
+
+test('headline: the latest value and its forecast, or your own words; hidden amounts mask it', async () => {
+  const page = await open('<div id="a"></div>', { html: 'data-calm-privacy="shown"' });
+  await page.evaluate(() => { window.c = Calm.chart('#a', { type: 'area', data: { labels: ['2026-12-01', '2026-12-21', '2026-12-30'], series: [{ name: 'Balance', values: [16500, 17100, 19680], forecastFrom: 1 }] }, options: { format: 'currency', headline: true, animate: false } }); });
+  const read = () => page.locator('#a .calm-chart__headline').evaluate((h) => [...h.children].map((c) => c.textContent));
+  assert.deepEqual(await read(), ['$17,100', '21 Dec · $19,680 forecast by 30 Dec']);
+  await page.evaluate(() => Calm.privacy(true));
+  assert.deepEqual(await read(), ['$•••', '21 Dec · $••• forecast by 30 Dec']);
+  await page.evaluate(() => { Calm.privacy(false); c.update(null, { headline: { value: 'Safe', note: 'until payday' } }); });
+  assert.deepEqual(await read(), ['Safe', 'until payday']);
+  await page.evaluate(() => c.update(null, { headline: false }));
+  assert.equal(await page.locator('#a .calm-chart__headline').count(), 0);
+  await done(page);
+});
+
+test('heatmap on a phone: the latest weeks in bigger cells, with a line that says the busiest day', async () => {
+  const page = await open('<div id="a"></div>', { mobile: true });
+  await page.evaluate(() => {
+    const labels = [], values = []; // Monday 3 Aug 2026, 20 weeks; Saturdays 80, the last one 95
+    for (let i = 0; i < 140; i++) { const d = new Date(Date.UTC(2026, 7, 3 + i)); labels.push(d.toISOString().slice(0, 10)); values.push(d.getUTCDay() === 6 ? (i > 133 ? 95 : 80) : 20); }
+    Calm.chart('#a', { type: 'heatmap', data: { labels, values }, options: { format: 'currency', animate: false } });
+  });
+  const cells = await page.locator('#a .calm-chart__cell[data-i]').evaluateAll((cs) => cs.map((c) => [+c.dataset.i, c.getBoundingClientRect().width]));
+  assert.ok(cells[0][1] >= 20, `cells ${cells[0][1]}px`);
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells.at(-1)[0], 139); // ends on the last day
+  assert.match(await page.locator('#a .calm-chart__summary').textContent(), new RegExp(`^Last ${cells.length / 7} weeks · most on Saturdays, \\$81 on average · highest \\$95 on 19 Dec$`));
+  await page.locator('#a .calm-chart__cell[data-i="138"]').click();
+  assert.match(await page.locator('#a .calm-chart__tip').textContent(), /Sat 19 Dec 2026.*\$95/);
+  await page.focus('#a .calm-chart__plot'); await page.keyboard.press('Home');
+  assert.equal(await page.locator('#a .calm-chart__cell[data-active]').getAttribute('data-i'), String(cells[0][0]));
+  await done(page);
+});
+
+test('touch: small controls answer to a 44px area; the header puts its ask field on its own line on a phone', async () => {
+  const page = await open(`<header class="calm-header"><button class="calm-btn">Home</button><div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask"></div><div class="calm-header__actions"><button class="calm-btn">All</button></div></header>
+    <div style="height:60px"></div><button class="calm-btn" data-size="sm" id="sm">Small</button><div style="height:60px"></div>
+    <div class="calm-seg" id="seg"><button class="calm-seg__opt" aria-pressed="true">Week</button><button class="calm-seg__opt" aria-pressed="false">Month</button></div>`, { mobile: true });
+  const r = await page.evaluate(() => {
+    const reach = (el) => { const b = el.getBoundingClientRect(), x = b.left + b.width / 2; let t = b.top, u = b.bottom; while (document.elementFromPoint(x, t - 1) === el) t--; while (document.elementFromPoint(x, u) === el) u++; return u - t; };
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    return { sm: reach(document.getElementById('sm')), seg: reach(document.querySelector('.calm-seg__opt')), askBelow: box('.calm-header__ask').top >= box('.calm-header__actions').bottom, askW: box('.calm-header__ask').width, scroll: document.documentElement.scrollWidth <= innerWidth };
+  });
+  assert.ok(r.sm >= 43 && r.seg >= 43, `reach ${r.sm} and ${r.seg}`);
+  assert.ok(r.askBelow && r.askW > 300 && r.scroll);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  assert.equal(await page.evaluate(() => Math.abs(document.querySelector('.calm-header__ask').getBoundingClientRect().top - document.querySelector('.calm-header__actions').getBoundingClientRect().top) < 12), true);
   await done(page);
 });
 

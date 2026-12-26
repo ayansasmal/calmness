@@ -41,3 +41,19 @@
   var start = function () { doc.body.insertBefore(bar, doc.body.firstChild); };
   if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
 })();
+
+// Device frames (mockups, voice concept) shrink to fit a narrow window instead of making the page scroll sideways.
+(function () {
+  function fit() {
+    document.querySelectorAll('.mk-frame').forEach(function (f) {
+      f.style.removeProperty('--s');
+      var cs = getComputedStyle(f), px = function (k) { return parseFloat(cs.getPropertyValue(k)) || 0; }, page = f.closest('.mk-page'); if (!page || !px('--w')) return;
+      var pc = getComputedStyle(page), room = page.clientWidth - parseFloat(pc.paddingLeft) - parseFloat(pc.paddingRight);
+      var s = Math.min(px('--s'), (room - 2 * px('--bezel')) / px('--w'));
+      if (s < px('--s')) f.style.setProperty('--s', String(s));
+      var base = f.parentElement.querySelector('.mk-mac-base'); if (base) base.style.width = Math.min(room, f.offsetWidth + 92) + 'px';
+    });
+  }
+  var start = function () { if (document.querySelector('.mk-frame')) { fit(); addEventListener('resize', fit); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

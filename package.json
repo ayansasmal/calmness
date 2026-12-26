@@ -1,6 +1,6 @@
 {
   "name": "calmness",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "CALMness \u2014 Common App Language & Motion. A design system for personal apps across iPhone, iPad, Raspberry Pi kiosk and MacBook.",
   "type": "module",

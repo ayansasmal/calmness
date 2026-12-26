@@ -1,6 +1,6 @@
 {
   "name": "@calmness/tokens",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "CALMness design tokens: W3C DTCG source plus generated CSS variables and TypeScript constants.",
   "type": "module",
   "exports": { ".": "./dist/tokens.ts", "./tokens.css": "./dist/tokens.css", "./tokens.json": "./tokens.json" },

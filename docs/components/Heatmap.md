@@ -9,4 +9,5 @@ Calm.chart('#days', { type: 'heatmap', data: { labels: ['2026-08-03', …], valu
 
 - `null` means no data (sunken cell); `0` is the lightest filled level.
 - `max` fixes the top of the scale (otherwise the largest value); `color` changes the hue; `cell` caps the cell size (18px).
-- Hover or arrow keys show the day and value.
+- **On a phone** it shows the latest weeks that fit, in cells about 20px or larger, and adds a line saying what the colours show: "Last 12 weeks · most on Saturdays, $84 on average · highest $150 on 12 Dec". `summary: true`, `false` or your own words decides the line.
+- Hover, drag or the arrow keys show the day and value; screen readers hear it.

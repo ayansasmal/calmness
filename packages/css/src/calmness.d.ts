@@ -85,8 +85,13 @@ export interface CalmChartOptions {
   animate?: boolean;
   stacked?: boolean;
   horizontal?: boolean;
+  /** The number that matters, big, above the chart. true: the latest value of the first series, with its forecast; or your own words. */
+  headline?: boolean | { value: string; note?: string };
+  /** Heatmap: a line under it saying which day is busiest and the highest value. On by itself on phones; or your own words. */
+  summary?: boolean | string;
   /**
-   * Bar charts: print the values, so nothing needs a tap. Left out, it is on when the chart is under 600px wide or the
+   * Print the values, so nothing needs a tap: on bars, at the end of each line or area, and as bigger cells with a summary
+   * on a heatmap (the latest weeks that fit). Left out, it is on when the chart is under 600px wide or the
    * screen is touch-only (and the chart is at least 120px tall). true or false decides it.
    */
   values?: boolean;

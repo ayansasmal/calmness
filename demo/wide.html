@@ -7,8 +7,6 @@
 <link rel="stylesheet" href="../packages/css/dist/calmness.css">
 <script src="site-nav.js" defer></script>
 <style>
-  .board-bar { display: flex; align-items: center; gap: var(--calm-space-3); padding: var(--calm-space-2) var(--calm-space-4); border-bottom: 1px solid var(--calm-line-subtle); background: var(--calm-surface-1); }
-  .board-bar .calm-search { flex: 1; }
   .board-tile { display: flex; flex-direction: column; gap: var(--calm-space-1); text-decoration: none; color: inherit; min-height: 100%; }
   .board-tile .calm-icon { width: 16px; height: 16px; color: var(--calm-ink-faint); }
   .board-spark { margin-top: auto; padding-top: var(--calm-space-2); }
@@ -16,11 +14,11 @@
 </style>
 </head>
 <body>
-  <header class="board-bar">
+  <header class="calm-header">
     <button class="calm-btn" data-variant="ghost"><i data-icon="house"></i>Home</button>
-    <div class="calm-search" data-standalone data-placeholder="Ask, for example: eating out last 3 months"></div>
-    <button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button>
-    <button class="calm-btn" data-variant="ghost" popovertarget="all-places" aria-haspopup="menu"><i data-icon="layers"></i>All</button>
+    <div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask, for example: eating out last 3 months"></div>
+    <div class="calm-header__actions"><button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button>
+    <button class="calm-btn" data-variant="ghost" popovertarget="all-places" aria-haspopup="menu"><i data-icon="layers"></i>All</button></div>
   </header>
   <!-- One menu: a pointed bubble under the All button, and from 1600px wide an always-visible sidebar. -->
   <div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1600">

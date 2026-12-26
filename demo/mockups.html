@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../packages/css/dist/calmness.candidates.css">
 <style>
   body { background: var(--calm-slate-3); }
-  .mk-page { max-width: 1440px; margin: 0 auto; padding: 48px 32px 80px; display: flex; flex-direction: column; gap: 56px; }
+  .mk-page { max-width: 1440px; margin: 0 auto; padding: 48px clamp(16px, 3vw, 32px) 80px; display: flex; flex-direction: column; gap: 56px; }
   .mk-intro { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
   .mk-row { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; justify-content: center; }
   .mk-device { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -18,17 +18,23 @@
   .mk-viewport { width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); overflow: hidden; border-radius: calc(var(--r) - var(--bezel)); }
   .mk-screen { width: var(--w); height: var(--h); transform: scale(var(--s)); transform-origin: 0 0; overflow: hidden auto; background: var(--calm-page); color: var(--calm-ink); font-size: var(--calm-body-size); line-height: 1.6; scrollbar-width: none; }
   .mk-screen::-webkit-scrollbar { display: none; }
-  .mk-mac { --w: 1280px; --h: 800px; --s: .72; --bezel: 14px; --r: 18px; }
-  .mk-mac-base { width: calc(1280px * .72 + 120px); height: 16px; background: linear-gradient(#d6d7dc, #a9abb3); border-radius: 0 0 14px 14px; margin-top: -2px; }
-  .mk-ipad { --w: 820px; --h: 1180px; --s: .5; --bezel: 16px; --r: 30px; }
+  .mk-mac { --w: 1728px; --h: 1080px; --s: .6; --bezel: 14px; --r: 18px; }
+  .mk-mac-base { width: calc(1728px * .6 + 120px); max-width: 100%; height: 16px; background: linear-gradient(#d6d7dc, #a9abb3); border-radius: 0 0 14px 14px; margin-top: -2px; }
+  .mk-ipad { --w: 1024px; --h: 1366px; --s: .46; --bezel: 16px; --r: 30px; }
   .mk-iphone { --w: 390px; --h: 844px; --s: .66; --bezel: 11px; --r: 44px; }
   .mk-pi { --w: 720px; --h: 1280px; --s: .42; --bezel: 22px; --r: 14px; }
   .mk-pi .mk-frame { background: #1a1a1d; }
   /* inside screens */
-  .mk-shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
-  .mk-shell .calm-sidenav { position: sticky; height: 800px; translate: none; visibility: visible; box-shadow: none; }
-  .mk-main { padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-  .mk-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  .mk-shell { --calm-dock-w: 272px; display: grid; grid-template-columns: var(--calm-dock-w) minmax(0, 1fr); min-height: 100%; }
+  .mk-shell > .calm-menu[data-docked] { position: sticky; top: 0; height: 1080px; }
+  .mk-main { container: calm-content / inline-size; padding: 20px 28px 40px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .mk-iphone .mk-main { padding: 12px 16px 28px; }
+  .mk-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  /* these frames are drawn inside a wider page, so the phone header is asked for by hand */
+  .mk-iphone .calm-header:has(> .calm-header__ask) { height: auto; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+  .mk-iphone .calm-header > .calm-header__ask { order: 9; flex: 1 0 100%; max-width: none; }
+  .mk-intro a:not(.calm-btn) { color: var(--calm-accent-11); }
+  .mk-look { display: flex; justify-content: space-between; gap: 12px; }
   .mk-phone-body { padding: 8px 18px 24px; display: flex; flex-direction: column; gap: 16px; }
   .mk-status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-weight: 700; font-size: 15px; }
   .mk-slide { min-height: 130px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-radius: var(--calm-radius-lg); background: var(--calm-accent-3); color: var(--calm-accent-12); }
@@ -42,92 +48,34 @@
 <div class="mk-page">
   <header class="mk-intro">
     <span class="calm-label calm-muted">CALMness · mockups</span>
-    <h1 class="calm-title-1">Four apps, four screens, one system</h1>
-    <p class="calm-muted">Every screen below is built from the real CALMness CSS and behaviours, live, not pictures. Each frame changes only three attributes: <code>data-app</code> (accent), <code>data-density</code> (device) and <code>data-theme</code>. Scroll inside the screens; tap tiles, tabs and switches.</p>
+    <h1 class="calm-title-1">One system on every screen</h1>
+    <p class="calm-muted">Live screens, built from the real CALMness CSS and behaviours. Fintuition’s Today page is the same markup on all three devices: the header, the board and the charts rearrange themselves. Scroll inside a screen; tap tiles, tabs and switches. For a desktop monitor, open <a href="wide.html">Wide screen</a>.</p>
     <div class="calm-row" style="margin-top:8px">
       <a class="calm-btn" data-variant="soft" href="voice.html"><i data-icon="mic"></i>Voice-first concept</a>
       <div class="calm-seg" id="theme"><button class="calm-seg__opt" value="light" aria-pressed="true">Light</button><button class="calm-seg__opt" value="dark" aria-pressed="false">Dark</button></div>
     </div>
   </header>
 
-  <!-- MacBook · Fintuition -->
-  <div class="mk-device">
-    <div class="mk-frame mk-mac"><div class="mk-viewport">
-      <div class="mk-screen" data-app="fintuition" data-density="compact" data-theme-target>
-        <div class="mk-shell">
-          <nav class="calm-sidenav">
-            <div class="calm-sidenav__brand"><span class="calm-header__mark">F</span><span class="calm-sidenav__text">Fintuition</span></div>
-            <a class="calm-sidenav__item" href="#" aria-current="page"><i data-icon="house"></i>Overview</a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-sidenav__count">248</span></a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="wallet"></i>Budgets</a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="calendar"></i>Subscriptions<span class="calm-sidenav__count">7</span></a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="trending-up"></i>Forecast</a>
-            <div class="calm-sidenav__section">Accounts</div>
-            <a class="calm-sidenav__item" href="#"><i data-icon="piggy-bank"></i>Northbank Everyday</a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a>
-            <a class="calm-sidenav__item" href="#"><i data-icon="piggy-bank"></i>Pocket Spend</a>
-          </nav>
-          <div>
-            <header class="calm-header" style="position:sticky">
-              <div class="calm-header__brand">December 2026</div>
-              <div class="calm-header__spacer"></div>
-              <div class="calm-seg"><button class="calm-seg__opt" aria-pressed="false">Week</button><button class="calm-seg__opt" aria-pressed="true">Month</button><button class="calm-seg__opt" aria-pressed="false">Year</button></div>
-              <span class="calm-field__control" style="width:210px"><span class="calm-field__affix"><i data-icon="calendar"></i></span><input aria-label="Date range" data-calm-date="range" data-value="2026-12-01" data-end="2026-12-31"></span>
-              <button class="calm-btn" data-variant="ghost" data-icon-only aria-label="Search" data-calm-tip="Search transactions"><i data-icon="search"></i></button>
-              <button class="calm-btn" data-variant="primary"><i data-icon="plus"></i>Add budget</button>
-              <button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button>
-              <span class="calm-avatar">JM</span>
-            </header>
-            <main class="mk-main">
-              <div class="calm-grid" style="--_min:180px">
-                <div class="calm-card"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value" data-calm-sensitive data-calm-count="2140.35" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>−8.2% vs Nov</span></div><div data-calm-sensitive data-calm-chart="sparkline" data-height="28"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
-                <div class="calm-card"><div class="calm-stat"><span class="calm-stat__label">Income</span><span class="calm-stat__value" data-calm-sensitive data-calm-count="10400" data-prefix="$"></span><span class="calm-stat__delta" data-dir="flat">Same as Nov</span></div></div>
-                <div class="calm-card"><div class="calm-stat"><span class="calm-stat__label">Saved</span><span class="calm-stat__value" data-calm-sensitive data-calm-count="610" data-prefix="$"></span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i><span data-calm-sensitive>+$120</span></span></div><div data-calm-sensitive data-calm-chart="sparkline" data-height="28"><script type="application/json">{"values":[380,420,410,455,490,470,530,560,590,610],"options":{"color":"gain"}}</script></div></div>
-                <div class="calm-card" style="flex-direction:row;align-items:center"><div class="calm-ring" data-value="0.71" data-size="72" data-stroke="7"><span class="calm-num" style="font-weight:700">71%</span></div><div class="calm-stat" style="flex:1"><span class="calm-stat__label">Budget used</span><span class="calm-caption">12 days left</span></div></div>
-              </div>
-              <div class="mk-two" style="grid-template-columns:1.6fr 1fr">
-                <div class="calm-card"><div class="calm-card__head"><span class="calm-card__title">Balance</span><span class="calm-caption calm-muted">Forecast to 19 Jan</span></div><div id="mk-balance" data-calm-sensitive></div></div>
-                <div class="calm-card"><span class="calm-card__title">By category</span><div id="mk-donut" data-calm-sensitive></div></div>
-              </div>
-              <div class="mk-two">
-                <div class="calm-card">
-                  <div class="calm-card__head"><span class="calm-card__title">Recent transactions</span><button class="calm-btn" data-size="sm" popovertarget="mk-sort">Newest first <i data-icon="chevron-down"></i></button></div>
-                  <div class="calm-menu" popover id="mk-sort" role="menu"><button class="calm-menu__item" role="menuitemradio" aria-checked="true">Newest first</button><button class="calm-menu__item" role="menuitemradio" aria-checked="false">Largest amount</button></div>
-                  <div class="calm-table-wrap" style="border:0">
-                    <table class="calm-table"><thead><tr><th data-sort="text">Merchant</th><th data-sort="text">Category</th><th data-sort="number" data-num>Amount</th></tr></thead><tbody>
-                      <tr><td>Woolworths Metro</td><td><span class="calm-badge" data-tone="accent">Groceries</span></td><td data-num data-value="-84.12" style="color:var(--calm-loss)"><span data-calm-sensitive>−$84.12</span></td></tr>
-                      <tr><td>Opal top-up</td><td><span class="calm-badge">Transport</span></td><td data-num data-value="-40"><span data-calm-sensitive>−$40.00</span></td></tr>
-                      <tr><td>Salary</td><td><span class="calm-badge" data-tone="success">Income</span></td><td data-num data-value="5200" style="color:var(--calm-gain)"><span data-calm-sensitive>+$5,200.00</span></td></tr>
-                      <tr><td>Spotify</td><td><span class="calm-badge" data-tone="warning">Subscription</span></td><td data-num data-value="-13.99"><span data-calm-sensitive>−$13.99</span></td></tr>
-                      <tr><td>Harris Farm</td><td><span class="calm-badge" data-tone="accent">Groceries</span></td><td data-num data-value="-56.3"><span data-calm-sensitive>−$56.30</span></td></tr>
-                    </tbody></table>
-                  </div>
-                </div>
-                <div class="calm-stack">
-                  <div class="calm-card">
-                    <span class="calm-card__title">Budgets</span>
-                    <div class="calm-bar" data-value="0.62"><div class="calm-bar__meta"><span>Groceries</span><span><span data-calm-sensitive>$620</span> / <span data-calm-sensitive>$1,000</span></span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
-                    <div class="calm-bar" data-value="0.88" data-tone="warning"><div class="calm-bar__meta"><span>Eating out</span><span><span data-calm-sensitive>$352</span> / <span data-calm-sensitive>$400</span></span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
-                    <div class="calm-bar" data-value="1" data-tone="danger"><div class="calm-bar__meta"><span>Shopping</span><span><span data-calm-sensitive>$318</span> / <span data-calm-sensitive>$300</span></span></div><div class="calm-bar__track"><div class="calm-bar__fill"></div></div></div>
-                  </div>
-                  <div class="calm-card">
-                    <span class="calm-card__title">Activity</span>
-                    <ol class="calm-activity">
-                      <li class="calm-activity__item" data-tone="success"><span class="calm-activity__dot"><i data-icon="piggy-bank"></i></span><div><div class="calm-activity__title">Round-up saved <span data-calm-sensitive>$4.20</span></div><div class="calm-activity__body">6 purchases today</div></div><span class="calm-activity__time">2 min</span></li>
-                      <li class="calm-activity__item" data-tone="warning"><span class="calm-activity__dot"><i data-icon="triangle-alert"></i></span><div><div class="calm-activity__title">Eating out at 88%</div><div class="calm-activity__body"><span data-calm-sensitive>$48</span> left, 12 days</div></div><span class="calm-activity__time">1 h</span></li>
-                    </ol>
-                  </div>
-                </div>
-              </div>
-            </main>
-            <footer class="calm-footer" data-compact><div class="calm-footer__bottom"><span>Fintuition 0.4 · last synced 2 min ago</span><div class="calm-footer__meta"><a href="#">Privacy</a><a href="#">Help</a></div></div></footer>
-          </div>
-        </div>
-      </div>
-    </div></div>
-    <div class="mk-mac-base"></div>
-    <div class="mk-caption"><span class="calm-title-3">Fintuition · 16" MacBook</span><span class="calm-caption">data-app="fintuition" · compact density · tide accent</span></div>
+  <!-- Fintuition: one Today screen, three devices. Drawn by the script below. -->
+  <div class="mk-row">
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable" data-theme-target data-screen="today-phone"></div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Today · iPhone</span><span class="calm-caption">One column. The ask field has its own line.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-iphone"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable" data-theme-target data-screen="detail-phone"></div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Eating out · iPhone</span><span class="calm-caption">Every number is printed: nothing needs a tap.</span></div>
+    </div>
+    <div class="mk-device">
+      <div class="mk-frame mk-ipad"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable" data-theme-target data-screen="today-ipad"></div></div></div>
+      <div class="mk-caption"><span class="calm-title-3">Today · 12.9&quot; iPad</span><span class="calm-caption">Three columns, held a little further away.</span></div>
+    </div>
   </div>
+  <div class="mk-device">
+      <div class="mk-frame mk-mac"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="compact" data-theme-target data-screen="today-mac"></div></div></div>
+      <div class="mk-mac-base"></div>
+      <div class="mk-caption"><span class="calm-title-3">Today · 16&quot; MacBook</span><span class="calm-caption">All stays open as a sidebar. More tiles per row.</span></div>
+    </div>
 
   <div class="mk-row">
     <!-- iPhone · Sous -->
@@ -165,10 +113,9 @@
             <label class="calm-switch"><button class="calm-switch__track" aria-checked="true" aria-label="Use-by reminder"></button>Use-by reminder at 5 pm</label>
           </div>
           <nav class="calm-bottomnav mk-sticky-bottom">
-            <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Today</button>
-            <button class="calm-bottomnav__item"><i data-icon="shopping-cart"></i>Pantry</button>
-            <button class="calm-bottomnav__item"><i data-icon="receipt"></i>List</button>
-            <button class="calm-bottomnav__item"><i data-icon="settings"></i>More</button>
+            <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button>
+            <button class="calm-bottomnav__item"><i data-icon="mic"></i>Ask</button>
+            <button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button>
           </nav>
         </div>
       </div></div>
@@ -181,8 +128,8 @@
         <div class="mk-screen" data-app="pip" data-density="comfortable" data-theme-target>
           <header class="calm-header" style="position:sticky">
             <div class="calm-header__brand"><span class="calm-header__mark">P</span>Home</div>
-            <div class="calm-header__spacer"></div>
-            <span class="calm-badge" data-tone="success" data-dot data-pulse>Everyone home</span>
+            <div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask, for example: lights off downstairs"></div>
+            <div class="calm-header__actions"><span class="calm-badge" data-tone="success" data-dot data-pulse>Everyone home</span><button class="calm-btn" data-variant="ghost"><i data-icon="layers"></i>All</button></div>
           </header>
           <div class="mk-phone-body" style="padding:12px 28px 32px">
             <div class="calm-tabs">
@@ -239,7 +186,7 @@
               <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span><span class="calm-tile__name">Fan</span><br><span class="calm-tile__state" data-on="Speed 2" data-off="Off">Off</span></span></button>
             </div>
           </div>
-          <nav class="calm-bottomnav"><button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button><button class="calm-bottomnav__item"><i data-icon="calendar"></i>Today</button><button class="calm-bottomnav__item"><i data-icon="wallet"></i>Money</button><button class="calm-bottomnav__item"><i data-icon="settings"></i>Settings</button></nav>
+          <nav class="calm-bottomnav"><button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button><button class="calm-bottomnav__item"><i data-icon="mic"></i>Ask</button><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>
         </div>
       </div></div>
       <div class="mk-caption"><span class="calm-title-3">Pip · 7" Pi kiosk</span><span class="calm-caption">data-app="pip" · kiosk density · always dark</span></div>
@@ -260,14 +207,52 @@
 (function () {
   var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  var today = new Date(2026, 11, 19), L = [], V = [], b = 14000;
-  for (var i = -60; i <= 31; i++) { var d = new Date(today); d.setDate(d.getDate() + i); if (d.getDate() === 15 || d.getDate() === 1) b += 3900; b -= 130 + rnd() * 60; if (d.getDate() === 3) b -= 1900; L.push(iso(d)); V.push(Math.round(b)); }
-  Calm.chart('#mk-balance', { type: 'area', data: { labels: L, series: [{ name: 'Balance', values: V, forecastFrom: 60 }] }, options: { format: 'currency', height: 200, marks: [{ at: 60, label: 'Today' }], lines: [{ value: 3000, label: 'Safety buffer', tone: 'warning' }] } });
-  Calm.chart('#mk-donut', { type: 'donut', data: { labels: ['Groceries', 'Eating out', 'Transport', 'Bills', 'Other'], values: [620, 352, 240, 410, 518] }, options: { format: 'currency', size: 140, centerLabel: 'December', legendValues: true } });
-  Calm.chart('#mk-used', { type: 'bar', data: { labels: ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'], series: [{ name: 'Used in time', values: [2, 4, 3, 5, 2, 3, 4] }] }, options: { height: 140, xFormat: function (l) { return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(l + 'T00:00').getDay()]; } } });
+  function day(n) { var d = new Date(2026, 11, 26); d.setDate(d.getDate() + n); return d; }
+  var L = [], V = [], b = 14000;
+  for (var i = -30; i <= 19; i++) { var d = day(i); if (d.getDate() === 15 || d.getDate() === 1) b += 3900; b -= 130 + rnd() * 60; if (d.getDate() === 3) b -= 1900; L.push(iso(d)); V.push(Math.round(b)); }
+  var DL = [], DV = []; for (i = -138; i <= 0; i++) { d = day(i); DL.push(iso(d)); DV.push(rnd() < .18 ? 0 : Math.round((d.getDay() % 6 === 0 ? 60 : 25) + rnd() * 90)); }
+  var M = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], over = function (v) { return { value: v, tone: 'warning', note: 'over average' }; };
+  var CHARTS = {
+    weeks: { type: 'bar', data: { labels: ['16–22 Nov', '23–29 Nov', '30 Nov–6 Dec', '7–13 Dec', '14–20 Dec', '21–27 Dec'], series: [{ name: 'Eating out', values: [98, 140, 65, 86, over(212), { value: 48, partial: true }] }] }, options: { horizontal: true, values: true, format: 'currency', label: 'Eating out by week', lines: [{ value: 120, label: 'Avg $120' }] } },
+    months: { type: 'bar', data: { labels: M, series: [{ name: 'Eating out', values: [420, over(560), 390, 470, over(610), { value: 411, partial: true }] }] }, options: { values: true, format: 'currency', height: 200, label: 'Eating out by month', lines: [{ value: 477, label: 'Average $477' }] } },
+    balance: { type: 'area', data: { labels: L, series: [{ name: 'Balance', values: V, forecastFrom: 30 }] }, options: { headline: true, values: true, format: 'currency', height: 180, label: 'Balance', marks: [{ at: 30, label: 'Today' }], lines: [{ value: 3000, label: 'Safety buffer', tone: 'warning' }] } },
+    flow: { type: 'bar', data: { labels: M, series: [{ name: 'In', values: [8450, 8450, 9100, 8450, 8450, 8450], color: 'chart-2' }, { name: 'Out', values: [6200, 5900, 7100, 6650, 6010, 4180], color: 'chart-1' }] }, options: { values: true, format: 'currency', height: 210, label: 'Money in and out by month' } },
+    days: { type: 'heatmap', data: { labels: DL, values: DV }, options: { format: 'currency', summary: true, valueLabel: 'Spent', label: 'Spending by day' } },
+    recurring: { type: 'bar', data: { labels: ['Home loan', 'Insurance', 'Power', 'Internet', 'Streaming'], series: [{ name: 'A month', values: [1160, 212, 148, 79, 41] }] }, options: { horizontal: true, values: true, format: 'currency', label: 'Largest recurring costs' } },
+    spark: { type: 'sparkline', data: { values: [3100, 3060, 3080, 3010, 2990, 2960, 2940, 2900, 2890, 2870, 2720] }, options: { height: 40, label: 'Safe to spend, last 11 days' } }
+  };
+  var header = function (back) { return '<header class="calm-header" style="position:sticky"><button class="calm-btn" data-variant="ghost"><i data-icon="' + (back ? 'chevron-left' : 'house') + '"></i>' + (back ? 'Today' : 'Home') + '</button>' +
+    '<div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask, for example: eating out last 3 months"></div>' +
+    '<div class="calm-header__actions"><button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button><button class="calm-btn mk-all" data-variant="ghost"><i data-icon="layers"></i>All</button></div></header>'; };
+  var card = function (title, body, attrs) { return '<div class="calm-card" ' + (attrs || '') + '><span class="calm-card__title">' + title + '</span>' + body + '</div>'; };
+  var ch = function (k) { return '<div data-draw="' + k + '"></div>'; };
+  var today = function () { return header() + '<main class="mk-main"><div class="mk-head"><h2 class="calm-title-1">Today</h2><span class="calm-caption calm-muted">Pulled 9:42 am</span></div>' +
+    '<div class="calm-suggest" data-label="Try asking"><button data-id="a"><i data-icon="calendar"></i>What’s safe until payday?</button><button data-id="b"><i data-icon="repeat"></i>3 subscriptions went up</button></div><div class="calm-board">' +
+    '<div class="calm-card"><div class="calm-stat"><span class="calm-stat__label">Safe to spend</span><span class="calm-stat__value">$2,720</span><span class="calm-caption calm-muted">until payday, Thu 14 Jan</span></div>' + ch('spark') + '</div>' +
+    card('Eating out by week', ch('weeks')) + card('Spent against budget', '<div data-meter></div>') + card('Money in and out', ch('flow')) +
+    card('Balance', ch('balance'), 'data-span="2"') + card('Daily spending', ch('days')) + card('Recurring, a month', ch('recurring')) +
+    card('Needs a look', '<div class="mk-look"><span>Power is up 31%</span><b>Creeping</b></div><div class="mk-look"><span>Insurance renews 3 Jan</span><b>$212</b></div><div class="mk-look"><span>No tag on 4 payments</span><b>Tag them</b></div>') +
+    '</div></main>'; };
+  var item = function (icon, name, extra) { return '<a class="calm-menu__item" href="#"' + (extra || '') + '><i data-icon="' + icon + '"></i>' + name + '</a>'; };
+  var side = '<nav class="calm-menu" data-docked aria-label="All places" data-search="Find a place">' + '<div class="calm-menu__sep">Pinned</div>' + item('pin', 'Weekend eating out') +
+    '<div class="calm-menu__sep">Money</div>' + item('wallet', 'Spending') + item('receipt', 'Transactions') + item('repeat', 'Recurring') + item('calendar', 'Plan', ' data-calm-new="plan"') +
+    '<div class="calm-menu__sep">Categories</div>' + item('shopping-cart', 'Groceries') + item('utensils', 'Eating out') + item('car', 'Transport') + '<div class="calm-menu__sep"></div>' + item('settings', 'Settings') + '</nav>';
+  var status = '<div class="mk-status"><span>9:41</span><span>●●●</span></div>';
+  var SCREENS = {
+    'today-phone': status + today(), 'today-ipad': today(), 'today-mac': '<div class="mk-shell">' + side + '<div>' + today().replace(/<button class="calm-btn mk-all".*?<\/button>/, '') + '</div></div>',
+    'detail-phone': status + header(true) + '<main class="mk-main"><div class="mk-head"><h2 class="calm-title-1">Eating out</h2><span class="calm-caption calm-muted">All › Categories</span></div>' +
+      '<div class="calm-stat"><span class="calm-stat__value">$411</span><span class="calm-caption calm-muted">this month · $66 under your average</span></div>' + card('By week', ch('weeks')) + card('By month', ch('months')) + '</main>'
+  };
+  document.querySelectorAll('[data-screen]').forEach(function (s) {
+    s.innerHTML = SCREENS[s.getAttribute('data-screen')]; Calm.init(s);
+    s.querySelectorAll('[data-draw]').forEach(function (el) { Calm.chart(el, JSON.parse(JSON.stringify(CHARTS[el.getAttribute('data-draw')]))); });
+    s.querySelectorAll('[data-meter]').forEach(function (el) { Calm.meter(el, { label: 'Spent against budget', format: 'currency', total: 3150, pieces: [
+      { name: 'Home loan', value: 1160, limit: 1200 }, { name: 'Groceries', value: 633, limit: 700 }, { name: 'Eating out', value: 411, limit: 400 }, { name: 'Bills', value: 360 }, { name: 'Other', value: 147 }] }); });
+  });
+  Calm.chart('#mk-used', { type: 'bar', data: { labels: [-6, -5, -4, -3, -2, -1, 0].map(function (n) { return iso(day(n)); }), series: [{ name: 'Used in time', values: [2, 4, 3, 5, 2, 3, 4] }] }, options: { values: true, height: 140, label: 'Used before expiry', xFormat: function (l) { return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(l + 'T00:00').getDay()]; } } });
   var tl = [], a = [], o = [];
-  for (var m = 0; m < 25; m++) { tl.push('2026-12-19T' + ('0' + m % 24).slice(-2) + ':00'); a.push(+(21.5 + 2 * Math.sin((m - 8) / 4) + rnd() * 0.3).toFixed(1)); o.push(+(22 + 8 * Math.sin((m - 9) / 4.5) + rnd() * 0.5).toFixed(1)); }
-  Calm.chart('#mk-temp', { type: 'line', data: { labels: tl.slice(0, 24), series: [{ name: 'Living room', values: a.slice(0, 24) }, { name: 'Outside', values: o.slice(0, 24), dashed: true }] }, options: { format: 'unit:°', height: 170 } });
+  for (var m = 0; m < 22; m++) { tl.push('2026-12-26T' + ('0' + m).slice(-2) + ':00'); a.push(+(21.5 + 2 * Math.sin((m - 8) / 4) + rnd() * 0.3).toFixed(1)); o.push(+(22 + 8 * Math.sin((m - 9) / 4.5) + rnd() * 0.5).toFixed(1)); }
+  Calm.chart('#mk-temp', { type: 'line', data: { labels: tl, series: [{ name: 'Living room', values: a }, { name: 'Outside', values: o, dashed: true }] }, options: { values: true, format: 'unit:°', height: 220 } });
 })();
 </script>
 </body>
