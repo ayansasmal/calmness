@@ -1,4 +1,4 @@
-/*! CALMness v0.10.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.11.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -1895,8 +1895,7 @@
    idle · holding · armed · cancelling · starting · listening · off (data-reason) · data-heard (a command was recognised) · data-lock="off" */
 @layer calm.components {
   .calm-talk { position: relative; display: grid; justify-items: center; align-items: end; min-width: 96px; --_disc: 68px; --_ring: var(--calm-surface-1); }
-  .calm-talk:not([data-lock="off"]) { min-width: 180px; } /* room for the lock on one side keeps the button in the centre */
-  .calm-talk__button, .calm-talk__lock, .calm-talk__again {
+  .calm-talk__button, .calm-talk__again {
     margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none;
     -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   }
@@ -1911,16 +1910,8 @@
   .calm-talk__disc .calm-icon { width: 28px; height: 28px; }
   .calm-talk__name { font: var(--calm-caption); font-weight: 700; color: var(--calm-ink); white-space: nowrap; }
   .calm-talk__button:focus-visible .calm-talk__disc { outline: 3px solid var(--calm-focus); outline-offset: 7px; }
-  .calm-talk__lock {
-    position: absolute; left: calc(50% + 46px); bottom: 4px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    border: 1px solid var(--calm-line-strong); background: var(--calm-surface-1); color: var(--calm-ink-muted);
-    transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear;
-  }
-  .calm-talk__lock .calm-icon { width: 19px; height: 19px; }
-  .calm-talk__lock[hidden], .calm-talk__note[hidden] { display: none; }
-  .calm-talk__lock[aria-pressed="true"] { background: var(--calm-accent-3); color: var(--calm-accent-11); border-color: var(--calm-accent-9); }
-  .calm-talk__lock:focus-visible, .calm-talk__again:focus-visible { box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
-  @media (hover: hover) { .calm-talk__lock:hover { color: var(--calm-ink); } .calm-talk__lock[aria-pressed="true"]:hover { color: var(--calm-accent-11); } }
+  .calm-talk__note[hidden] { display: none; }
+  .calm-talk__again:focus-visible { box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
 
   /* the rail: where to swipe */
   .calm-talk__rail {
@@ -1957,7 +1948,7 @@
   .calm-talk[data-state="starting"] .calm-talk__disc { background: var(--calm-accent-3); color: var(--calm-accent-11); box-shadow: 0 0 0 5px var(--_ring); outline: 3px dashed var(--calm-accent-8); outline-offset: 5px; }
   .calm-talk[data-state="listening"] .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), 0 0 0 9px var(--calm-accent-9); }
 
-  /* top bar: the mic and its lock as one pair, messages below */
+  /* top bar: one mic, messages below */
   .calm-talk[data-placement="top"] { display: inline-flex; flex: none; align-items: center; height: 44px; min-width: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--calm-line-strong); }
   .calm-talk[data-placement="top"] .calm-talk__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-width: 46px; height: 44px; border-radius: 22px; color: var(--calm-accent-11);
     transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-base) var(--calm-ease-out); }
@@ -1966,17 +1957,39 @@
   .calm-talk[data-placement="top"] .calm-talk__name { display: none; font: var(--calm-callout); font-weight: 600; color: inherit; }
   .calm-talk[data-placement="top"]:is([data-state="starting"], [data-state="listening"]) .calm-talk__name { display: inline; }
   .calm-talk[data-placement="top"]:is([data-state="starting"], [data-state="listening"]) .calm-talk__button { padding: 0 16px; }
-  .calm-talk[data-placement="top"] .calm-talk__lock { position: static; width: 46px; border: 0; border-radius: 22px; background: none; }
   .calm-talk[data-placement="top"]:is([data-state="holding"], [data-state="armed"]) .calm-talk__button { background: var(--calm-accent-9); color: var(--calm-on-accent); box-shadow: 0 0 0 5px var(--calm-accent-5); }
   .calm-talk[data-placement="top"][data-state="cancelling"] .calm-talk__button { background: var(--calm-surface-2); color: var(--calm-danger-ink); box-shadow: 0 0 0 2px var(--calm-danger); }
   .calm-talk[data-placement="top"][data-state="starting"] .calm-talk__button { background: var(--calm-accent-3); outline: 2px dashed var(--calm-accent-8); outline-offset: 2px; }
   .calm-talk[data-placement="top"][data-state="listening"] .calm-talk__button { background: var(--calm-accent-9); color: var(--calm-on-accent); }
-  .calm-talk[data-placement="top"] :is(.calm-talk__button, .calm-talk__lock):focus-visible { outline: 3px solid var(--calm-focus); outline-offset: 2px; box-shadow: none; }
+  .calm-talk[data-placement="top"] .calm-talk__button:focus-visible { outline: 3px solid var(--calm-focus); outline-offset: 2px; box-shadow: none; }
   .calm-talk[data-placement="top"] .calm-talk__note, .calm-talk[data-placement="top"][data-rail] .calm-talk__note { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); translate: none; border-radius: 16px; text-align: left; }
   .calm-talk[data-placement="top"][data-rail] .calm-talk__note { top: calc(100% + 34px); right: calc(100% + 10px); }
   .calm-talk[data-placement="top"][data-rail][data-lock="off"] .calm-talk__note { right: 0; }
   .calm-talk[data-placement="top"] .calm-talk__rail { left: 23px; bottom: auto; top: calc(100% + 10px); }
 
-  @media (forced-colors: active) { .calm-talk__disc, .calm-talk__lock { border: 2px solid ButtonText; } }
+  /* "Keep listening": the first choice in the panel a tap opens */
+  .calm-talk-keep {
+    display: flex; align-items: center; gap: var(--calm-space-3); width: 100%; min-height: 48px; margin: 0; padding: 0 var(--calm-space-4); border: 0; border-radius: var(--calm-radius-md);
+    background: var(--calm-accent-3); color: var(--calm-accent-11); font: var(--calm-callout); font-weight: 600; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--calm-dur-fast) linear;
+  }
+  .calm-talk-keep[hidden] { display: none; }
+  .calm-talk-keep:active { background: var(--calm-accent-4); }
+  @media (hover: hover) { .calm-talk-keep:hover { background: var(--calm-accent-4); } }
+  .calm-talk-keep:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  .calm-talk-keep .calm-icon { width: 20px; height: 20px; flex: none; }
+  .calm-talk-keep__keys { display: none; align-items: center; gap: 6px; margin-left: auto; font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-talk-keep__keys kbd { font: 600 12px/1 var(--calm-font-sans); padding: 4px 7px; border-radius: 6px; border: 1px solid var(--calm-line-strong); background: var(--calm-surface-2); color: var(--calm-ink); }
+  @media (hover: hover) and (pointer: fine) { .calm-talk-keep__keys { display: inline-flex; } }
+
+  /* An ask box with a panel under it, open while anything inside has focus */
+  .calm-ask { position: relative; flex: 1; min-width: 0; }
+  .calm-ask__panel {
+    position: absolute; z-index: 60; inset: calc(100% + 8px) 0 auto; display: none; flex-direction: column; gap: 2px; padding: var(--calm-space-2);
+    border-radius: var(--calm-radius-lg); background: var(--calm-surface-2); border: 1px solid var(--calm-line-subtle); box-shadow: var(--calm-shadow-2); animation: calm-fade var(--calm-dur-fast) var(--calm-ease-out) both;
+  }
+  .calm-ask:focus-within > .calm-ask__panel, .calm-ask > .calm-ask__panel:active { display: flex; }
+
+  @media (forced-colors: active) { .calm-talk__disc { border: 2px solid ButtonText; } }
 }
 @layer calm.motion { @keyframes calm-talk-live { 50% { opacity: 0.35; } } }

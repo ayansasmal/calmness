@@ -1,4 +1,4 @@
-/*! CALMness v0.10.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.11.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* CALMness behaviours — dependency-free, framework-agnostic.
    Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
    and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
@@ -789,7 +789,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.10.0' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.11.0' };
   global.Calm = Calm;
 
   if (doc) {
@@ -2985,7 +2985,8 @@
    Looks, gestures and accessibility only. It never touches the microphone or the network: it reports events, the app drives it.
 
    <div class="calm-talk"></div>                       → a raised round button for the centre of a .calm-bottomnav
-   <div class="calm-talk" data-placement="top"></div>  → a mic and lock pair for a top bar
+   <div class="calm-talk" data-placement="top"></div>  → a mic for a top bar
+   <button data-talk-keep="#talk"></button>            → "Keep listening", for the panel a tap opens (the way in without a swipe)
    var talk = Calm.talk(el, options)                   → attach by hand (needed inside [data-calm-managed], e.g. React)
 
    Events on the element: calm:talkstart, calm:talkend, calm:talkcancel, calm:tap, calm:listenstart, calm:listenstop, calm:talkstate.
@@ -2998,7 +2999,7 @@
 
   var TAP_MS = 350, LOCK_PX = 60, AWAY_PX = 80, SEEN_MS = 4000, RECOGNISED_MS = 1500, FADE_MS = 3000;
   var WORDS = {
-    ask: 'Ask', askHint: 'Tap to type, hold to talk', askHintTop: 'Hold to talk, or hold Space',
+    ask: 'Ask', askHint: 'Tap to type or keep listening, hold to talk', askHintTop: 'Hold to talk, or hold Space',
     holding: 'Release to send', holdingUp: 'Swipe up to keep listening', holdingDown: 'Swipe down to keep listening', keepKey: 'keep listening', cancelKey: 'cancel',
     armed: 'Release to keep listening', armedUp: 'Slide back down to undo', armedDown: 'Slide back up to undo',
     cancel: 'Cancel', cancelling: 'Release to cancel', cancellingHint: 'Slide back to keep talking',
@@ -3021,7 +3022,7 @@
     this.state = 'idle'; this.info = {}; this.press = null; this.space = false; this.swallow = 0; this.spent = null;
     /* An empty element is filled in; one that already holds a .calm-talk__button belongs to the app, which draws it from calm:talkstate. */
     this.own = !el.querySelector('.calm-talk__button');
-    this.off = [];
+    this.off = []; this.keeps = [];
     if (this.own) this.build();
     this.update(options || {});
     function add(t, type, fn, opt) { t.addEventListener(type, fn, opt); self.off.push(function () { t.removeEventListener(type, fn, opt); }); }
@@ -3038,7 +3039,6 @@
     add(el, 'dragstart', function (e) { e.preventDefault(); });
     add(el, 'touchmove', function (e) { if (self.press && e.cancelable) e.preventDefault(); }, { passive: false });
     add(el, 'click', function (e) {
-      if (part(e, 'lock')) { if (on(self.state)) self.stopListening('person'); else self.lock('lock'); return; }
       if (part(e, 'again')) return self.lock('again');
       if (!part(e, 'button')) return;
       // The click that ends a press was already handled by it. Keyboard, screen reader and voice clicks arrive on their own.
@@ -3065,7 +3065,6 @@
     build: function () {
       var id = 'calm-talk-' + (++uid);
       this.el.innerHTML = '<button type="button" class="calm-talk__button" aria-describedby="' + id + '"><span class="calm-talk__disc"></span><span class="calm-talk__name"></span></button>' +
-        '<button type="button" class="calm-talk__lock" aria-pressed="false"></button>' +
         '<span class="calm-talk__rail" aria-hidden="true"></span><div class="calm-talk__note" hidden></div><span class="calm-sr-only" id="' + id + '"></span>';
     },
     describe: function () {
@@ -3097,7 +3096,7 @@
       if (this.o.lock) el.removeAttribute('data-lock'); else el.setAttribute('data-lock', 'off');
       el.toggleAttribute('data-rail', !!(this.o.lock && this.press && this.press.touch && (s === 'holding' || s === 'armed')));
       if (this.own) {
-        var q = function (n) { return el.querySelector('.calm-talk__' + n); }, b = q('button'), l = q('lock'), note = q('note'), again = q('again');
+        var q = function (n) { return el.querySelector('.calm-talk__' + n); }, b = q('button'), note = q('note'), again = q('again');
         var focused = again && doc.activeElement === again;
         q('disc').innerHTML = Calm.icon(d.icon);
         q('name').textContent = d.name;
@@ -3107,9 +3106,6 @@
         b.setAttribute('aria-label', said);
         b.setAttribute('data-calm-tip', on(s) ? said : hint);
         el.lastElementChild.textContent = hint;
-        l.hidden = !this.o.lock;
-        l.setAttribute('aria-label', this.word('keep')); l.setAttribute('data-calm-tip', this.word('keep'));
-        l.setAttribute('aria-pressed', String(on(s))); l.innerHTML = Calm.icon(on(s) ? 'lock' : 'lock-open');
         q('rail').innerHTML = this.top() ? Calm.icon('chevron-down') + Calm.icon(s === 'armed' ? 'lock' : 'lock-open') : Calm.icon(s === 'armed' ? 'lock' : 'lock-open') + Calm.icon('chevron-up');
         note.hidden = !d.title;
         note.innerHTML = !d.title ? '' : (d.noteIcon ? Calm.icon(d.noteIcon) : s === 'listening' ? '<span class="calm-talk__live"></span>' : '') +
@@ -3118,6 +3114,7 @@
           (d.action ? '<button type="button" class="calm-talk__again">' + esc(d.action) + '</button>' : '');
         if (focused) (q('again') || b).focus({ preventScroll: true });
       }
+      this.keeps.forEach(function (k) { k.draw(); });
       this.fire('talkstate', d);
       return d;
     },
@@ -3176,6 +3173,39 @@
       if (held(this.state)) this.cancel();
       this.show('off', Object.assign({}, info, { reason: reason }));
       if (was) this.fire('listenstop', { reason: reason });
+    },
+
+    /** A "Keep listening" button anywhere else, usually first in the panel a tap opens. It says Stop while on, and hides when not offered. */
+    keep: function (el) {
+      if (typeof el === 'string') el = doc.querySelector(el);
+      if (!el) return null;
+      if (el.__calmKeep) return el.__calmKeep;
+      var self = this, shown = '', ask = el.closest('.calm-ask');
+      function draw() {
+        var live = on(self.state), now = self.word(live ? 'stop' : 'keep');
+        el.hidden = !self.o.lock;
+        el.toggleAttribute('data-on', live);
+        if (shown === now) return;
+        shown = now;
+        el.innerHTML = Calm.icon(live ? 'mic-off' : 'audio-lines') + '<span>' + esc(now) + '</span>' +
+          (!live && self.o.keys && self.o.lockKey ? '<span class="calm-talk-keep__keys" aria-hidden="true"><kbd>Space</kbd>+<kbd>' + esc(self.o.lockKey.toUpperCase()) + '</kbd></span>' : '');
+      }
+      function click() {
+        if (on(self.state)) self.stopListening('person'); else self.lock('lock');
+        if (ask && ask.contains(doc.activeElement)) doc.activeElement.blur(); // the panel under an ask box closes, and Esc and Space are the button's again
+      }
+      function stay(e) { e.preventDefault(); } // Safari: pressing a button would close a panel that is open by focus
+      function away(e) { if (e.key === 'Escape' && !e.defaultPrevented && !on(self.state) && ask.contains(doc.activeElement)) { e.preventDefault(); doc.activeElement.blur(); } }
+      el.classList.add('calm-talk-keep'); if (!el.getAttribute('type')) el.setAttribute('type', 'button');
+      el.addEventListener('click', click); el.addEventListener('mousedown', stay); if (ask) ask.addEventListener('keydown', away);
+      var k = { draw: draw }; this.keeps.push(k); draw();
+      el.__calmKeep = function () {
+        el.removeEventListener('click', click); el.removeEventListener('mousedown', stay); if (ask) ask.removeEventListener('keydown', away);
+        self.keeps = self.keeps.filter(function (x) { return x !== k; });
+        el.innerHTML = ''; el.hidden = false; el.removeAttribute('data-on'); delete el.__calmKeep;
+      };
+      k.undo = el.__calmKeep;
+      return el.__calmKeep;
     },
 
     // ---------- pointer ----------
@@ -3264,7 +3294,7 @@
     },
     destroy: function () {
       clearTimeout(this.timer); clearTimeout(this.limit); this.release();
-      this.off.forEach(function (f) { f(); });
+      this.off.forEach(function (f) { f(); }); this.keeps.slice().forEach(function (k) { k.undo(); });
       if (this.own) this.el.innerHTML = '';
       ['data-state', 'data-heard', 'data-reason', 'data-lock', 'data-rail'].forEach(function (a) { this.el.removeAttribute(a); }, this);
       delete this.el.__calmTalk;
@@ -3279,6 +3309,8 @@
     t.api = {
       el: el,
       get state() { return t.state; },
+      lock: function () { t.lock('lock'); },
+      keep: function (el) { return t.keep(el); },
       listening: function () { t.listening(); },
       recognised: function (text) { t.recognised(text); },
       stop: function (reason, info) { t.stopListening(reason || 'person', info); },
@@ -3296,5 +3328,11 @@
     var list = [].slice.call(root.querySelectorAll ? root.querySelectorAll('.calm-talk') : []);
     if (root.nodeType === 1 && root.matches('.calm-talk')) list.push(root);
     list.forEach(function (el) { if (!el.__calmTalk && !Calm.managed(el)) talk(el, el.getAttribute('data-lock') === 'off' ? { lock: false } : undefined); });
+    var keeps = [].slice.call(root.querySelectorAll ? root.querySelectorAll('[data-talk-keep]') : []);
+    if (root.nodeType === 1 && root.matches('[data-talk-keep]')) keeps.push(root);
+    keeps.forEach(function (el) {
+      if (el.__calmKeep || Calm.managed(el)) return;
+      var host = doc.querySelector(el.getAttribute('data-talk-keep') || '.calm-talk'); if (host && host.matches('.calm-talk')) talk(host).keep(el);
+    });
   });
 })(typeof window !== 'undefined' ? window : this);

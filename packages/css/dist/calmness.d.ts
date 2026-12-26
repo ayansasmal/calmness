@@ -287,7 +287,7 @@ export interface CalmPinEvents {
   /** "On Home" was turned on or off from a page's pin. */
   'calm:pinhome': CustomEvent<{ id: string; label: string; on: boolean }>;
 }
-/** How a press, tap or lock was made. */
+/** How a press, tap or lock was made. 'lock' is Keep listening. */
 export type CalmTalkBy = 'touch' | 'mouse' | 'space' | 'key' | 'click' | 'swipe' | 'lock' | 'again';
 export type CalmTalkState = 'idle' | 'holding' | 'armed' | 'cancelling' | 'starting' | 'listening' | 'off';
 /** Why listening is off: the person, 2 minutes without a command, page hidden, connection lost, could not start. */
@@ -304,7 +304,7 @@ export interface CalmTalkWords {
   again: string; retry: string;
 }
 export interface CalmTalkOptions {
-  /** Offer always listening (default true). false hides the lock, the rail and the hint; tap and hold still work. */
+  /** Offer always listening (default true). false hides Keep listening, the rail and the hint; tap and hold still work. */
   lock?: boolean;
   /** Hold Space anywhere on the page to talk, except where Space already does something (default true). */
   keys?: boolean;
@@ -336,6 +336,10 @@ export interface CalmTalk {
   recognised(text: string): void;
   /** Turn listening off, or say why it could not start. Fires calm:listenstop if it was on. action: false leaves out "Try again". */
   stop(reason?: CalmTalkReason, info?: { title?: string; action?: string | false }): void;
+  /** Turn listening on. Call it synchronously inside a click, so iPhones allow audio. */
+  lock(): void;
+  /** Make a button "Keep listening" (Stop listening while on; hidden when not offered). Returns a function that undoes it. */
+  keep(el: Element | string): (() => void) | null;
   /** Drop a hold in progress (calm:talkcancel, 'interrupted'). */
   cancel(): void;
   /** Show any state without firing talk or listen events (previews, tests). */

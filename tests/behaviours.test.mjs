@@ -802,8 +802,8 @@ test('pins: docked, the sidebar redraws at once and keeps the current page marke
 });
 
 // ---------- Talk button ----------
-const TALK = `<main style="height:1600px">page</main><input id="box"><nav class="calm-bottomnav"><button class="calm-bottomnav__item"><i data-icon="house"></i>Home</button><div class="calm-talk" id="t"></div><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>`;
-const TALK_TOP = `<header style="display:flex;justify-content:flex-end;gap:8px;padding:10px"><input id="box"><button id="other">Other</button><div class="calm-talk" data-placement="top" id="t"></div></header><main style="height:1600px">page</main>`;
+const TALK = `<button data-talk-keep="#t"></button><main style="height:1600px">page</main><input id="box"><nav class="calm-bottomnav"><button class="calm-bottomnav__item"><i data-icon="house"></i>Home</button><div class="calm-talk" id="t"></div><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>`;
+const TALK_TOP = `<header style="display:flex;justify-content:flex-end;gap:8px;padding:10px"><input id="box"><button id="other">Other</button><div class="calm-talk" data-placement="top" id="t"></div><button data-talk-keep="#t"></button></header><main style="height:1600px">page</main>`;
 /** Record every talk event, whether the browser counted it as the person's own action, and which DOM event it came from. */
 const recordTalk = (page) => page.evaluate(() => {
   window.log = []; let cur = null;
@@ -867,13 +867,13 @@ test('talk: a fast flick up locks too; more sideways than up cancels; sliding ba
 
 test('talk: one tap turns listening off, with no command and no typing', async () => {
   const page = await open(TALK, { mobile: true }); await recordTalk(page);
-  await page.locator('.calm-talk__lock').tap();
+  await page.locator('.calm-talk-keep').tap();
   assert.equal(await page.evaluate(() => log[0].n + log[0].inside), 'listenstartclick');
   await page.evaluate(() => Calm.talk('#t').listening());
   assert.equal(await talkState(page), 'listening');
   assert.equal(await page.locator('.calm-talk__name').textContent(), 'Listening');
   assert.equal(await page.locator('.calm-talk__button').getAttribute('aria-label'), 'Stop listening');
-  assert.equal(await page.locator('.calm-talk__lock').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.calm-talk-keep').textContent(), 'Stop listening');
   await page.locator('.calm-talk__button').tap(); await page.waitForTimeout(80);
   assert.deepEqual(await talkNames(page), ['listenstart', 'listenstop:person']);
   assert.equal(await page.locator('.calm-talk__note').textContent(), 'Listening is off');
@@ -902,10 +902,10 @@ test('talk: an interrupted touch, a hidden page or lost focus drops the hold', a
   await done(page);
 });
 
-test('talk: unavailable means no lock, no rail, no hint, and up is just away', async () => {
+test('talk: unavailable means no Keep listening, no rail, no hint, and up is just away', async () => {
   const page = await open(TALK, { mobile: true }); await recordTalk(page);
   await page.evaluate(() => Calm.talk('#t', { lock: false }));
-  assert.equal(await page.locator('.calm-talk__lock').isVisible(), false);
+  assert.equal(await page.locator('.calm-talk-keep').isVisible(), false);
   const f = await finger(page);
   await f.down();
   assert.equal(await page.locator('.calm-talk__note').textContent(), 'Release to send');
@@ -955,7 +955,7 @@ test('talk: Space and L stay with inputs, buttons and dialogs; Escape closes a d
   await done(page);
 });
 
-test('talk: works from the keyboard alone: Enter types, Space held talks, the lock is a button', async () => {
+test('talk: works from the keyboard alone: Enter types, Space held talks, Keep listening is a button', async () => {
   const page = await open(TALK_TOP); await recordTalk(page);
   await page.focus('.calm-talk__button'); await page.keyboard.press('Enter');
   await page.keyboard.down('Space'); await page.waitForTimeout(400); await page.keyboard.up('Space');
@@ -967,13 +967,13 @@ test('talk: works from the keyboard alone: Enter types, Space held talks, the lo
   await done(page);
 });
 
-test('talk: a mouse holds and cancels, locks only with the lock; touch in a top bar swipes down', async () => {
+test('talk: a mouse holds and cancels, locks only with Keep listening; touch in a top bar swipes down', async () => {
   const page = await open(TALK_TOP); await recordTalk(page);
   const b = await page.locator('.calm-talk__button').boundingBox(), x = b.x + 20, y = b.y + 20;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 75); await page.waitForTimeout(400);
   assert.equal(await talkState(page), 'holding');
   await page.mouse.move(x, y + 90); assert.equal(await talkState(page), 'cancelling'); await page.mouse.up();
-  await page.locator('.calm-talk__lock').click(); await page.locator('.calm-talk__lock').click();
+  await page.locator('.calm-talk-keep').click(); await page.locator('.calm-talk-keep').click();
   assert.deepEqual(await talkNames(page), ['talkstart', 'talkcancel:away', 'listenstart', 'listenstop:person']);
   await done(page);
   const phone = await open(TALK_TOP, { mobile: true }); await recordTalk(phone);
@@ -986,7 +986,7 @@ test('talk: a mouse holds and cancels, locks only with the lock; touch in a top 
 test('talk: starting, listening, a recognised command and every reason for off are shown and announced', async () => {
   const page = await open(TALK); await recordTalk(page);
   const note = page.locator('.calm-talk__note'), said = () => page.waitForTimeout(60).then(() => page.locator('.calm-sr-only[aria-live]').textContent());
-  await page.locator('.calm-talk__lock').click();
+  await page.locator('.calm-talk-keep').click();
   assert.match(await note.textContent(), /Not hearing you yet/); assert.match(await said(), /Starting/);
   await page.evaluate(() => Calm.talk('#t').listening()); assert.match(await said(), /^Listening/);
   await page.evaluate(() => Calm.talk('#t').recognised('Groceries <this> month'));
@@ -1014,11 +1014,30 @@ test('talk: 44px targets, centred at 320px, no sideways scroll', async () => {
     await page.setViewportSize({ width, height: 700 });
     await page.evaluate(() => Calm.talk('#t').stop('failed'));
     const r = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right, mid: r.left + r.width / 2 }; };
-      return { button: b('.calm-talk__button'), lock: b('.calm-talk__lock'), again: b('.calm-talk__again'), note: b('.calm-talk__note'), all: b('.calm-bottomnav__item:last-child'), wide: document.documentElement.scrollWidth }; });
-    for (const k of ['button', 'lock', 'again']) assert.ok(r[k].w >= 44 && r[k].h >= 43.9, k + ' ' + JSON.stringify(r[k]));
-    assert.ok(Math.abs(r.button.mid - width / 2) < 1); assert.ok(r.lock.r <= r.all.l + 1, 'the lock is clear of All');
+      return { button: b('.calm-talk__button'), keep: b('.calm-talk-keep'), again: b('.calm-talk__again'), note: b('.calm-talk__note'), all: b('.calm-bottomnav__item:last-child'), wide: document.documentElement.scrollWidth }; });
+    for (const k of ['button', 'keep', 'again']) assert.ok(r[k].w >= 44 && r[k].h >= 43.9, k + ' ' + JSON.stringify(r[k]));
+    assert.ok(Math.abs(r.button.mid - width / 2) < 1); assert.ok(r.button.r <= r.all.l + 1, 'the button is clear of All');
     assert.ok(r.note.l >= 0 && r.note.r <= width); assert.equal(r.wide, width);
   }
+  await done(page);
+});
+
+test('talk: Keep listening leads the panel under an ask box, and choosing it closes the panel', async () => {
+  const page = await open(`<header style="display:flex;gap:8px;padding:10px"><div class="calm-ask"><input id="ask" aria-label="Ask"><div class="calm-ask__panel"><button data-talk-keep="#t"></button><button id="recent">Groceries this month</button></div></div><div class="calm-talk" data-placement="top" id="t"></div></header>`);
+  await recordTalk(page);
+  const panel = page.locator('.calm-ask__panel'), keep = page.locator('.calm-talk-keep');
+  assert.equal(await panel.isVisible(), false);
+  await page.click('#ask'); assert.equal(await panel.isVisible(), true);
+  await page.keyboard.press('Escape'); assert.equal(await panel.isVisible(), false);
+  await page.click('#ask'); await keep.click();
+  assert.deepEqual(await page.evaluate(() => log.map((l) => [l.n, l.by, l.inside])), [['listenstart', 'lock', 'click']]);
+  assert.equal(await panel.isVisible(), false);
+  await page.keyboard.press('Escape'); assert.equal((await talkNames(page)).at(-1), 'listenstop:person');
+  await page.click('#ask'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+  assert.equal((await talkNames(page)).at(-1), 'listenstart');
+  await page.click('#ask'); assert.match(await keep.textContent(), /^Stop listening$/); await keep.click();
+  assert.equal(await talkState(page), 'off');
+  await page.evaluate(() => Calm.talk('#t', { lock: false })); await page.click('#ask'); assert.equal(await keep.isVisible(), false);
   await done(page);
 });
 
@@ -1027,7 +1046,7 @@ test('talk: in DOM a framework manages: attach by hand, remove cleanly, or draw 
   await recordTalk(page);
   assert.equal(await page.locator('#t').innerHTML(), '');
   const r = await page.evaluate(() => {
-    const t = document.getElementById('t'), a = Calm.talk(t), same = Calm.talk(t) === a, drew = !!t.querySelector('.calm-talk__lock');
+    const t = document.getElementById('t'), a = Calm.talk(t), same = Calm.talk(t) === a, drew = !!t.querySelector('.calm-talk__disc');
     a.destroy(); const clean = t.outerHTML; const again = Calm.talk(t); again.destroy();
     const mine = document.getElementById('mine'); let view; mine.addEventListener('calm:talkstate', (e) => { view = e.detail; });
     Calm.talk(mine); return { same, drew, clean, view, html: mine.innerHTML };

@@ -8,6 +8,23 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-26
+
+Build `1798283477-06a1`
+
+One mic, with nothing beside it.
+
+### Changed
+- **Talk button:** the lock beside the mic is gone, on phone and in a top bar. Listening is turned on by swiping up, by Space + L, or by **Keep listening** in the panel a tap opens.
+
+### Added
+- **Keep listening** (`data-talk-keep`, `talk.keep(el)`): a row for that panel. It says "Stop listening" while on, and hides when listening isn't offered.
+- **Ask box panel** (`.calm-ask`, `.calm-ask__panel`): opens under an ask box while it has focus.
+- `talk.lock()` turns listening on from a button of your own.
+
+### Removed
+- `.calm-talk__lock`. If you use the talk button, add Keep listening to your typing panel, so there is a way in without a swipe.
+
 ## [0.10.0] - 2026-12-26
 
 Build `1798283123-ddc5`
@@ -176,6 +193,7 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
+[0.11.0]: https://github.com/ayansasmal/calmness/releases
 [0.10.0]: https://github.com/ayansasmal/calmness/commit/735d2b2
 [0.9.0]: https://github.com/ayansasmal/calmness/commit/7ec3915
 [0.8.0]: https://github.com/ayansasmal/calmness/commit/2315e04

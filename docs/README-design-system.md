@@ -249,7 +249,7 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 
 **Speech engine.** None is built in, so nothing listens by default. Plug one in with `Calm.voice.setEngine({ start(handlers), stop() })`: send `handlers.partial(text)` while speaking (drives the live transcript, as `calm:transcript` events) and `handlers.final(text)` at the end (runs the command). The intended engine is local Whisper on your own Mac. `Calm.voice.engines.webSpeech()` exists for quick tests, but browsers may send audio to Apple or Google. Without an engine the mic becomes a keyboard: typed text goes through the same `run()`.
 
-**Talk button.** `.calm-talk` is the one way to talk in every app: hold for one command, lock to keep listening, one tap to stop. It never listens by itself; it tells the app when to start and stop (`calm:listenstart`, `calm:listenstop`) and always shows "Listening" in words while it is on. See TalkButton.
+**Talk button.** `.calm-talk` is the one way to talk in every app: hold for one command, swipe up (or tap, then Keep listening) to stay on, one tap to stop. It never listens by itself; it tells the app when to start and stop (`calm:listenstart`, `calm:listenstop`) and always shows "Listening" in words while it is on. See TalkButton.
 
 **Checks.** `npm run check` fails the build when a control has no name, or its name doesn't contain its visible label, or an icon-only button has no visible hint. `Calm.voice.audit()` runs the same checks on a live page, including controls created by scripts.
 
