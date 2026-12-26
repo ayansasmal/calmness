@@ -8,6 +8,22 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-26
+
+Build `1798283123-ddc5`
+
+Pin the pages you use most.
+
+### Added
+- **Pins in All** (`data-pins`): a Pinned section first, filled from any section or level, in the order pinned. Edit turns pins on for every row until Done; with a mouse, the row under the pointer shows one. Five show, the rest are one level in.
+- **Pin a page** (`.calm-pin`): a pin beside a page's title, with Undo. With `data-pin-home` it asks where: the All menu, Home, or both.
+- **Offer:** `Calm.pins.often(history)` finds the page opened most, and `Calm.pins.offer(id)` suggests pinning it, once.
+- Events `calm:pin` and `calm:pinhome`; types `CalmPins`, `CalmPinOptions`, `CalmPinButton`, `CalmPinEvents`. CALMness stores nothing.
+
+### Changed
+- Charts ease their highlights, tooltip and slices as intended: eight motion tokens were misspelt, so those transitions did not run.
+- A hand-written "Pinned" section still works, but `data-pins` replaces it. Don't use both in one menu.
+
 ## [0.9.0] - 2026-12-26
 
 Build `1798282147-4358`
@@ -160,6 +176,7 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
+[0.10.0]: https://github.com/ayansasmal/calmness/releases
 [0.9.0]: https://github.com/ayansasmal/calmness/commit/7ec3915
 [0.8.0]: https://github.com/ayansasmal/calmness/commit/2315e04
 [0.7.0]: https://github.com/ayansasmal/calmness/commit/773c40c

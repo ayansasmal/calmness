@@ -641,7 +641,7 @@ test('heatmap on a phone: the latest weeks in bigger cells, with a line that say
     for (let i = 0; i < 140; i++) { const d = new Date(Date.UTC(2026, 7, 3 + i)); labels.push(d.toISOString().slice(0, 10)); values.push(d.getUTCDay() === 6 ? (i > 133 ? 95 : 80) : 20); }
     Calm.chart('#a', { type: 'heatmap', data: { labels, values }, options: { format: 'currency', animate: false } });
   });
-  const cells = await page.locator('#a .calm-chart__cell[data-i]').evaluateAll((cs) => cs.map((c) => [+c.dataset.i, c.getBoundingClientRect().width]));
+  const cells = await page.evaluate(() => [...document.querySelectorAll('#a .calm-chart__cell[data-i]')].map((c) => [+c.dataset.i, c.getBoundingClientRect().width])); // in one go: a redraw may swap the cells
   assert.ok(cells[0][1] >= 20, `cells ${cells[0][1]}px`);
   assert.equal(cells.length % 7, 0);
   assert.equal(cells.at(-1)[0], 139); // ends on the last day
@@ -666,6 +666,138 @@ test('touch: small controls answer to a 44px area; the header puts its ask field
   assert.ok(r.askBelow && r.askW > 300 && r.scroll);
   await page.setViewportSize({ width: 1024, height: 800 });
   assert.equal(await page.evaluate(() => Math.abs(document.querySelector('.calm-header__ask').getBoundingClientRect().top - document.querySelector('.calm-header__actions').getBoundingClientRect().top) < 12), true);
+  await done(page);
+});
+
+// ---------- Pins ----------
+const place = (id, label) => `<a class="calm-menu__item" role="menuitem" href="#${id}" data-pin-id="${id}">${label}</a>`;
+const PINS = (attr = '') => `<h1>Recurring <button class="calm-pin" id="pin" data-pin-id="recurring" data-pin-label="Recurring"></button></h1><button id="all-btn" popovertarget="all">All</button>
+<div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" data-pins ${attr} popover id="all" role="menu" aria-label="All places">
+  <div class="calm-menu__sep">Money</div>${place('tx', 'Transactions')}${place('recurring', 'Recurring')}${place('budgets', 'Budgets')}
+  <div class="calm-menu__sep" data-more="All 6 categories">Categories</div>${['groceries:Groceries', 'eating:Eating out', 'coffee:Coffee', 'transport:Transport', 'bills:Bills', 'gifts:Gifts'].map((x) => place(...x.split(':'))).join('')}
+  <div class="calm-menu__sep"></div><button class="calm-menu__item" role="menuitem" id="settings">Settings</button>
+</div>`;
+const pinnedRows = (page) => page.evaluate(() => [...document.querySelectorAll('#all [data-pin-copy]')].filter((i) => i.offsetParent).map((i) => [...i.querySelectorAll('.calm-menu__label, .calm-menu__from')].map((x) => x.textContent).join(' · ')));
+const recordPins = (page) => page.evaluate(() => { window.saved = []; document.addEventListener('calm:pin', (e) => saved.push(e.detail)); });
+
+test('pins: one tap on the page pins it to the top of All, with Undo', async () => {
+  const page = await open(PINS(), { mobile: true }); await recordPins(page);
+  const pin = page.locator('#pin');
+  assert.equal(await pin.getAttribute('aria-label'), 'Pin Recurring'); assert.equal(await pin.getAttribute('aria-pressed'), 'false');
+  const box = await pin.boundingBox(); assert.ok(box.width >= 44 && box.height >= 44);
+  await pin.tap();
+  assert.equal(await pin.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.evaluate(() => saved), [{ id: 'recurring', label: 'Recurring', pinned: true, pins: ['recurring'] }]);
+  await page.click('#all-btn'); assert.deepEqual(await pinnedRows(page), ['Recurring']);
+  assert.equal((await shown(page)).filter((x) => x === 'Recurring').length, 2, 'it keeps its own place too');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await pin.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(await page.evaluate(() => Calm.pins.get()), []);
+  await done(page);
+});
+
+test('pins: Edit pins from any level, nothing moves or opens until Done, order is the order pinned', async () => {
+  const page = await open(PINS().replace('data-pins ', 'data-pins="budgets" '), { mobile: true }); await recordPins(page);
+  await page.click('#all-btn'); assert.deepEqual(await pinnedRows(page), ['Budgets']);
+  assert.equal(await page.locator('#all .calm-menu__pinbtn').first().isVisible(), false, 'the menu is clean until Edit');
+  await page.getByRole('button', { name: 'Edit pins' }).click();
+  await page.locator('#all .calm-menu__more', { hasText: 'All 6' }).click();
+  const gifts = page.locator('#all .calm-menu__item[href="#gifts"]:visible');
+  assert.equal(await gifts.getAttribute('role'), 'menuitemcheckbox'); await gifts.click();
+  assert.equal(await gifts.getAttribute('aria-checked'), 'true');
+  await page.locator('#all .calm-menu__back').click();
+  await page.locator('#all .calm-menu__item[href="#tx"]:visible').click();
+  await page.locator('#all #settings').click({ force: true }); // has no place to pin: nothing happens
+  assert.deepEqual(await pinnedRows(page), ['Budgets'], 'rows wait for Done');
+  assert.equal(new URL(page.url()).hash, ''); assert.equal(await page.locator('#all').isVisible(), true);
+  await page.getByRole('button', { name: 'Done' }).click();
+  assert.deepEqual(await pinnedRows(page), ['Budgets', 'Gifts · Categories', 'Transactions']);
+  assert.deepEqual(await page.evaluate(() => saved.at(-1).pins), ['budgets', 'gifts', 'tx']);
+  assert.equal(await page.locator('#all .calm-menu__item[href="#tx"]').first().getAttribute('role'), 'menuitem');
+  assert.equal(await page.locator('#all [aria-checked], #all [aria-disabled]').count(), 0);
+  await page.evaluate(() => Calm.pins.offer('coffee')); assert.equal(await page.locator('.calm-menu__offer').isVisible(), true, 'a tap is not a resting pointer');
+  await done(page);
+});
+
+test('pins: a pinned row runs what the app attached to the real one, and search lists each place once', async () => {
+  const page = await open(PINS());
+  await page.evaluate(() => { window.opened = []; document.querySelector('#all [href="#gifts"]').addEventListener('click', (e) => { e.preventDefault(); opened.push('gifts'); }); Calm.pins.set(['gifts', 'recurring', 'gone']); });
+  await page.click('#all-btn');
+  assert.deepEqual(await pinnedRows(page), ['Gifts · Categories', 'Recurring'], 'an id with no page is skipped');
+  await page.fill('#all .calm-search__input', 'gi'); assert.deepEqual(await shown(page), ['Gifts']);
+  await page.fill('#all .calm-search__input', '');
+  await page.locator('#all [data-pin-copy]').first().click();
+  assert.deepEqual(await page.evaluate(() => opened), ['gifts']); assert.equal(await page.evaluate(() => document.getElementById('all').matches(':popover-open')), false);
+  await page.click('#all-btn'); await page.locator('#all [data-pin-copy]').nth(1).click();
+  assert.equal(new URL(page.url()).hash, '#recurring');
+  await done(page);
+});
+
+test('pins: five show, the rest are one level in', async () => {
+  const page = await open(PINS());
+  await page.evaluate(() => Calm.pins.set(['tx', 'recurring', 'budgets', 'groceries', 'eating', 'coffee']));
+  await page.click('#all-btn'); assert.equal((await pinnedRows(page)).length, 6, 'hiding just one is not worth a level');
+  await page.evaluate(() => Calm.pins.set(['tx', 'recurring', 'budgets', 'groceries', 'eating', 'coffee', 'bills'])); await page.mouse.move(0, 0);
+  assert.equal((await pinnedRows(page)).length, 5);
+  await page.getByText('All 7 pins').click(); assert.equal((await pinnedRows(page)).length, 7);
+  await page.locator('#all .calm-menu__back').click(); assert.equal((await pinnedRows(page)).length, 5);
+  assert.equal(await page.locator('#all .calm-menu__item[href="#bills"]:visible').count(), 0);
+  await done(page);
+});
+
+test('pins: with a mouse the row under it offers a pin; none pinned shows one quiet hint', async () => {
+  const page = await open(PINS()); await recordPins(page);
+  await page.click('#all-btn');
+  assert.equal(await page.locator('.calm-menu__pinhint').isVisible(), true); assert.equal(await page.locator('.calm-menu__pinhead').isVisible(), false);
+  const row = page.locator('#all .calm-menu__item[href="#tx"]'); await row.first().hover();
+  await row.first().locator('.calm-menu__pinbtn').click();
+  assert.deepEqual(await page.evaluate(() => saved.map((s) => s.id)), ['tx']); assert.equal(new URL(page.url()).hash, '');
+  assert.deepEqual(await pinnedRows(page), [], 'nothing shifts under the pointer');
+  await page.mouse.move(5, 700); await page.waitForTimeout(50);
+  assert.deepEqual(await pinnedRows(page), ['Transactions']);
+  await done(page);
+});
+
+test('pins: the most opened page is offered once, and a dismissed offer stays away', async () => {
+  const page = await open(PINS()); await recordPins(page);
+  const r = await page.evaluate(() => { Calm.pins.set(['tx']); const h = { opened: { tx: 40, budgets: 9, coffee: 6, gifts: 2 } };
+    return [Calm.pins.often(h), Calm.pins.often({ ...h, dismissed: { 'pin:budgets': { count: 1, last: 0 } } }), Calm.pins.often({ opened: { gifts: 2 } }), Calm.pins.often()]; });
+  assert.deepEqual(r, ['budgets', 'coffee', null, null]);
+  await page.evaluate(() => { window.no = []; document.addEventListener('calm:dismiss', (e) => no.push(e.detail)); Calm.pins.offer('budgets'); });
+  await page.click('#all-btn');
+  assert.equal(await page.locator('.calm-menu__offer > span').textContent(), 'You open Budgets often');
+  await page.locator('.calm-menu__offer-no').click();
+  assert.deepEqual(await page.evaluate(() => no), [{ id: 'pin:budgets', feature: 'budgets' }]); assert.equal(await page.locator('.calm-menu__offer').isVisible(), false);
+  await page.evaluate(() => Calm.pins.offer('coffee')); await page.mouse.move(5, 700); await page.getByRole('button', { name: 'Pin Coffee' }).click();
+  assert.deepEqual(await pinnedRows(page), ['Transactions', 'Coffee · Categories']);
+  await done(page);
+});
+
+test('pins: a page that can also be on Home asks where; managed DOM is attached by hand', async () => {
+  const page = await open(PINS().replace('data-pin-label="Recurring"', 'data-pin-label="Recurring" data-pin-home="off"') + '<div data-calm-managed><button class="calm-pin" id="mine"></button></div>'); await recordPins(page);
+  await page.evaluate(() => { window.home = []; document.addEventListener('calm:pinhome', (e) => home.push(e.detail.on)); });
+  await page.click('#pin'); await page.getByRole('menuitemcheckbox', { name: 'On Home' }).click(); await page.getByRole('menuitemcheckbox', { name: 'In the All menu' }).click();
+  assert.deepEqual(await page.evaluate(() => [home, saved.map((s) => s.pins)]), [[true], [['recurring']]]);
+  assert.equal(await page.getByRole('menuitemcheckbox', { name: 'On Home' }).getAttribute('aria-checked'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#mine').innerHTML(), '');
+  const html = await page.evaluate(() => { const b = Calm.pins.button('#mine', { id: 'budgets', label: 'Budgets' }); document.getElementById('mine').click(); const p = Calm.pins.get(); b.destroy(); return [p, document.getElementById('mine').outerHTML]; });
+  assert.deepEqual(html, [['recurring', 'budgets'], '<button class="calm-pin" id="mine"></button>']);
+  await done(page);
+});
+
+test('pins: docked, the sidebar redraws at once and keeps the current page marked', async () => {
+  const page = await open(PINS('data-dock-at="1100"')); await recordPins(page);
+  await page.waitForFunction(() => document.getElementById('all').hasAttribute('data-docked'));
+  await page.click('#pin'); assert.deepEqual(await pinnedRows(page), ['Recurring']);
+  await page.evaluate(() => document.querySelector('#all [href="#recurring"]:not([data-pin-copy])').setAttribute('aria-current', 'page'));
+  await page.waitForTimeout(30);
+  assert.equal(await page.locator('#all [data-pin-copy]').getAttribute('aria-current'), 'page');
+  await page.getByRole('button', { name: 'Edit pins' }).click();
+  assert.equal(await page.locator('#all .calm-menu__item[href="#tx"]').getAttribute('role'), 'checkbox');
+  await page.getByRole('button', { name: 'Done' }).click();
+  assert.equal(await page.locator('#all .calm-menu__item[href="#tx"]').getAttribute('role'), null);
   await done(page);
 });
 

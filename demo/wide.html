@@ -21,9 +21,7 @@
     <button class="calm-btn" data-variant="ghost" popovertarget="all-places" aria-haspopup="menu"><i data-icon="layers"></i>All</button></div>
   </header>
   <!-- One menu: a pointed bubble under the All button, and from 1600px wide an always-visible sidebar. -->
-  <div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1600">
-    <div class="calm-menu__sep" data-max="0">Pinned</div>
-    <a class="calm-menu__item" role="menuitem" href="#weekend"><i data-icon="pin"></i>Weekend eating out</a>
+  <div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1600" data-pins="#weekend #recurring #groceries">
     <div class="calm-menu__sep">Money</div>
     <a class="calm-menu__item" role="menuitem" href="#spending" data-calm-also="where money went, budget"><i data-icon="wallet"></i>Spending</a>
     <a class="calm-menu__item" role="menuitem" href="#transactions" data-calm-also="payments, purchases"><i data-icon="receipt"></i>Transactions</a>
@@ -37,6 +35,8 @@
     <a class="calm-menu__item" role="menuitem" href="#coffee"><i data-icon="coffee"></i>Coffee</a>
     <a class="calm-menu__item" role="menuitem" href="#gifts" data-calm-new="gifts"><i data-icon="gift"></i>Gifts</a>
     <a class="calm-menu__item" role="menuitem" href="#other"><i data-icon="tag"></i>Other</a>
+    <div class="calm-menu__sep">Saved views</div>
+    <a class="calm-menu__item" role="menuitem" href="#weekend"><i data-icon="utensils"></i>Weekend eating out</a>
     <div class="calm-menu__sep"></div>
     <a class="calm-menu__item" role="menuitem" href="#settings"><i data-icon="settings"></i>Settings</a>
   </div>

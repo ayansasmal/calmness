@@ -14,7 +14,7 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 |---|---|
 | `packages/tokens/tokens.json` | **Source of truth** — W3C DTCG tokens: 175 colours (incl. the 7-colour chart palette) (light + dark), spacing, radius, shadow, duration, easing, type |
 | `packages/tokens/dist/` | Generated `tokens.css` (CSS variables, `--calm-*`) and `tokens.ts` |
-| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`), joined into `dist/calmness.js` |
+| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`) and pins (`calmness-pins.js`), joined into `dist/calmness.js` |
 | `packages/css/dist/` | `calmness.css` (fonts + tokens + core components, self-contained), `calmness.candidates.css` (Hero, Footer, MediaCard), `calmness.components.css` (components only), `fonts.css`, `calmness.js` |
 | `packages/css/fonts/` | Atkinson Hyperlegible Next, Source Sans 3, Nunito (all SIL OFL 1.1) |
 | `demo/index.html` | Every component, with live app / theme / density switches |

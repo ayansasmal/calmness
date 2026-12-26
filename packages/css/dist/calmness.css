@@ -1,4 +1,4 @@
-/*! CALMness v0.9.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.10.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -1666,6 +1666,52 @@
     animation: calm-ping 1.2s var(--calm-ease-out) 1;
   }
 
+  /* Pins ------------------------------------------------------------------ */
+  .calm-menu__pinhead {
+    display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--calm-line-subtle); min-height: 36px;
+    margin: var(--calm-space-2) var(--calm-space-2) 0; padding: 0 var(--calm-space-1); font: var(--calm-caption); font-weight: 600; color: var(--calm-ink-faint);
+  }
+  .calm-menu__head--bare { padding: 0; } .calm-menu__head--bare + .calm-menu__pinhead { border-top: 0; margin-top: 0; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar, .calm-menu__offer, .calm-menu__more)[hidden] { display: none; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar) button {
+    position: relative; border: 0; background: none; margin: 0; padding: 4px; min-height: 28px; border-radius: var(--calm-radius-sm); font: var(--calm-caption); font-weight: 700; color: var(--calm-accent-11); cursor: pointer;
+  }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar) button::before { content: ""; position: absolute; inset: -8px -10px; } /* 44px to touch */
+  .calm-menu__editbar { display: flex; align-items: center; justify-content: space-between; gap: var(--calm-space-2); min-height: 40px; padding: var(--calm-space-1) var(--calm-space-2) 0; font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-menu__from { font: var(--calm-caption); color: var(--calm-ink-faint); white-space: nowrap; }
+  .calm-menu__pinbtn { display: none; flex: none; place-items: center; align-self: stretch; width: 32px; margin: 0 -8px 0 auto; color: var(--calm-ink-faint); }
+  .calm-menu__pinbtn .calm-icon { width: 16px; height: 16px; }
+  .calm-menu__meta ~ .calm-menu__pinbtn, .calm-menu__kbd ~ .calm-menu__pinbtn { margin-left: 0; }
+  .calm-menu__item[data-pinned] > .calm-menu__pinbtn { color: var(--calm-accent-11); }
+  .calm-menu__item[data-pinned] > .calm-menu__pinbtn path, .calm-pin[data-pinned] path { fill: currentColor; }
+  .calm-menu[data-editing] .calm-menu__pinbtn { display: grid; }
+  .calm-menu[data-editing] .calm-menu__item[aria-checked]::after { content: none; }
+  .calm-menu[data-editing] .calm-menu__item[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+  .calm-menu[data-editing] :is(.calm-menu__pinhead button, .calm-menu__offer) { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .calm-menu:not([data-editing]) .calm-menu__pinbtn { display: grid; visibility: hidden; }
+    .calm-menu:not([data-editing]) .calm-menu__item[data-pinned] > .calm-menu__pinbtn, .calm-menu:not([data-editing]) .calm-menu__item:hover > .calm-menu__pinbtn { visibility: visible; }
+    .calm-menu__pinbtn:hover { color: var(--calm-accent-11); }
+  }
+  .calm-menu__pinhint { color: var(--calm-ink-muted); font-weight: 500; }
+  .calm-menu__offer {
+    display: flex; align-items: center; gap: var(--calm-space-1); min-height: 44px; margin: var(--calm-space-1); padding: 0 0 0 var(--calm-space-2);
+    border-radius: var(--calm-radius-md); background: var(--calm-accent-2); font: var(--calm-callout); color: var(--calm-ink);
+  }
+  .calm-menu__offer > span { flex: 1; min-width: 0; }
+  .calm-menu__offer button { border: 0; min-height: 44px; min-width: 44px; padding: 0 var(--calm-space-2); background: none; border-radius: var(--calm-radius-md); font: inherit; cursor: pointer; display: grid; place-items: center; color: var(--calm-ink-faint); }
+  .calm-menu__offer .calm-menu__offer-yes { background: var(--calm-accent-4); color: var(--calm-accent-11); font-weight: 700; }
+  .calm-menu__offer .calm-icon { width: 16px; height: 16px; }
+  .calm-menu:is([data-level], [data-searching]) :is(.calm-menu__pinhead, .calm-menu__offer) { display: none; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar, .calm-menu__offer) button:focus-visible, .calm-pin:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  .calm-pin {
+    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--calm-ink-muted); cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear;
+  }
+  .calm-pin .calm-icon { width: 20px; height: 20px; }
+  .calm-pin[data-pinned] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  @media (hover: hover) { .calm-pin:not([data-pinned]):hover { background: var(--calm-fill-hover); color: var(--calm-ink); } }
+
   /* Docked All: data-dock-at="1600" ---------------------------------------- */
   /* The same menu as a sidebar on wide windows. The page moves over; fixed bars can use --calm-dock-w too. */
   html[data-calm-docked] { --calm-dock-w: calc(272px * var(--calm-wide, 1)); }
@@ -1750,24 +1796,24 @@
   .calm-chart__stop { stop-color: var(--c); stop-opacity: 0; }
   .calm-chart__stop[data-a] { stop-opacity: 0.22; }
   [data-theme="dark"] .calm-chart__stop[data-a] { stop-opacity: 0.3; }
-  .calm-chart__series { transition: opacity var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart__series { transition: opacity var(--calm-dur-fast) var(--calm-ease-out); }
   .calm-chart__dot { fill: var(--c); stroke: var(--calm-surface-1); stroke-width: 1.5; }
   .calm-chart__pt { fill: var(--calm-surface-1); stroke: var(--c); stroke-width: 2; }
   .calm-chart__pt[data-filled] { fill: var(--c); fill-opacity: 0.7; stroke: none; }
 
   /* bars */
-  .calm-chart__bar { fill: var(--c); transition: fill-opacity var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart__bar { fill: var(--c); transition: fill-opacity var(--calm-dur-fast) var(--calm-ease-out); }
   .calm-chart[data-hovering] .calm-chart__bar:not([data-active]) { fill-opacity: 0.5; }
   .calm-chart__hrow .calm-chart__bar { fill: var(--c); }
   .calm-chart__track { fill: var(--calm-fill-hover); }
   .calm-chart .calm-chart__hlabel { fill: var(--calm-ink); font-size: 13px; font-weight: 500; }
   .calm-chart .calm-chart__hval { fill: var(--calm-ink-muted); font-size: 13px; }
   .calm-chart[data-hovering] .calm-chart__hrow:not([data-active]) { opacity: 0.55; }
-  .calm-chart__hrow { transition: opacity var(--calm-duration-fast) var(--calm-easing-out); }
+  .calm-chart__hrow { transition: opacity var(--calm-dur-fast) var(--calm-ease-out); }
 
   /* donut, pie, gauge */
   .calm-chart__slice { fill: var(--c); stroke: var(--calm-chart-gap, var(--calm-surface-1)); stroke-width: 2; stroke-linejoin: round;
-    transform-box: view-box; transform-origin: center; transition: transform var(--calm-duration-base) var(--calm-easing-spring), fill-opacity var(--calm-duration-fast); }
+    transform-box: view-box; transform-origin: center; transition: transform var(--calm-dur-base) var(--calm-ease-spring), fill-opacity var(--calm-dur-fast); }
   .calm-chart__slice[data-active] { transform: scale(1.035); }
   .calm-chart[data-hovering] .calm-chart__slice:not([data-active]) { fill-opacity: 0.55; }
   .calm-chart .calm-chart__center-val { font: 700 22px/1 var(--calm-font-sans); fill: var(--calm-ink); letter-spacing: -0.01em; }
@@ -1777,7 +1823,7 @@
   .calm-chart .calm-chart__axis-end { font-size: 11px; }
 
   /* heatmap */
-  .calm-chart__cell { fill: var(--calm-surface-sunken); transition: stroke var(--calm-duration-fast); }
+  .calm-chart__cell { fill: var(--calm-surface-sunken); transition: stroke var(--calm-dur-fast); }
   .calm-chart__cell[data-l="0"] { fill: var(--calm-fill-hover); }
   .calm-chart__cell[data-l="1"] { fill: color-mix(in oklch, var(--c) 28%, var(--calm-surface-2)); }
   .calm-chart__cell[data-l="2"] { fill: color-mix(in oklch, var(--c) 52%, var(--calm-surface-2)); }
@@ -1794,7 +1840,7 @@
   .calm-chart__tip { position: absolute; inset: 0 auto auto 0; z-index: 2; pointer-events: none; min-width: 148px; max-width: 260px;
     padding: var(--calm-space-2) var(--calm-space-3); border-radius: var(--calm-radius-md); background: var(--calm-surface-1);
     border: 1px solid var(--calm-line-subtle); box-shadow: var(--calm-shadow-2); font: var(--calm-caption); color: var(--calm-ink);
-    transition: transform var(--calm-duration-fast) var(--calm-easing-out); }
+    transition: transform var(--calm-dur-fast) var(--calm-ease-out); }
   .calm-chart__tip[hidden] { display: none; }
   .calm-chart__tip-title { font-weight: 650; margin-bottom: 4px; color: var(--calm-ink); }
   .calm-chart__tip-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 2px 0; color: var(--calm-ink-muted); }
@@ -1805,7 +1851,7 @@
   /* legend: tap a key to hide or show it */
   .calm-chart__legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
   .calm-chart__key { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--calm-radius-sm);
-    background: none; color: var(--calm-ink-muted); font: var(--calm-caption); cursor: pointer; transition: background var(--calm-duration-fast), opacity var(--calm-duration-fast); }
+    background: none; color: var(--calm-ink-muted); font: var(--calm-caption); cursor: pointer; transition: background var(--calm-dur-fast), opacity var(--calm-dur-fast); }
   .calm-chart__key:hover { background: var(--calm-fill-hover); color: var(--calm-ink); }
   .calm-chart__key:focus-visible { outline: 2px solid var(--calm-focus); outline-offset: 1px; }
   .calm-chart__key[aria-pressed="false"] { opacity: 0.5; }
@@ -1842,7 +1888,7 @@
   .calm-voice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
   .calm-voice-num { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center;
     background: var(--calm-ink); color: var(--calm-page); font: 700 12px/1 var(--calm-font-sans); box-shadow: 0 0 0 2px var(--calm-page), var(--calm-shadow-2);
-    animation: calm-pop var(--calm-duration-base) var(--calm-easing-spring) both; }
+    animation: calm-pop var(--calm-dur-base) var(--calm-ease-spring) both; }
 }
 
 /* CALMness talk button — styles for calmness-talk.js. Everything follows data-state on .calm-talk, so an app can draw it by itself.

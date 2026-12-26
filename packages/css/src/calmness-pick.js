@@ -234,7 +234,7 @@
       });
     }
     var level = null, timer = 0;
-    function items() { return [].slice.call(body.querySelectorAll(':scope > .calm-menu__item:not(.calm-menu__more):not(.calm-menu__back)')); }
+    function items() { return [].slice.call(body.querySelectorAll(':scope > .calm-menu__item:not(.calm-menu__more):not(.calm-menu__back):not([data-pin-copy])')); }
     function visible() { return [].slice.call(body.querySelectorAll(':scope > .calm-menu__item')).filter(function (i) { return i.offsetParent !== null; }); }
     function hits() { return items().filter(function (i) { return i.hasAttribute('data-hit'); }).sort(function (a, b) { return a.__rank - b.__rank; }); }
     function openLevel(s) {
@@ -250,7 +250,7 @@
       if (!level) return; var s = level; level = null;
       m.removeAttribute('data-level'); m.setAttribute('data-level-out', '');
       setTimeout(function () { m.removeAttribute('data-level-out'); }, 260);
-      items().forEach(function (it) { it.removeAttribute('data-in-level'); });
+      s.items.forEach(function (it) { it.removeAttribute('data-in-level'); });
       reposition(); if (s.moreBtn) s.moreBtn.focus({ preventScroll: true });
     }
     function cancelGoing() { clearTimeout(timer); timer = 0; going.removeAttribute('data-show'); going.textContent = ''; }
@@ -284,7 +284,7 @@
       } else empty.removeAttribute('data-show');
       if (q) announce(count ? count + (count === 1 ? ' place' : ' places') : 'No places match');
       // Spoken, and one clear answer: open it after a short pause you can cancel.
-      if (how.final && how.voice && count) {
+      if (how.final && how.voice && count && !m.hasAttribute('data-editing')) {
         var h = hits(), best = h[0], clear = h.length === 1 || itemScore(best, q).sc >= 3.5;
         if (clear) {
           going.innerHTML = '<span>Opening ' + esc(best.__label) + '</span><button type="button">Cancel</button>';
@@ -311,6 +311,8 @@
       if (field) { field.reset(); search(''); }
     });
     m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
+    // Pinned section: data-pins (calmness-pins.js)
+    if (m.hasAttribute('data-pins') && Calm.__pinMenu) Calm.__pinMenu(m, { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition });
     // Docked: from data-dock-at pixels wide, the same menu is an always-visible sidebar (role navigation, no popover).
     var dockAt = +m.getAttribute('data-dock-at') || 0;
     if (dockAt && global.matchMedia) {
@@ -581,7 +583,7 @@
     emit(el, 'seen', { id: id, label: label });
   }
   if (doc) {
-    doc.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-calm-new]'); if (el) markSeen(el); }, true);
+    doc.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-calm-new]'); if (el && !el.closest('[data-editing]')) markSeen(el); }, true);
     if (global.MutationObserver) new MutationObserver(queueNew).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-calm-new'], subtree: true });
   }
   // Calm.seen('recurring') — reached another way (Ask, a link): clear every dot for it.

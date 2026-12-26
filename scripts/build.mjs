@@ -48,6 +48,7 @@ const icons = JSON.parse(fs.readFileSync(path.join(root, 'scripts/icons.json'), 
 const js = fs.readFileSync(path.join(css, 'src/calmness.js'), 'utf8').replace('/*@@ICONS@@*/', 'var ICONS = ' + JSON.stringify(icons) + ';') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-charts.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-voice.js'), 'utf8') +
+  '\n' + fs.readFileSync(path.join(css, 'src/calmness-pins.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-pick.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-talk.js'), 'utf8');
 const built = banner + js.replace("version: '@@VERSION@@'", "version: '" + pkg.version + "'");

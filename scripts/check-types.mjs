@@ -9,7 +9,7 @@ const declared = new Set([...dts.matchAll(/(?:type|interface)\s+(Calm\w+|Toast\w
 const used = new Set([...dts.matchAll(/\b(Calm[A-Z]\w*|Toast[A-Z]\w*)\b/g)].map((m) => m[1]));
 const problems = [...used].filter((n) => !declared.has(n)).map((n) => `${n} is used but never declared`);
 const api = dts.slice(dts.indexOf('interface CalmApi'));
-const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js', 'calmness-talk.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js', 'calmness-talk.js', 'calmness-pins.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 for (const [, name] of js.matchAll(/\bCalm\.([A-Za-z]\w*)\s*=/g))
   if (!new RegExp('\\n\\s*' + name + '\\??[:(<]').test(api)) problems.push(`Calm.${name} is not in CalmApi`);
 const block = (name) => { const i = dts.search(new RegExp('interface ' + name + '\\b')); return dts.slice(i, dts.indexOf('\n}', i)); };
@@ -29,6 +29,8 @@ const voiceKeys = members(block('CalmVoice'));
 for (const k of objKeys(voice, 'Calm.voice = {')) if (k !== 'webSpeech' && !voiceKeys.has(k)) problems.push(`Calm.voice.${k} is not in CalmVoice`);
 const pick = fs.readFileSync(path.join(src, 'calmness-pick.js'), 'utf8');
 const suggestKeys = members(block('CalmSuggest'));
+const pinSrc = fs.readFileSync(path.join(src, 'calmness-pins.js'), 'utf8'), pinKeys = members(block('CalmPins'));
+for (const [, k] of pinSrc.slice(pinSrc.indexOf('Calm.pins = {')).matchAll(/\n {4}(\w+):/g)) if (!pinKeys.has(k)) problems.push(`Calm.pins.${k} is not in CalmPins`);
 const suggestSrc = pick.slice(pick.indexOf('Calm.suggest = {'), pick.indexOf('\n  };', pick.indexOf('Calm.suggest = {')));
 for (const [, k] of suggestSrc.matchAll(/\n {4}(\w+): function/g)) if (!suggestKeys.has(k)) problems.push(`Calm.suggest.${k} is not in CalmSuggest`);
 const toastSrc = core.slice(core.indexOf('function toast(opts)'), core.indexOf('toast.promise'));

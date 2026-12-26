@@ -375,6 +375,52 @@
     animation: calm-ping 1.2s var(--calm-ease-out) 1;
   }
 
+  /* Pins ------------------------------------------------------------------ */
+  .calm-menu__pinhead {
+    display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--calm-line-subtle); min-height: 36px;
+    margin: var(--calm-space-2) var(--calm-space-2) 0; padding: 0 var(--calm-space-1); font: var(--calm-caption); font-weight: 600; color: var(--calm-ink-faint);
+  }
+  .calm-menu__head--bare { padding: 0; } .calm-menu__head--bare + .calm-menu__pinhead { border-top: 0; margin-top: 0; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar, .calm-menu__offer, .calm-menu__more)[hidden] { display: none; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar) button {
+    position: relative; border: 0; background: none; margin: 0; padding: 4px; min-height: 28px; border-radius: var(--calm-radius-sm); font: var(--calm-caption); font-weight: 700; color: var(--calm-accent-11); cursor: pointer;
+  }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar) button::before { content: ""; position: absolute; inset: -8px -10px; } /* 44px to touch */
+  .calm-menu__editbar { display: flex; align-items: center; justify-content: space-between; gap: var(--calm-space-2); min-height: 40px; padding: var(--calm-space-1) var(--calm-space-2) 0; font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-menu__from { font: var(--calm-caption); color: var(--calm-ink-faint); white-space: nowrap; }
+  .calm-menu__pinbtn { display: none; flex: none; place-items: center; align-self: stretch; width: 32px; margin: 0 -8px 0 auto; color: var(--calm-ink-faint); }
+  .calm-menu__pinbtn .calm-icon { width: 16px; height: 16px; }
+  .calm-menu__meta ~ .calm-menu__pinbtn, .calm-menu__kbd ~ .calm-menu__pinbtn { margin-left: 0; }
+  .calm-menu__item[data-pinned] > .calm-menu__pinbtn { color: var(--calm-accent-11); }
+  .calm-menu__item[data-pinned] > .calm-menu__pinbtn path, .calm-pin[data-pinned] path { fill: currentColor; }
+  .calm-menu[data-editing] .calm-menu__pinbtn { display: grid; }
+  .calm-menu[data-editing] .calm-menu__item[aria-checked]::after { content: none; }
+  .calm-menu[data-editing] .calm-menu__item[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+  .calm-menu[data-editing] :is(.calm-menu__pinhead button, .calm-menu__offer) { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .calm-menu:not([data-editing]) .calm-menu__pinbtn { display: grid; visibility: hidden; }
+    .calm-menu:not([data-editing]) .calm-menu__item[data-pinned] > .calm-menu__pinbtn, .calm-menu:not([data-editing]) .calm-menu__item:hover > .calm-menu__pinbtn { visibility: visible; }
+    .calm-menu__pinbtn:hover { color: var(--calm-accent-11); }
+  }
+  .calm-menu__pinhint { color: var(--calm-ink-muted); font-weight: 500; }
+  .calm-menu__offer {
+    display: flex; align-items: center; gap: var(--calm-space-1); min-height: 44px; margin: var(--calm-space-1); padding: 0 0 0 var(--calm-space-2);
+    border-radius: var(--calm-radius-md); background: var(--calm-accent-2); font: var(--calm-callout); color: var(--calm-ink);
+  }
+  .calm-menu__offer > span { flex: 1; min-width: 0; }
+  .calm-menu__offer button { border: 0; min-height: 44px; min-width: 44px; padding: 0 var(--calm-space-2); background: none; border-radius: var(--calm-radius-md); font: inherit; cursor: pointer; display: grid; place-items: center; color: var(--calm-ink-faint); }
+  .calm-menu__offer .calm-menu__offer-yes { background: var(--calm-accent-4); color: var(--calm-accent-11); font-weight: 700; }
+  .calm-menu__offer .calm-icon { width: 16px; height: 16px; }
+  .calm-menu:is([data-level], [data-searching]) :is(.calm-menu__pinhead, .calm-menu__offer) { display: none; }
+  .calm-menu :is(.calm-menu__pinhead, .calm-menu__editbar, .calm-menu__offer) button:focus-visible, .calm-pin:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  .calm-pin {
+    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--calm-ink-muted); cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear;
+  }
+  .calm-pin .calm-icon { width: 20px; height: 20px; }
+  .calm-pin[data-pinned] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
+  @media (hover: hover) { .calm-pin:not([data-pinned]):hover { background: var(--calm-fill-hover); color: var(--calm-ink); } }
+
   /* Docked All: data-dock-at="1600" ---------------------------------------- */
   /* The same menu as a sidebar on wide windows. The page moves over; fixed bars can use --calm-dock-w too. */
   html[data-calm-docked] { --calm-dock-w: calc(272px * var(--calm-wide, 1)); }

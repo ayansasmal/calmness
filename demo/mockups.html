@@ -233,8 +233,8 @@
     card('Balance', ch('balance'), 'data-span="2"') + card('Daily spending', ch('days')) + card('Recurring, a month', ch('recurring')) +
     card('Needs a look', '<div class="mk-look"><span>Power is up 31%</span><b>Creeping</b></div><div class="mk-look"><span>Insurance renews 3 Jan</span><b>$212</b></div><div class="mk-look"><span>No tag on 4 payments</span><b>Tag them</b></div>') +
     '</div></main>'; };
-  var item = function (icon, name, extra) { return '<a class="calm-menu__item" href="#"' + (extra || '') + '><i data-icon="' + icon + '"></i>' + name + '</a>'; };
-  var side = '<nav class="calm-menu" data-docked aria-label="All places" data-search="Find a place">' + '<div class="calm-menu__sep">Pinned</div>' + item('pin', 'Weekend eating out') +
+  var item = function (icon, name, extra) { return '<a class="calm-menu__item" href="#" data-pin-id="' + name + '"' + (extra || '') + '><i data-icon="' + icon + '"></i>' + name + '</a>'; };
+  var side = '<nav class="calm-menu" data-docked aria-label="All places" data-search="Find a place" data-pins="Recurring Groceries">' +
     '<div class="calm-menu__sep">Money</div>' + item('wallet', 'Spending') + item('receipt', 'Transactions') + item('repeat', 'Recurring') + item('calendar', 'Plan', ' data-calm-new="plan"') +
     '<div class="calm-menu__sep">Categories</div>' + item('shopping-cart', 'Groceries') + item('utensils', 'Eating out') + item('car', 'Transport') + '<div class="calm-menu__sep"></div>' + item('settings', 'Settings') + '</nav>';
   var status = '<div class="mk-status"><span>9:41</span><span>●●●</span></div>';
