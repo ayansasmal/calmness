@@ -1041,6 +1041,45 @@ test('talk: Keep listening leads the panel under an ask box, and choosing it clo
   await done(page);
 });
 
+test('talk: removed mid-hold or while listening, it says so before going quiet', async () => {
+  const page = await open(TALK_TOP); await recordTalk(page);
+  const run = (state, detach) => page.evaluate(([state, detach]) => {
+    const host = document.createElement('div'); host.className = 'calm-talk'; document.body.append(host);
+    const heard = [], t = Calm.talk(host, { keys: false });
+    for (const n of ['talkcancel', 'talkend', 'tap', 'listenstart', 'listenstop']) host.addEventListener('calm:' + n, (e) => { heard.push(n + ':' + e.detail.reason); if (n === 'listenstop') t.lock(); });
+    if (state === 'holding') host.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, isPrimary: true, pointerType: 'touch' }));
+    else if (state !== 'idle') t.show(state);
+    if (detach) host.remove(); // React takes the element off the page before its effects are cleaned up
+    t.destroy(); t.destroy(); t.listening(); t.stop('failed'); t.update({ lock: false }); t.recognised('late'); // late answers change nothing
+    const left = host.innerHTML + host.getAttributeNames().join(); host.remove();
+    return [heard.join(), left];
+  }, [state, detach]);
+  for (const detach of [false, true]) {
+    assert.deepEqual(await run('holding', detach), ['talkcancel:interrupted', 'class']);
+    assert.deepEqual(await run('starting', detach), ['listenstop:removed', 'class']);
+    assert.deepEqual(await run('listening', detach), ['listenstop:removed', 'class']);
+    assert.deepEqual(await run('idle', detach), ['', 'class']); assert.deepEqual(await run('off', detach), ['', 'class']);
+  }
+  await page.keyboard.down('Space'); await page.waitForTimeout(400); await page.evaluate(() => { log.length = 0; Calm.talk('#t').destroy(); }); await page.keyboard.up('Space');
+  assert.deepEqual(await talkNames(page), ['talkcancel:interrupted']);
+  await done(page);
+});
+
+test('talk: in a top bar it is as tall as the field beside it, and never under 44px for a finger', async () => {
+  const bar = '<header style="display:flex;gap:8px;padding:10px"><input class="calm-input" id="f"><button class="calm-btn" id="b">Go</button><div class="calm-talk" data-placement="top" id="t"></div></header>';
+  for (const [mobile, density, want] of [[false, 'compact', 34], [false, 'comfortable', 44], [false, 'kiosk', 56], [true, 'compact', 44], [true, null, 44], [true, 'kiosk', 56]]) {
+    const page = await open(bar, { mobile });
+    const r = await page.evaluate((d) => {
+      if (d) document.documentElement.setAttribute('data-density', d);
+      const size = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.width, b.height]; };
+      return { talk: size('#t'), button: size('.calm-talk__button'), other: size('#b')[1] };
+    }, density);
+    assert.deepEqual([r.talk, r.button], [[want, want], [want, want]], `${mobile ? 'touch' : 'mouse'} ${density}`);
+    if (!mobile) assert.equal(r.other, want);
+    await done(page);
+  }
+});
+
 test('talk: in DOM a framework manages: attach by hand, remove cleanly, or draw it yourself', async () => {
   const page = await open(`<div data-calm-managed style="padding-top:90px"><div class="calm-talk" id="t"></div><div class="calm-talk" id="mine"><button class="calm-talk__button">Speak</button></div></div>`);
   await recordTalk(page);

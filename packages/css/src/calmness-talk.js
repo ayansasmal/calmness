@@ -137,6 +137,7 @@
     },
     /** Changes what is shown. Nothing here fires a talk or listen event. */
     show: function (state, info) {
+      if (this.gone) return; // a late answer from the microphone, after the button was removed
       var was = this.state;
       clearTimeout(this.timer);
       this.state = state; this.info = info || {};
@@ -177,7 +178,7 @@
 
     // ---------- the lock ----------
     lock: function (by) {
-      if (!this.o.lock || on(this.state)) return;
+      if (this.gone || !this.o.lock || on(this.state)) return;
       if (held(this.state)) { // what was said while holding is dropped
         clearTimeout(this.limit); this.release();
         this.fire('talkcancel', { by: this.by, reason: 'lock', ms: Date.now() - this.at });
@@ -291,6 +292,7 @@
 
     // ---------- for the app ----------
     update: function (options) {
+      if (this.gone) return this.api;
       var lock = this.o.lock;
       for (var k in options) if (options[k] !== undefined) this.o[k] = options[k];
       if (lock && !this.o.lock && this.state === 'armed') this.state = 'holding';
@@ -310,6 +312,12 @@
       this.timer = setTimeout(function () { self.show(back); }, RECOGNISED_MS);
     },
     destroy: function () {
+      if (this.gone) return;
+      // Whatever is running ends first, while the app can still hear it: otherwise the microphone would stay on.
+      this.gone = true;
+      var s = this.state; this.state = 'idle';
+      if (held(s)) this.fire('talkcancel', { by: this.by, reason: 'interrupted', ms: Date.now() - this.at });
+      else if (on(s)) this.fire('listenstop', { reason: 'removed' });
       clearTimeout(this.timer); clearTimeout(this.limit); this.release();
       this.off.forEach(function (f) { f(); }); this.keeps.slice().forEach(function (k) { k.undo(); });
       if (this.own) this.el.innerHTML = '';

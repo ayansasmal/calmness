@@ -8,6 +8,17 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-27
+
+Build `1798315251-684e`
+
+### Fixed
+- **Talk button left the microphone on when removed.** `destroy()` now ends what is running before it stops listening for input: `calm:talkcancel` (`interrupted`) during a hold, `calm:listenstop` (`removed`) while starting or listening. Calls that arrive after `destroy()` do nothing.
+- **Talk button in a top bar** follows the density (`--calm-control-h`), so it lines up with the fields beside it: 34px in compact, 56px on the Pi. For a finger it is never under 44px.
+
+### Changed
+- Types: `calm:listenstop` can carry the new reason `'removed'`.
+
 ## [0.11.0] - 2026-12-26
 
 Build `1798283477-06a1`
@@ -193,6 +204,7 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
+[0.12.0]: https://github.com/ayansasmal/calmness/releases
 [0.11.0]: https://github.com/ayansasmal/calmness/commit/24c9995
 [0.10.0]: https://github.com/ayansasmal/calmness/commit/735d2b2
 [0.9.0]: https://github.com/ayansasmal/calmness/commit/7ec3915

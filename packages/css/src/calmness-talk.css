@@ -55,9 +55,9 @@
   .calm-talk[data-state="starting"] .calm-talk__disc { background: var(--calm-accent-3); color: var(--calm-accent-11); box-shadow: 0 0 0 5px var(--_ring); outline: 3px dashed var(--calm-accent-8); outline-offset: 5px; }
   .calm-talk[data-state="listening"] .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), 0 0 0 9px var(--calm-accent-9); }
 
-  /* top bar: one mic, messages below */
-  .calm-talk[data-placement="top"] { display: inline-flex; flex: none; align-items: center; height: 44px; min-width: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--calm-line-strong); }
-  .calm-talk[data-placement="top"] .calm-talk__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-width: 46px; height: 44px; border-radius: 22px; color: var(--calm-accent-11);
+  /* top bar: one mic, messages below. As tall as the fields and buttons beside it, and never under 44px for a finger */
+  .calm-talk[data-placement="top"] { display: inline-flex; flex: none; align-items: center; --_h: var(--calm-control-h); height: var(--_h); min-width: 0; border-radius: calc(var(--_h) / 2); box-shadow: inset 0 0 0 1px var(--calm-line-strong); }
+  .calm-talk[data-placement="top"] .calm-talk__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-width: var(--_h); height: var(--_h); border-radius: calc(var(--_h) / 2); color: var(--calm-accent-11);
     transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-base) var(--calm-ease-out); }
   .calm-talk[data-placement="top"] .calm-talk__disc, .calm-talk[data-placement="top"][data-state] .calm-talk__disc { width: 18px; height: 18px; border: 0; background: none; color: inherit; box-shadow: none; outline: none; scale: 1; }
   .calm-talk[data-placement="top"] .calm-talk__disc .calm-icon { width: 18px; height: 18px; }
@@ -72,7 +72,8 @@
   .calm-talk[data-placement="top"] .calm-talk__note, .calm-talk[data-placement="top"][data-rail] .calm-talk__note { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); translate: none; border-radius: 16px; text-align: left; }
   .calm-talk[data-placement="top"][data-rail] .calm-talk__note { top: calc(100% + 34px); right: calc(100% + 10px); }
   .calm-talk[data-placement="top"][data-rail][data-lock="off"] .calm-talk__note { right: 0; }
-  .calm-talk[data-placement="top"] .calm-talk__rail { left: 23px; bottom: auto; top: calc(100% + 10px); }
+  @media (pointer: coarse) { .calm-talk[data-placement="top"] { --_h: max(var(--calm-control-h), 44px); } }
+  .calm-talk[data-placement="top"] .calm-talk__rail { left: calc(var(--_h) / 2); bottom: auto; top: calc(100% + 10px); }
 
   /* "Keep listening": the first choice in the panel a tap opens */
   .calm-talk-keep {

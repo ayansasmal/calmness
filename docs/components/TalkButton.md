@@ -58,7 +58,7 @@ In a top bar there is no room above, so there the swipe goes **down**.
 | `calm:talkcancel` | `reason: tap, away, escape, lock, interrupted` | Stop and drop what was said |
 | `calm:tap` | `by` | Open typing |
 | `calm:listenstart` | `by` | Start audio **here, before any await**: iPhones only allow it inside a direct action |
-| `calm:listenstop` | `reason` | Stop audio |
+| `calm:listenstop` | `reason: person, quiet, hidden, lost, failed, removed` | Stop audio |
 
 A tap sends `talkstart`, `talkcancel` (tap), `tap`. A lock sends `talkcancel` (lock), then `listenstart`: words said during that hold are dropped. The time limit (`maxHold`, 30 seconds) sends the command; it never starts listening, even when armed.
 
@@ -75,13 +75,14 @@ talk.update({ lock: false });             // unavailable: no Keep listening, no 
 
 The app decides when 2 quiet minutes have passed, the page was hidden or the connection dropped, and calls `stop()` with the reason.
 
-**In React:** render one empty `<div className="calm-talk" ref={ref} />` and call `Calm.talk(ref.current, options)` in an effect; return `talk.destroy`. It works inside `data-calm-managed`. To draw the inside yourself, render a `.calm-talk__button` (and `.calm-talk__again`): CALMness then only adds behaviour and `data-state`, and `calm:talkstate` carries every word and icon to show. Types: `CalmTalkOptions`, `CalmTalk`, `CalmTalkEvents`.
+**In React:** render one empty `<div className="calm-talk" ref={ref} />` and call `Calm.talk(ref.current, options)` in an effect; return `talk.destroy`. If it is removed mid-hold or while listening, `destroy()` first fires `calm:talkcancel` (interrupted) or `calm:listenstop` (removed), so the microphone never stays on. To hear it, listen on the element itself (React may already have taken it off the page, so `document` won't), and remove your own listeners after `destroy()`, not before. It works inside `data-calm-managed`. To draw the inside yourself, render a `.calm-talk__button` (and `.calm-talk__again`): CALMness then only adds behaviour and `data-state`, and `calm:talkstate` carries every word and icon to show. Types: `CalmTalkOptions`, `CalmTalk`, `CalmTalkEvents`.
 
 **Styling hooks:** `data-state` = `idle`, `holding`, `armed`, `cancelling`, `starting`, `listening`, `off`; `data-reason` when off; `data-heard` while a command shows; `data-lock="off"` when listening isn't offered.
 
 **Calm and accessible**
 - "Listening" stays in words the whole time it is on. The larger message steps back after 4 seconds. Starting looks different (dashed, soft) because it can't hear yet.
-- Every state changes shape and words, never colour alone. All targets are at least 44px.
+- Every state changes shape and words, never colour alone.
+- **Size:** at least 44px for a finger, always. With a mouse, the top-bar mic is as tall as the fields beside it (`--calm-control-h`: 34px in compact), like every other control. On the Pi it is 56px.
 - States are announced politely, except while holding, so nothing talks over you.
 - "Listening is off" fades after 3 seconds. Other reasons wait until you touch the screen, then fade.
 - Change any word with `words`, for example `{ quiet: 'Off after 5 quiet minutes' }`.

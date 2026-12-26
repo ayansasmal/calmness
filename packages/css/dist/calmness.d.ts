@@ -345,7 +345,7 @@ export interface CalmTalk {
   /** Show any state without firing talk or listen events (previews, tests). */
   show(state: CalmTalkState, info?: { reason?: CalmTalkReason; heard?: string; title?: string; action?: string | false }): void;
   update(options: CalmTalkOptions): CalmTalk;
-  /** Remove listeners and anything it drew. */
+  /** Remove listeners and anything it drew. First ends what is running: calm:talkcancel ('interrupted') or calm:listenstop ('removed'). */
   destroy(): void;
 }
 /** Talk button events. All bubble. calm:listenstart fires synchronously inside the person's pointerup, click or keydown: start audio there. */
@@ -359,7 +359,8 @@ export interface CalmTalkEvents {
   /** Open typing. */
   'calm:tap': CustomEvent<{ by: CalmTalkBy }>;
   'calm:listenstart': CustomEvent<{ by: CalmTalkBy }>;
-  'calm:listenstop': CustomEvent<{ reason: CalmTalkReason }>;
+  /** Stop audio. 'removed' means destroy() was called while it was on. */
+  'calm:listenstop': CustomEvent<{ reason: CalmTalkReason | 'removed' }>;
   'calm:talkstate': CustomEvent<CalmTalkView>;
 }
 export interface CalmApi {
