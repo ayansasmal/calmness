@@ -233,7 +233,7 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 **Rules**
 1. **Every control has a name.** Use real elements (`<button>`, `<a href>`, `<label>` + `<input>`); ARIA only when HTML has nothing for it.
 2. **Visible text first.** `<button>Save 3</button>`, not `<button aria-label="Save 3">`. The visible words are the name.
-3. **Label in name (WCAG 2.5.3).** If you do add `aria-label`, it must contain the visible text (`JM, profile and theme` for a button showing "AS"). People say what they see.
+3. **Label in name (WCAG 2.5.3).** If you do add `aria-label`, it must contain the visible text (`JM, profile and theme` for a button showing "JM"). People say what they see.
 4. **Icon-only controls get a name and a hint.** `aria-label="Search"` plus `data-calm-tip="Search"` (or `title`), so people can find out what to say.
 5. **Name the thing, not the action alone.** Chip removers are `Remove Weekends`, not `Remove`, so "remove weekends" works.
 6. **Extra phrasings** go in `data-calm-say="pin|save view"`. Controls that must never be spoken to get `data-calm-voice="off"`.
@@ -248,6 +248,8 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 - "Back" goes back. Open dialogs and sheets are the only scope while they're open.
 
 **Speech engine.** None is built in, so nothing listens by default. Plug one in with `Calm.voice.setEngine({ start(handlers), stop() })`: send `handlers.partial(text)` while speaking (drives the live transcript, as `calm:transcript` events) and `handlers.final(text)` at the end (runs the command). The intended engine is local Whisper on your own Mac. `Calm.voice.engines.webSpeech()` exists for quick tests, but browsers may send audio to Apple or Google. Without an engine the mic becomes a keyboard: typed text goes through the same `run()`.
+
+**Talk button.** `.calm-talk` is the one way to talk in every app: hold for one command, lock to keep listening, one tap to stop. It never listens by itself; it tells the app when to start and stop (`calm:listenstart`, `calm:listenstop`) and always shows "Listening" in words while it is on. See TalkButton.
 
 **Checks.** `npm run check` fails the build when a control has no name, or its name doesn't contain its visible label, or an icon-only button has no visible hint. `Calm.voice.audit()` runs the same checks on a live page, including controls created by scripts.
 

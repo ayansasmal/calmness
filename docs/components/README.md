@@ -124,3 +124,4 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | Component | What it is |
 | --- | --- |
 | [VoiceCommands](VoiceCommands.md) | Say what you see. |
+| [TalkButton](TalkButton.md) | One button, two ways of talking: hold it, speak and let go to send one command, or lock always listening on and turn it off with one tap. |

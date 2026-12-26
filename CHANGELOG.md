@@ -8,6 +8,23 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+## [0.9.0] - 2026-12-26
+
+Build `1798282147-4358`
+
+The talk button: hold to talk, or lock listening on.
+
+### Added
+- **Talk button** (`.calm-talk`, `Calm.talk`): hold and release for one command; swipe up while holding, or tap the lock, to keep listening; one tap turns it off. A raised round button for a phone's bottom bar, or a mic and lock pair for a top bar (`data-placement="top"`).
+- **Keyboard:** hold Space to talk, L during the hold to keep listening, Esc to cancel or turn off. Space is left alone in inputs, buttons, menus and dialogs.
+- **Events:** `calm:talkstart`, `calm:talkend`, `calm:talkcancel`, `calm:tap`, `calm:listenstart`, `calm:listenstop` and `calm:talkstate`. `calm:listenstart` fires inside the person's own action, so iPhones allow audio. The button never touches the microphone.
+- **States:** starting, listening, a recognised command, unavailable, and off with its reason, all in words and announced.
+- Works on DOM a framework renders, including inside `data-calm-managed`. Types: `CalmTalk`, `CalmTalkOptions`, `CalmTalkEvents`, `CalmTalkWords`, `CalmTalkView`.
+- Icons: `chevron-up`, `lock-open`, `mic-off`, `square`.
+
+### Changed
+- The mockups' bottom bars use the talk button for Ask.
+
 ## [0.8.0] - 2026-12-26
 
 Build `1798275472-df51`
@@ -143,6 +160,7 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
+[0.9.0]: https://github.com/ayansasmal/calmness/releases
 [0.8.0]: https://github.com/ayansasmal/calmness/commit/2315e04
 [0.7.0]: https://github.com/ayansasmal/calmness/commit/773c40c
 [0.6.2]: https://github.com/ayansasmal/calmness/commit/253acb2

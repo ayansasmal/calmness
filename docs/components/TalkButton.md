@@ -1,0 +1,75 @@
+[CALMness](../../README.md) › [Docs](../README.md) › [Components](README.md) · [Live demo](https://ayansasmal.github.io/calmness/demo/)
+
+# TalkButton
+One button, two ways of talking: hold it, speak and let go to send **one command**, or lock **always listening** on and turn it off with one tap. It handles looks, gestures and accessibility only: it never touches the microphone or the network. It reports events; your app does the listening.
+
+```html
+<!-- Phone: the raised centre of a bottom bar, clear of the home indicator -->
+<nav class="calm-bottomnav">
+  <button class="calm-bottomnav__item"><i data-icon="house"></i>Home</button>
+  <div class="calm-talk"></div>
+  <button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button>
+</nav>
+<!-- Desktop: a mic and lock pair beside the ask box -->
+<div class="calm-talk" data-placement="top"></div>
+```
+
+**Touch**
+
+| Do this | What happens |
+| --- | --- |
+| Hold, speak, release | Sends one command |
+| Hold, swipe up 60px (more up than sideways), release | Listening locks on. Slide back down before letting go to undo |
+| Hold, slide more than 80px any other way, release | Cancels. Slide back to keep talking |
+| Tap (under 350ms) | Opens typing |
+| Tap the lock | Listening on or off, with no swipe needed |
+| Tap while listening | Turns it off: no typing, no command |
+
+In a top bar there is no room above, so there the swipe goes **down**.
+
+**Mouse and keyboard**
+
+| Do this | What happens |
+| --- | --- |
+| Hold the button, or hold Space | One command. Space is left alone in inputs, buttons, links, menus and dialogs |
+| Press L while holding | Listening locks on. L means nothing at any other time, so it can't clash |
+| Click the lock | Listening on or off |
+| Esc | Cancels a hold, or turns listening off. An open dialog or menu closes first |
+
+**Events** (on the element, and they bubble)
+
+| Event | Detail | Your app |
+| --- | --- | --- |
+| `calm:talkstart` | `by` | Start recording at once, so the first word isn't lost |
+| `calm:talkend` | `by, reason: release, limit`, `ms` | Stop and send |
+| `calm:talkcancel` | `reason: tap, away, escape, lock, interrupted` | Stop and drop what was said |
+| `calm:tap` | `by` | Open typing |
+| `calm:listenstart` | `by` | Start audio **here, before any await**: iPhones only allow it inside a direct action |
+| `calm:listenstop` | `reason` | Stop audio |
+
+A tap sends `talkstart`, `talkcancel` (tap), `tap`. A lock sends `talkcancel` (lock), then `listenstart`: words said during that hold are dropped. The time limit (`maxHold`, 30 seconds) sends the command; it never starts listening, even when armed.
+
+```js
+var talk = Calm.talk('#talk');
+talk.el.addEventListener('calm:listenstart', function () {
+  mic.start().then(talk.listening, function () { talk.stop('failed'); }); // Starting… → Listening
+});
+talk.el.addEventListener('calm:listenstop', function () { mic.stop(); });
+talk.recognised('Groceries this month');  // shown for 1.5 seconds
+talk.stop('quiet');                       // or 'hidden', 'lost', 'failed': says why
+talk.update({ lock: false });             // unavailable: no lock, no hint
+```
+
+The app decides when 2 quiet minutes have passed, the page was hidden or the connection dropped, and calls `stop()` with the reason.
+
+**In React:** render one empty `<div className="calm-talk" ref={ref} />` and call `Calm.talk(ref.current, options)` in an effect; return `talk.destroy`. It works inside `data-calm-managed`. To draw the inside yourself, render a `.calm-talk__button` (and `.calm-talk__lock`, `.calm-talk__again`): CALMness then only adds behaviour and `data-state`, and `calm:talkstate` carries every word and icon to show. Types: `CalmTalkOptions`, `CalmTalk`, `CalmTalkEvents`.
+
+**Styling hooks:** `data-state` = `idle`, `holding`, `armed`, `cancelling`, `starting`, `listening`, `off`; `data-reason` when off; `data-heard` while a command shows; `data-lock="off"` when listening isn't offered.
+
+**Calm and accessible**
+- "Listening" stays in words the whole time it is on. The larger message steps back after 4 seconds. Starting looks different (dashed, soft) because it can't hear yet.
+- Every state changes shape and words, never colour alone. All targets are at least 44px.
+- States are announced politely, except while holding, so nothing talks over you.
+- "Listening is off" fades after 3 seconds. Other reasons wait until you touch the screen, then fade.
+- Change any word with `words`, for example `{ quiet: 'Off after 5 quiet minutes' }`.
+- Use one per screen. If two are visible, the first one answers Space.

@@ -26,7 +26,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const banner = '/*! CALMness v' + pkg.version + ' — Common App Language & Motion · github.com/ayansasmal/calmness */\n';
 const DS_BUNDLE_HEADER = '/* @ds-bundle: {"format":4,"namespace":"Calm","components":[]} */\n';
 const tokens = fs.readFileSync(path.join(root, 'packages/tokens/dist/tokens.css'), 'utf8');
-const parts = ['calmness.css', 'calmness-layout.css', 'calmness-charts.css'].map((f) => fs.readFileSync(path.join(css, 'src', f), 'utf8'));
+const parts = ['calmness.css', 'calmness-layout.css', 'calmness-charts.css', 'calmness-talk.css'].map((f) => fs.readFileSync(path.join(css, 'src', f), 'utf8'));
 const order = '@layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;\n';
 const candidates = fs.readFileSync(path.join(css, 'src/candidates.css'), 'utf8');
 const layered = '@layer calm.tokens {\n' + tokens + '}\n';
@@ -48,7 +48,8 @@ const icons = JSON.parse(fs.readFileSync(path.join(root, 'scripts/icons.json'), 
 const js = fs.readFileSync(path.join(css, 'src/calmness.js'), 'utf8').replace('/*@@ICONS@@*/', 'var ICONS = ' + JSON.stringify(icons) + ';') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-charts.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-voice.js'), 'utf8') +
-  '\n' + fs.readFileSync(path.join(css, 'src/calmness-pick.js'), 'utf8');
+  '\n' + fs.readFileSync(path.join(css, 'src/calmness-pick.js'), 'utf8') +
+  '\n' + fs.readFileSync(path.join(css, 'src/calmness-talk.js'), 'utf8');
 const built = banner + js.replace("version: '@@VERSION@@'", "version: '" + pkg.version + "'");
 fs.writeFileSync(path.join(css, 'dist/calmness.js'), built);
 // The design system's components/bundle.js is this same build behind its @ds-bundle header.

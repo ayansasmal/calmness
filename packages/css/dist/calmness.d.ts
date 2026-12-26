@@ -263,6 +263,77 @@ export interface CalmSuggest {
   /** A new history with this suggestion dismissed once more. */
   dismissed(history: CalmSuggestHistory | undefined, id: string, now?: number): CalmSuggestHistory;
 }
+/** How a press, tap or lock was made. */
+export type CalmTalkBy = 'touch' | 'mouse' | 'space' | 'key' | 'click' | 'swipe' | 'lock' | 'again';
+export type CalmTalkState = 'idle' | 'holding' | 'armed' | 'cancelling' | 'starting' | 'listening' | 'off';
+/** Why listening is off: the person, 2 minutes without a command, page hidden, connection lost, could not start. */
+export type CalmTalkReason = 'person' | 'quiet' | 'hidden' | 'lost' | 'failed';
+/** Every word the talk button shows or reads out; pass the ones to change (another language, "Off after 5 quiet minutes"). */
+export interface CalmTalkWords {
+  ask: string; askHint: string; askHintTop: string;
+  holding: string; holdingUp: string; holdingDown: string; keepKey: string; cancelKey: string;
+  armed: string; armedUp: string; armedDown: string;
+  cancel: string; cancelling: string; cancellingHint: string;
+  starting: string; startingHint: string;
+  listening: string; listeningHint: string; stop: string; keep: string; still: string;
+  person: string; quiet: string; hidden: string; lost: string; failed: string;
+  again: string; retry: string;
+}
+export interface CalmTalkOptions {
+  /** Offer always listening (default true). false hides the lock, the rail and the hint; tap and hold still work. */
+  lock?: boolean;
+  /** Hold Space anywhere on the page to talk, except where Space already does something (default true). */
+  keys?: boolean;
+  /** Pressed during a hold, turns listening on (default 'l'); '' for none. */
+  lockKey?: string;
+  /** Longest hold in ms (default 30000; 0 for none). At the limit the command is sent. It never starts listening. */
+  maxHold?: number;
+  /** The button's name (default 'Ask'). */
+  label?: string;
+  words?: Partial<CalmTalkWords>;
+}
+/** What is on show: detail of calm:talkstate, enough to draw the button yourself. */
+export interface CalmTalkView {
+  state: CalmTalkState;
+  /** Icon in the button, and its visible name. */
+  icon: string; name: string;
+  /** The message, empty when there is none; action is the label of its button. */
+  title: string; hint: string; action: string; noteIcon: string;
+  /** Key and what it does, while a hold can be steered by keyboard. */
+  keys: [string, string][] | null;
+  reason?: CalmTalkReason;
+}
+export interface CalmTalk {
+  el: HTMLElement;
+  readonly state: CalmTalkState;
+  /** The microphone hears now: Starting becomes Listening. Does nothing if the person has already turned it off. */
+  listening(): void;
+  /** Show a recognised command for 1.5 seconds. */
+  recognised(text: string): void;
+  /** Turn listening off, or say why it could not start. Fires calm:listenstop if it was on. action: false leaves out "Try again". */
+  stop(reason?: CalmTalkReason, info?: { title?: string; action?: string | false }): void;
+  /** Drop a hold in progress (calm:talkcancel, 'interrupted'). */
+  cancel(): void;
+  /** Show any state without firing talk or listen events (previews, tests). */
+  show(state: CalmTalkState, info?: { reason?: CalmTalkReason; heard?: string; title?: string; action?: string | false }): void;
+  update(options: CalmTalkOptions): CalmTalk;
+  /** Remove listeners and anything it drew. */
+  destroy(): void;
+}
+/** Talk button events. All bubble. calm:listenstart fires synchronously inside the person's pointerup, click or keydown: start audio there. */
+export interface CalmTalkEvents {
+  /** A press began: start recording now, so the first word isn't lost. */
+  'calm:talkstart': CustomEvent<{ by: CalmTalkBy }>;
+  /** Send what was said. */
+  'calm:talkend': CustomEvent<{ by: CalmTalkBy; reason: 'release' | 'limit'; ms: number }>;
+  /** Drop what was said. 'tap' is followed by calm:tap (not for a short press of Space), 'lock' by calm:listenstart. */
+  'calm:talkcancel': CustomEvent<{ by: CalmTalkBy; reason: 'tap' | 'away' | 'escape' | 'lock' | 'interrupted'; ms: number }>;
+  /** Open typing. */
+  'calm:tap': CustomEvent<{ by: CalmTalkBy }>;
+  'calm:listenstart': CustomEvent<{ by: CalmTalkBy }>;
+  'calm:listenstop': CustomEvent<{ reason: CalmTalkReason }>;
+  'calm:talkstate': CustomEvent<CalmTalkView>;
+}
 export interface CalmApi {
   /** Wire every CALMness component under root (idempotent). Runs automatically on load and for added nodes. */
   init(root?: ParentNode): void;
@@ -302,6 +373,12 @@ export interface CalmApi {
    * on the same element updates it. Hand-written markup works too: .calm-meter with .calm-meter__piece (--_v share, --_c colour).
    */
   meter(el: Element | string, options: CalmMeterOptions): CalmMeter | null;
+  /**
+   * A talk button: hold to talk, or lock listening on. On an empty .calm-talk it draws everything; if the element already holds a
+   * .calm-talk__button it adds behaviour only. Works inside [data-calm-managed]. Calling it again returns the same controller.
+   * It never touches the microphone: listen for CalmTalkEvents and answer with listening(), recognised() and stop().
+   */
+  talk(el: Element | string, options?: CalmTalkOptions): CalmTalk | null;
   /** Suggestions under an ask or search field: show them, and rank them by relevance and novelty. */
   suggest: CalmSuggest;
   /** Clear the "not opened yet" dot (data-calm-new="id") wherever it shows, as if it were opened; fires calm:seen. */
@@ -315,4 +392,4 @@ export interface CalmApi {
   version: string;
 }
 /** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:select ({id, name, value, index}) on a meter piece or legend row with data-id; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
-declare global { interface Window { Calm: CalmApi } }
+declare global { interface Window { Calm: CalmApi } interface HTMLElementEventMap extends CalmTalkEvents {} }

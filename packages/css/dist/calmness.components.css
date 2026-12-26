@@ -1,4 +1,4 @@
-/*! CALMness v0.8.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.9.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* ==========================================================================
    CALMness — component styles
    Common App Language & Motion · Nuance, Elements, Surfaces, Spacing
@@ -1248,3 +1248,93 @@
     background: var(--calm-ink); color: var(--calm-page); font: 700 12px/1 var(--calm-font-sans); box-shadow: 0 0 0 2px var(--calm-page), var(--calm-shadow-2);
     animation: calm-pop var(--calm-duration-base) var(--calm-easing-spring) both; }
 }
+
+/* CALMness talk button — styles for calmness-talk.js. Everything follows data-state on .calm-talk, so an app can draw it by itself.
+   idle · holding · armed · cancelling · starting · listening · off (data-reason) · data-heard (a command was recognised) · data-lock="off" */
+@layer calm.components {
+  .calm-talk { position: relative; display: grid; justify-items: center; align-items: end; min-width: 96px; --_disc: 68px; --_ring: var(--calm-surface-1); }
+  .calm-talk:not([data-lock="off"]) { min-width: 180px; } /* room for the lock on one side keeps the button in the centre */
+  .calm-talk__button, .calm-talk__lock, .calm-talk__again {
+    margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  }
+  /* No scrolling, selection or callout from a press, so a swipe up is always ours. */
+  .calm-talk__button { touch-action: none; display: grid; justify-items: center; gap: 10px; min-width: 76px; margin-top: -40px; }
+  .calm-talk__button * { pointer-events: none; }
+  .calm-talk__disc {
+    width: var(--_disc); height: var(--_disc); border-radius: 50%; border: 1px solid transparent; box-sizing: border-box; display: grid; place-items: center;
+    background: var(--calm-accent-9); color: var(--calm-on-accent); box-shadow: 0 0 0 5px var(--_ring), var(--calm-shadow-2);
+    transition: scale var(--calm-dur-fast) var(--calm-ease-out), box-shadow var(--calm-dur-base) var(--calm-ease-out), background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear;
+  }
+  .calm-talk__disc .calm-icon { width: 28px; height: 28px; }
+  .calm-talk__name { font: var(--calm-caption); font-weight: 700; color: var(--calm-ink); white-space: nowrap; }
+  .calm-talk__button:focus-visible .calm-talk__disc { outline: 3px solid var(--calm-focus); outline-offset: 7px; }
+  .calm-talk__lock {
+    position: absolute; left: calc(50% + 46px); bottom: 4px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid var(--calm-line-strong); background: var(--calm-surface-1); color: var(--calm-ink-muted);
+    transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear;
+  }
+  .calm-talk__lock .calm-icon { width: 19px; height: 19px; }
+  .calm-talk__lock[hidden], .calm-talk__note[hidden] { display: none; }
+  .calm-talk__lock[aria-pressed="true"] { background: var(--calm-accent-3); color: var(--calm-accent-11); border-color: var(--calm-accent-9); }
+  .calm-talk__lock:focus-visible, .calm-talk__again:focus-visible { box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  @media (hover: hover) { .calm-talk__lock:hover { color: var(--calm-ink); } .calm-talk__lock[aria-pressed="true"]:hover { color: var(--calm-accent-11); } }
+
+  /* the rail: where to swipe */
+  .calm-talk__rail {
+    position: absolute; left: 50%; bottom: calc(100% + 58px); width: 48px; height: 92px; margin-left: -24px; box-sizing: border-box; border-radius: 24px; padding: 12px 0;
+    display: none; justify-items: center; align-content: space-between; pointer-events: none;
+    background: var(--calm-surface-1); border: 1px solid var(--calm-line-strong); box-shadow: var(--calm-shadow-2); color: var(--calm-ink-muted);
+  }
+  .calm-talk__rail .calm-icon { width: 20px; height: 20px; }
+  .calm-talk[data-rail] .calm-talk__rail { display: grid; animation: calm-fade var(--calm-dur-fast) var(--calm-ease-out) both; }
+  .calm-talk[data-state="armed"] .calm-talk__rail { background: var(--calm-accent-9); border-color: var(--calm-accent-9); color: var(--calm-on-accent); }
+
+  /* the message */
+  .calm-talk__note {
+    position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 56px); translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 28px));
+    display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 22px; text-align: left;
+    background: var(--calm-surface-1); border: 1px solid var(--calm-line); box-shadow: var(--calm-shadow-2); color: var(--calm-ink); font: var(--calm-callout);
+    animation: calm-fade var(--calm-dur-fast) var(--calm-ease-out) both;
+  }
+  .calm-talk[data-rail] .calm-talk__note { bottom: calc(100% + 162px); text-align: center; }
+  .calm-talk__text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+  .calm-talk__text b { font-weight: 600; }
+  .calm-talk__text small { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-talk__note > .calm-icon { width: 18px; height: 18px; flex: none; color: var(--calm-accent-11); }
+  .calm-talk[data-reason="lost"] .calm-talk__note > .calm-icon, .calm-talk[data-reason="failed"] .calm-talk__note > .calm-icon { color: var(--calm-danger-ink); }
+  .calm-talk__again { flex: none; min-height: 44px; margin: -5px -10px -5px 0; padding: 0 14px; border-radius: 22px; background: var(--calm-accent-3); color: var(--calm-accent-11); font-weight: 600; white-space: nowrap; }
+  .calm-talk__live { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--calm-accent-9); animation: calm-talk-live 2.8s ease-in-out infinite; }
+  .calm-talk__key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--calm-ink-muted); }
+  .calm-talk__key kbd { font: 600 12px/1 var(--calm-font-sans); padding: 4px 7px; border-radius: 6px; border: 1px solid var(--calm-line-strong); background: var(--calm-surface-2); color: var(--calm-ink); }
+
+  /* states: shape and words change with every colour */
+  .calm-talk:is([data-state="holding"], [data-state="armed"]) .calm-talk__disc { scale: 1.08; box-shadow: 0 0 0 5px var(--_ring), 0 0 0 11px var(--calm-accent-5); }
+  .calm-talk:is([data-state="holding"], [data-state="armed"]) .calm-talk__name { visibility: hidden; }
+  .calm-talk[data-state="cancelling"] .calm-talk__disc { background: var(--calm-surface-2); color: var(--calm-danger-ink); box-shadow: 0 0 0 5px var(--_ring), 0 0 0 7px var(--calm-danger); }
+  .calm-talk[data-state="starting"] .calm-talk__disc { background: var(--calm-accent-3); color: var(--calm-accent-11); box-shadow: 0 0 0 5px var(--_ring); outline: 3px dashed var(--calm-accent-8); outline-offset: 5px; }
+  .calm-talk[data-state="listening"] .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), 0 0 0 9px var(--calm-accent-9); }
+
+  /* top bar: the mic and its lock as one pair, messages below */
+  .calm-talk[data-placement="top"] { display: inline-flex; flex: none; align-items: center; height: 44px; min-width: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--calm-line-strong); }
+  .calm-talk[data-placement="top"] .calm-talk__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-width: 46px; height: 44px; border-radius: 22px; color: var(--calm-accent-11);
+    transition: background-color var(--calm-dur-fast) linear, color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-base) var(--calm-ease-out); }
+  .calm-talk[data-placement="top"] .calm-talk__disc, .calm-talk[data-placement="top"][data-state] .calm-talk__disc { width: 18px; height: 18px; border: 0; background: none; color: inherit; box-shadow: none; outline: none; scale: 1; }
+  .calm-talk[data-placement="top"] .calm-talk__disc .calm-icon { width: 18px; height: 18px; }
+  .calm-talk[data-placement="top"] .calm-talk__name { display: none; font: var(--calm-callout); font-weight: 600; color: inherit; }
+  .calm-talk[data-placement="top"]:is([data-state="starting"], [data-state="listening"]) .calm-talk__name { display: inline; }
+  .calm-talk[data-placement="top"]:is([data-state="starting"], [data-state="listening"]) .calm-talk__button { padding: 0 16px; }
+  .calm-talk[data-placement="top"] .calm-talk__lock { position: static; width: 46px; border: 0; border-radius: 22px; background: none; }
+  .calm-talk[data-placement="top"]:is([data-state="holding"], [data-state="armed"]) .calm-talk__button { background: var(--calm-accent-9); color: var(--calm-on-accent); box-shadow: 0 0 0 5px var(--calm-accent-5); }
+  .calm-talk[data-placement="top"][data-state="cancelling"] .calm-talk__button { background: var(--calm-surface-2); color: var(--calm-danger-ink); box-shadow: 0 0 0 2px var(--calm-danger); }
+  .calm-talk[data-placement="top"][data-state="starting"] .calm-talk__button { background: var(--calm-accent-3); outline: 2px dashed var(--calm-accent-8); outline-offset: 2px; }
+  .calm-talk[data-placement="top"][data-state="listening"] .calm-talk__button { background: var(--calm-accent-9); color: var(--calm-on-accent); }
+  .calm-talk[data-placement="top"] :is(.calm-talk__button, .calm-talk__lock):focus-visible { outline: 3px solid var(--calm-focus); outline-offset: 2px; box-shadow: none; }
+  .calm-talk[data-placement="top"] .calm-talk__note, .calm-talk[data-placement="top"][data-rail] .calm-talk__note { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); translate: none; border-radius: 16px; text-align: left; }
+  .calm-talk[data-placement="top"][data-rail] .calm-talk__note { top: calc(100% + 34px); right: calc(100% + 10px); }
+  .calm-talk[data-placement="top"][data-rail][data-lock="off"] .calm-talk__note { right: 0; }
+  .calm-talk[data-placement="top"] .calm-talk__rail { left: 23px; bottom: auto; top: calc(100% + 10px); }
+
+  @media (forced-colors: active) { .calm-talk__disc, .calm-talk__lock { border: 2px solid ButtonText; } }
+}
+@layer calm.motion { @keyframes calm-talk-live { 50% { opacity: 0.35; } } }

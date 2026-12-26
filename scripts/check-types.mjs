@@ -9,7 +9,7 @@ const declared = new Set([...dts.matchAll(/(?:type|interface)\s+(Calm\w+|Toast\w
 const used = new Set([...dts.matchAll(/\b(Calm[A-Z]\w*|Toast[A-Z]\w*)\b/g)].map((m) => m[1]));
 const problems = [...used].filter((n) => !declared.has(n)).map((n) => `${n} is used but never declared`);
 const api = dts.slice(dts.indexOf('interface CalmApi'));
-const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js', 'calmness-talk.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 for (const [, name] of js.matchAll(/\bCalm\.([A-Za-z]\w*)\s*=/g))
   if (!new RegExp('\\n\\s*' + name + '\\??[:(<]').test(api)) problems.push(`Calm.${name} is not in CalmApi`);
 const block = (name) => { const i = dts.search(new RegExp('interface ' + name + '\\b')); return dts.slice(i, dts.indexOf('\n}', i)); };
@@ -37,5 +37,11 @@ for (const name of new Set([...toastSrc.matchAll(/\bo(?:pts)?\.(\w+)/g)].map((m)
 const meterSrc = charts.slice(charts.indexOf('// ---------- meter'), charts.indexOf('Calm.meter = meter'));
 const meterOpts = members(block('CalmMeterOptions'));
 for (const name of new Set([...meterSrc.matchAll(/\bo\.(\w+)/g)].map((m) => m[1]))) if (!meterOpts.has(name)) problems.push(`meter option ${name} is not in CalmMeterOptions`);
+const talk = fs.readFileSync(path.join(src, 'calmness-talk.js'), 'utf8');
+const talkOpts = members(block('CalmTalkOptions'));
+for (const name of new Set([...talk.matchAll(/this\.o\.(\w+)/g)].map((m) => m[1]))) if (!talkOpts.has(name)) problems.push(`talk option ${name} is not in CalmTalkOptions`);
+for (const [, name] of talk.matchAll(/(?:fire|end)\('(\w+)'/g)) if (!dts.includes(`'calm:${name}'`)) problems.push(`event calm:${name} is not typed`);
+const words = new Set([...block('CalmTalkWords').matchAll(/(\w+): string;/g)].map((m) => m[1])); // several on a line
+for (const k of objKeys(talk, 'var WORDS = {')) if (!words.has(k)) problems.push(`word ${k} is not in CalmTalkWords`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`types: ${declared.size} declared, all used names resolve`);

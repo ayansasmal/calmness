@@ -41,6 +41,7 @@
     <a class="calm-sidenav__item" href="#data"><i data-icon="wallet"></i><span class="calm-sidenav__text">Money &amp; data</span><span class="calm-sidenav__count">6</span></a>
     <a class="calm-sidenav__item" href="#charts"><i data-icon="trending-up"></i><span class="calm-sidenav__text">Charts</span><span class="calm-sidenav__count">10</span></a>
     <a class="calm-sidenav__item" href="#voice"><i data-icon="mic"></i><span class="calm-sidenav__text">Voice commands</span></a>
+    <a class="calm-sidenav__item" href="#talk"><i data-icon="audio-lines"></i><span class="calm-sidenav__text">Talk button</span></a>
     <a class="calm-sidenav__item" href="#motion"><i data-icon="sparkles"></i><span class="calm-sidenav__text">Motion</span></a>
     <a class="calm-sidenav__item" href="#overlays"><i data-icon="bell"></i><span class="calm-sidenav__text">Overlays</span></a>
     <a class="calm-sidenav__item" href="#home"><i data-icon="house"></i><span class="calm-sidenav__text">Home &amp; Pi</span></a>
@@ -322,6 +323,23 @@
         </div>
       </section>
 
+      <section class="demo-section" id="talk">
+        <header><h2 class="calm-title-1">Talk button</h2><p class="calm-muted">Hold, speak, release for one command. Swipe up while holding, or tap the lock, to keep listening; one tap turns it off. On a keyboard: hold Space, L to lock, Esc to stop. Nothing is recorded here: this page pretends to hear.</p></header>
+        <div class="calm-row" style="gap:var(--calm-space-6);flex-wrap:wrap;align-items:flex-start">
+          <div class="calm-card" style="padding:0;gap:0;width:min(390px,100%);height:400px;overflow:hidden">
+            <div style="flex:1;padding:var(--calm-space-5)"><b data-talk-log>Try the button below.</b></div>
+            <nav class="calm-bottomnav"><button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button><div class="calm-talk" data-talk-demo></div><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>
+          </div>
+          <div class="calm-stack" style="flex:1;min-width:min(420px,100%);gap:var(--calm-space-4)">
+            <div class="calm-row" style="gap:10px;flex-wrap:nowrap"><span class="calm-field__control" style="flex:1;min-width:0"><input aria-label="Ask" placeholder="Ask, for example: groceries this month"></span><div class="calm-talk" data-placement="top" data-talk-demo></div></div>
+            <div style="height:120px"></div>
+            <div class="calm-row" style="gap:8px;flex-wrap:wrap"><span class="calm-caption calm-muted">Why it turned off:</span>
+              <button class="calm-btn" data-size="sm" data-talk-off="quiet">2 quiet minutes</button><button class="calm-btn" data-size="sm" data-talk-off="hidden">Page hidden</button>
+              <button class="calm-btn" data-size="sm" data-talk-off="lost">Connection lost</button><button class="calm-btn" data-size="sm" data-talk-off="failed">Could not start</button></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Motion -->
       <section class="demo-section" id="motion">
         <header><h2 class="calm-title-1">Motion</h2><p class="calm-muted">Carousel: swipe, arrows or keys; neighbours shrink a little. Cards lift on hover (MacBook only).</p></header>
@@ -575,6 +593,20 @@
   document.getElementById('vc-form').addEventListener('submit', function (e) { e.preventDefault(); say(input.value); input.select(); });
   document.querySelectorAll('[data-vc]').forEach(function (b) { b.addEventListener('click', function () { input.value = b.dataset.vc; say(b.dataset.vc); }); });
 })();
+</script>
+<script>
+  // Talk button: the page plays the app's part. No microphone.
+  (function () {
+    var log = document.querySelector('[data-talk-log]'), all = [].map.call(document.querySelectorAll('[data-talk-demo]'), function (el) {
+      var t = Calm.talk(el), timers = [];
+      ['talkstart', 'talkend', 'talkcancel', 'tap', 'listenstart', 'listenstop'].forEach(function (n) { el.addEventListener('calm:' + n, function (e) { log.textContent = n + (e.detail.reason ? ' (' + e.detail.reason + ')' : ''); }); });
+      el.addEventListener('calm:listenstart', function () { timers = [setTimeout(t.listening, 900), setTimeout(function () { t.recognised('Groceries this month'); }, 6500)]; });
+      el.addEventListener('calm:listenstop', function () { timers.forEach(clearTimeout); });
+      el.addEventListener('calm:talkend', function () { t.recognised('Groceries this month'); });
+      return t;
+    });
+    document.querySelectorAll('[data-talk-off]').forEach(function (b) { b.addEventListener('click', function () { all.forEach(function (t) { t.stop(b.dataset.talkOff); }); }); });
+  })();
 </script>
 <script>
   // Demo: a new category is "saved" for half a second before it's selected.
