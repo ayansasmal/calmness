@@ -193,7 +193,7 @@ First release: one design system for iPhone, iPad, the 7" Raspberry Pi kiosk and
 - Hiding amounts: an eye button (`.calm-privacy`) that hides anything marked `data-calm-sensitive`, with `Calm.privacy()` and the `calm:private` event.
 - Toasts, an accessibility check, demos and mockups for each app.
 
-[0.11.0]: https://github.com/ayansasmal/calmness/releases
+[0.11.0]: https://github.com/ayansasmal/calmness/commit/24c9995
 [0.10.0]: https://github.com/ayansasmal/calmness/commit/735d2b2
 [0.9.0]: https://github.com/ayansasmal/calmness/commit/7ec3915
 [0.8.0]: https://github.com/ayansasmal/calmness/commit/2315e04
