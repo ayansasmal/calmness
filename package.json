@@ -2,6 +2,7 @@
   "name": "calmness",
   "version": "0.12.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "description": "CALMness \u2014 Common App Language & Motion. A design system for personal apps across iPhone, iPad, Raspberry Pi kiosk and MacBook.",
   "type": "module",
   "workspaces": [
