@@ -1,8 +1,8 @@
-# CALMness Licence 1.1
+# CALMness Licence 1.2
 
 Copyright (c) 2026 ayansasmal (https://github.com/ayansasmal)
 
-In short (the terms below are what counts): **use CALMness free of charge in anything non-commercial, and don't change its code.**
+In short (the terms below are what counts): **CALMness is free for personal, not-for-profit use, and you may not change its code.**
 
 ## 1. What this covers
 
@@ -10,18 +10,19 @@ In short (the terms below are what counts): **use CALMness free of charge in any
 
 ## 2. What you may do
 
-Free of charge, for non-commercial use only, you may:
+Free of charge, for personal, not-for-profit use only, you may:
 
 - use and run CALMness, unmodified, in your own websites, apps and projects;
 - copy it, unmodified, and share or host those copies, on their own or as part of your project.
 
-**Non-commercial use** is use that is not mainly intended for, or directed towards, business advantage or payment. Personal and household projects, hobby projects, study, teaching and research are non-commercial.
+**Personal, not-for-profit use** is use by a person for themselves, their household, their own learning or a hobby, with no payment or other business gain. Showing or sharing such a project for free is fine.
 
 ## 3. What you may not do
 
 Without written permission from the copyright holder, you may not:
 
-- use CALMness commercially. That includes using it in a product or service that is sold, needs a paid subscription or earns money from advertising; in work done for a paying client; and inside a business, including its internal tools and its own website;
+- use CALMness for profit or for business: in anything that is sold, needs a paid subscription or earns money, including from advertising, or in work you are paid for;
+- use it in or for a company or any other organisation, including its internal tools and website, even if the organisation is not-for-profit;
 - change the CALMness code, styles, tokens or documentation, or use or share a changed version;
 - copy parts of it into another design system, library or project instead of using it as it comes;
 - sell CALMness, or present it as your own work.
