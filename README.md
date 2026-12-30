@@ -8,6 +8,8 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 
 **What changed:** see the [changelog](CHANGELOG.md).
 
+**Why it works this way:** see the [reference](docs/reference.md) for the research and standards behind it, and where the evidence is thin.
+
 ## What's inside
 
 | Path | What |
@@ -22,6 +24,7 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 | `demo/pip-kiosk.html` | The Pi kiosk screen at 720×1280 |
 | `docs/README-design-system.md` | The brand book: principles, voice, colour, type, density, motion |
 | `docs/components/*.md` | Guidelines for each of the 45 components (42 core incl. 7 charts and foundations, 3 candidates) |
+| `docs/reference.md` | The research, standards and judgement calls behind the design |
 | `scripts/` | Colour scale generator (OKLCH), token builder, build |
 
 ## Use it

@@ -8,6 +8,9 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ## Unreleased
 
+### Added
+- **[Reference](docs/reference.md)**: the research papers, industry studies and standards behind CALMness, and where the evidence is thin. Linked from the README.
+
 ## [0.12.0] - 2026-12-27
 
 Build `1798315251-684e`
