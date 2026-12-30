@@ -77,6 +77,6 @@ Full detail in `docs/README-design-system.md`.
 
 ## Licence
 
-Free to use in anything, personal or commercial, as long as you don't change the CALMness code. Theming through its options, `--calm-*` variables and your own styles is fine. See the [CALMness Licence](LICENSE.md). This makes CALMness source-available, not open source.
+Free for non-commercial use, as long as you don't change the CALMness code. Commercial use needs written permission: [open an issue](https://github.com/ayansasmal/calmness/issues) to ask. Theming through its options, `--calm-*` variables and your own styles is fine. See the [CALMness Licence](LICENSE.md). This makes CALMness source-available, not open source.
 
 Parts made by others keep their own licences ([notices](THIRD-PARTY-NOTICES.md)). Fonts: SIL Open Font License 1.1 (unmodified upstream files). Icons: Lucide (ISC). Neutral scale: Radix Colors slate (MIT).
