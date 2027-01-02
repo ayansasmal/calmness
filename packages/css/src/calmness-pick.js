@@ -312,7 +312,35 @@
     });
     m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
     // Pinned section: data-pins (calmness-pins.js)
-    if (m.hasAttribute('data-pins') && Calm.__pinMenu) Calm.__pinMenu(m, { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition });
+    var nav = { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition, field: field, top: toTop, changed: null, opened: null };
+    if (m.hasAttribute('data-pins') && Calm.__pinMenu) Calm.__pinMenu(m, nav);
+    /** Back to the first level with an empty search: where the menu rests. */
+    function toTop() {
+      cancelGoing();
+      if (field && (field.input.value || m.hasAttribute('data-searching'))) { field.reset(); search(''); }
+      if (level) { var inside = m.contains(doc.activeElement); closeLevel(); if (!inside && doc.activeElement) doc.activeElement.blur(); }
+    }
+    // As a sidebar the menu stays on screen, so it goes back to its first level once a place is opened. New-tab clicks leave it alone.
+    m.addEventListener('click', function (e) {
+      var it = e.target.closest && e.target.closest('.calm-menu__item');
+      if (!it || it.hasAttribute('data-keep-open') || !m.hasAttribute('data-docked') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      var typed = field ? field.input.value : '';
+      setTimeout(function () { if (nav.opened) nav.opened(); if (!m.hasAttribute('data-over') && (!field || field.input.value === typed)) toTop(); });
+    });
+    // The page you are on can be a level down: its "All…" row then says so.
+    function markMore() {
+      Object.keys(sections).forEach(function (id) {
+        var s = sections[id]; if (!s.moreBtn) return;
+        var at = s.items.filter(function (it) { return it.hasAttribute('data-overflow') && it.hasAttribute('aria-current'); })[0], tag = s.moreBtn.querySelector('.calm-menu__at'), text = at ? at.__label : '';
+        if ((tag ? tag.textContent : '') === text) return;
+        if (tag) tag.remove();
+        s.moreBtn.toggleAttribute('data-here', !!at);
+        if (at) { tag = doc.createElement('span'); tag.className = 'calm-menu__at'; tag.textContent = text; s.moreBtn.querySelector('.calm-menu__label').insertAdjacentElement('afterend', tag); }
+      });
+      if (nav.changed) nav.changed();
+    }
+    if (global.MutationObserver) new MutationObserver(markMore).observe(body, { attributes: true, attributeFilter: ['aria-current', 'href', 'data-calm-new'], subtree: true });
+    markMore();
     // Docked: from data-dock-at pixels wide, the same menu is an always-visible sidebar (role navigation, no popover).
     var dockAt = +m.getAttribute('data-dock-at') || 0;
     if (dockAt && global.matchMedia) {
@@ -348,6 +376,7 @@
       // Invokers drawn after the menu (a React re-render) are hidden too.
       m.__redock = function () { if (m.hasAttribute('data-docked')) invokers().forEach(function (b) { b.setAttribute('data-calm-docked-invoker', ''); }); };
     }
+    if (Calm.__sideMenu) Calm.__sideMenu(m, nav);
     // Drawn-open examples can start with a query: data-query="gro".
     if (field && m.getAttribute('data-query')) { field.input.value = m.getAttribute('data-query'); search(field.input.value); }
   }

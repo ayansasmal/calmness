@@ -27,6 +27,7 @@
   /* inside screens */
   .mk-shell { --calm-dock-w: 272px; display: grid; grid-template-columns: var(--calm-dock-w) minmax(0, 1fr); min-height: 100%; }
   .mk-shell > .calm-menu[data-docked] { position: sticky; top: 0; height: 1080px; }
+  .mk-shell:has(> .calm-menu[data-folded]) { --calm-dock-w: 88px; }
   .mk-main { container: calm-content / inline-size; padding: 20px 28px 40px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .mk-iphone .mk-main { padding: 12px 16px 28px; }
   .mk-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
@@ -74,7 +75,12 @@
   <div class="mk-device">
       <div class="mk-frame mk-mac"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="compact" data-theme-target data-screen="today-mac"></div></div></div>
       <div class="mk-mac-base"></div>
-      <div class="mk-caption"><span class="calm-title-3">Today · 16&quot; MacBook</span><span class="calm-caption">All stays open as a sidebar. More tiles per row.</span></div>
+      <div class="mk-caption"><span class="calm-title-3">Today · 16&quot; MacBook</span><span class="calm-caption">All is the sidebar: the app icon goes Home, then search, then your pins. Drag a pin to sort it.</span></div>
+    </div>
+  <div class="mk-device">
+      <div class="mk-frame mk-mac"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="compact" data-theme-target data-screen="today-mac" data-folded-first></div></div></div>
+      <div class="mk-mac-base"></div>
+      <div class="mk-caption"><span class="calm-title-3">Today · 16&quot; MacBook, folded</span><span class="calm-caption">Your pins stay, with their names, and the tiles get the room.</span></div>
     </div>
 
   <div class="mk-row">
@@ -234,17 +240,18 @@
     card('Needs a look', '<div class="mk-look"><span>Power is up 31%</span><b>Creeping</b></div><div class="mk-look"><span>Insurance renews 3 Jan</span><b>$212</b></div><div class="mk-look"><span>No tag on 4 payments</span><b>Tag them</b></div>') +
     '</div></main>'; };
   var item = function (icon, name, extra) { return '<a class="calm-menu__item" href="#" data-pin-id="' + name + '"' + (extra || '') + '><i data-icon="' + icon + '"></i>' + name + '</a>'; };
-  var side = '<nav class="calm-menu" data-docked aria-label="All places" data-search="Find a place" data-pins="Recurring Groceries">' +
+  var side = '<nav class="calm-menu" data-docked data-fold data-brand="Fintuition" data-brand-icon="icon-fintuition.svg" data-brand-href="#" aria-label="All places" data-search="Find a place" data-pins="Recurring Groceries">' +
     '<div class="calm-menu__sep">Money</div>' + item('wallet', 'Spending') + item('receipt', 'Transactions') + item('repeat', 'Recurring') + item('calendar', 'Plan', ' data-calm-new="plan"') +
     '<div class="calm-menu__sep">Categories</div>' + item('shopping-cart', 'Groceries') + item('utensils', 'Eating out') + item('car', 'Transport') + '<div class="calm-menu__sep"></div>' + item('settings', 'Settings') + '</nav>';
   var status = '<div class="mk-status"><span>9:41</span><span>●●●</span></div>';
   var SCREENS = {
-    'today-phone': status + today(), 'today-ipad': today(), 'today-mac': '<div class="mk-shell">' + side + '<div>' + today().replace(/<button class="calm-btn mk-all".*?<\/button>/, '') + '</div></div>',
+    'today-phone': status + today(), 'today-ipad': today(), 'today-mac': '<div class="mk-shell">' + side + '<div>' + today().replace(/<button class="calm-btn mk-all".*?<\/button>/, '').replace(/<button class="calm-btn" data-variant="ghost"><i data-icon="house"><\/i>Home<\/button>/, '') + '</div></div>',
     'detail-phone': status + header(true) + '<main class="mk-main"><div class="mk-head"><h2 class="calm-title-1">Eating out</h2><span class="calm-caption calm-muted">All › Categories</span></div>' +
       '<div class="calm-stat"><span class="calm-stat__value">$411</span><span class="calm-caption calm-muted">this month · $66 under your average</span></div>' + card('By week', ch('weeks')) + card('By month', ch('months')) + '</main>'
   };
   document.querySelectorAll('[data-screen]').forEach(function (s) {
-    s.innerHTML = SCREENS[s.getAttribute('data-screen')]; Calm.init(s);
+    s.innerHTML = SCREENS[s.getAttribute('data-screen')]; if (s.hasAttribute('data-folded-first')) s.querySelector('.calm-menu').setAttribute('data-fold', 'folded'); Calm.init(s);
+    s.addEventListener('click', function (e) { if (e.target.closest('.calm-menu a')) e.preventDefault(); });
     s.querySelectorAll('[data-draw]').forEach(function (el) { Calm.chart(el, JSON.parse(JSON.stringify(CHARTS[el.getAttribute('data-draw')]))); });
     s.querySelectorAll('[data-meter]').forEach(function (el) { Calm.meter(el, { label: 'Spent against budget', format: 'currency', total: 3150, pieces: [
       { name: 'Home loan', value: 1160, limit: 1200 }, { name: 'Groceries', value: 633, limit: 700 }, { name: 'Eating out', value: 411, limit: 400 }, { name: 'Bills', value: 360 }, { name: 'Other', value: 147 }] }); });

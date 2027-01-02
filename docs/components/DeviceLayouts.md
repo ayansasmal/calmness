@@ -6,7 +6,7 @@ The same design on a phone, an iPad and a desktop. Nothing is redrawn per device
 | | Phone (under 640px) | iPad (640 to 1599px) | Desktop (1600px and up) |
 | --- | --- | --- | --- |
 | **[Header](Header.md)** | Ask field on its own line under Home and All | One line | One line |
-| **[All](AllMenu.md)** | Bubble under the All button | Bubble | Sidebar, always open (`data-dock-at="1600"`) |
+| **[All](AllMenu.md)** | Bubble under the All button | Bubble upright; folded sidebar on its side | Sidebar: app icon, search, pins; folds to a strip |
 | **[Board](Board.md)** | One column | Two or three | Three to six, and the tiles grow |
 | **[Bar charts](BarChart.md)** | Values printed | Printed in narrow tiles or on touch | Printed in narrow tiles; the axis and tooltip elsewhere |
 | **[Lines](LineChart.md)** | Latest value ends each line | As bars | As bars |

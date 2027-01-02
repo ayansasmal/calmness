@@ -11,17 +11,19 @@
   .board-tile .calm-icon { width: 16px; height: 16px; color: var(--calm-ink-faint); }
   .board-spark { margin-top: auto; padding-top: var(--calm-space-2); }
   .board-note { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  html[data-calm-docked] .wide-home { display: none; } /* the app icon is Home there */
+  html[data-calm-docked] .site-bar { z-index: 10; }
 </style>
 </head>
 <body>
   <header class="calm-header">
-    <button class="calm-btn" data-variant="ghost"><i data-icon="house"></i>Home</button>
+    <button class="calm-btn wide-home" data-variant="ghost"><i data-icon="house"></i>Home</button>
     <div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask, for example: eating out last 3 months"></div>
     <div class="calm-header__actions"><button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button>
     <button class="calm-btn" data-variant="ghost" popovertarget="all-places" aria-haspopup="menu"><i data-icon="layers"></i>All</button></div>
   </header>
-  <!-- One menu: a pointed bubble under the All button, and from 1600px wide an always-visible sidebar. -->
-  <div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1600" data-pins="#weekend #recurring #groceries">
+  <!-- One menu: a pointed bubble under the All button; a folded sidebar from 1100px; open from 1600px, unless the person chose. -->
+  <div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1100" data-open-at="1600" data-fold data-brand="Fintuition" data-brand-icon="icon-fintuition.svg" data-brand-href="#home" data-pins="#weekend #recurring #groceries">
     <div class="calm-menu__sep">Money</div>
     <a class="calm-menu__item" role="menuitem" href="#spending" data-calm-also="where money went, budget"><i data-icon="wallet"></i>Spending</a>
     <a class="calm-menu__item" role="menuitem" href="#transactions" data-calm-also="payments, purchases"><i data-icon="receipt"></i>Transactions</a>
@@ -58,7 +60,7 @@
       <a class="calm-card board-tile" href="#crypto"><span class="calm-row" style="justify-content:space-between"><span class="calm-caption calm-muted">Crypto</span><i data-icon="chevron-right"></i></span><span class="calm-numeral calm-num" style="font:var(--calm-numeral)">$3,480</span><span class="calm-caption calm-muted">−24% in 30 days · $1,100</span><div class="board-spark" data-calm-chart="sparkline"><script type="application/json">{"data": {"values": [9, 9.1, 9, 8.8, 8.9, 8.7, 8.5, 8.6, 8.2, 8.0, 7.9, 7.6, 7.4, 7.5, 7.2]}}</script></div></a>
       <a class="calm-card board-tile" href="#tags"><span class="calm-row" style="justify-content:space-between"><span class="calm-caption calm-muted">Tags</span><i data-icon="chevron-right"></i></span><span class="calm-numeral calm-num" style="font:var(--calm-numeral)">car loan</span><span class="calm-caption calm-muted">$2,400 in 6 months</span></a>
     </div>
-    <p class="calm-caption calm-muted board-note"><span><b>Wide screens.</b> The board adds columns and grows its tiles as the window widens: about 3 across at 1100px, 4 in half an ultrawide, 5 at 2400px, 6 full width on an ultrawide. Past 2000px type and spacing grow a little. From 1600px All is a sidebar instead of a bubble. Resize the window to see it.</span><span id="board-cols"></span></p>
+    <p class="calm-caption calm-muted board-note"><span><b>Wide screens.</b> The board adds columns and grows its tiles as the window widens: about 3 across at 1100px, 4 in half an ultrawide, 5 at 2400px, 6 full width on an ultrawide. Past 2000px type and spacing grow a little. From 1100px All is a sidebar: folded to your pins at first, and open from 1600px. Fold it, search it, or drag the pins.</span><span id="board-cols"></span></p>
   </main>
   <script src="../packages/css/dist/calmness.js"></script>
   <script>
@@ -88,6 +90,18 @@
       var b = document.querySelector('.calm-board'), out = document.getElementById('board-cols');
       var show = function () { var n = getComputedStyle(b).gridTemplateColumns.split(' ').length; out.textContent = n + ' across at ' + Math.round(b.getBoundingClientRect().width) + 'px'; };
       new ResizeObserver(show).observe(b); show();
+    })();
+  </script>
+  <script>
+    // What an app does: go there, mark the place, and remember the fold (here, only until the page is reloaded).
+    (function () {
+      var menu = document.getElementById('all-places'), title = document.querySelector('h1');
+      menu.addEventListener('click', function (e) {
+        var a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault(); if (a.hasAttribute('data-pin-copy')) return;
+        menu.querySelectorAll('[aria-current]').forEach(function (x) { x.removeAttribute('aria-current'); });
+        if (a.classList.contains('calm-menu__item')) { a.setAttribute('aria-current', 'page'); title.textContent = a.querySelector('.calm-menu__label').textContent; } else title.textContent = 'Today';
+      });
     })();
   </script>
 </body>

@@ -6,11 +6,27 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
-## Unreleased
+## [0.13.0] - 2027-01-02
+
+Build `1798866219-9804`
+
+The sidebar: fold it, search it, sort it.
 
 ### Added
+- **App icon and name** at the top of the sidebar (`data-brand`, `data-brand-icon`, `data-brand-href`). They go Home.
+- **Folding** (`data-fold`, `data-open-at`): an 88px strip with the app icon, Search, the pins with their names, and the page you are on. The arrow is beside the app name when open and halfway down the edge when folded. Save `calm:fold` (`{ folded }`); `Calm.fold(menu, folded)` does it from code.
+- **Search while folded:** the sidebar slides over the page and away again, and the page behind doesn't move.
+- **Sorting pins:** drag with a mouse, drag a handle or tap arrows on touch, Alt + arrow keys on a keyboard. Each move has Undo. `calm:pin` carries `moved: true`.
+- **[Dashboards](docs/patterns/dashboard.md)**: how people read, open and arrange a dashboard, and how it should move.
 - **[Licence](LICENSE.md)**: free for personal, not-for-profit use, unmodified. [Third-party notices](THIRD-PARTY-NOTICES.md) cover the icons, neutral colours and fonts.
 - **[Reference](docs/reference.md)**: the research papers, industry studies and standards behind CALMness, and where the evidence is thin. Linked from the README. Now also covers navigation by touch, voice, mouse and keyboard.
+
+### Changed
+- **The sidebar returns to its first level** with an empty search once a page is opened. A page that is a level down is named on its row ("All 7 categories · Gifts"). Needs `aria-current="page"` on the place.
+- In a sidebar, a long search match is cut short before the place's name is.
+- The wording in Edit is now "Tap to pin, drag to sort".
+
+Nothing changes for a menu without the new attributes, apart from sorting and the return to the first level.
 
 ## [0.12.0] - 2026-12-27
 

@@ -9,7 +9,7 @@ const declared = new Set([...dts.matchAll(/(?:type|interface)\s+(Calm\w+|Toast\w
 const used = new Set([...dts.matchAll(/\b(Calm[A-Z]\w*|Toast[A-Z]\w*)\b/g)].map((m) => m[1]));
 const problems = [...used].filter((n) => !declared.has(n)).map((n) => `${n} is used but never declared`);
 const api = dts.slice(dts.indexOf('interface CalmApi'));
-const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js', 'calmness-talk.js', 'calmness-pins.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+const js = ['calmness.js', 'calmness-charts.js', 'calmness-voice.js', 'calmness-pick.js', 'calmness-talk.js', 'calmness-pins.js', 'calmness-side.js'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 for (const [, name] of js.matchAll(/\bCalm\.([A-Za-z]\w*)\s*=/g))
   if (!new RegExp('\\n\\s*' + name + '\\??[:(<]').test(api)) problems.push(`Calm.${name} is not in CalmApi`);
 const block = (name) => { const i = dts.search(new RegExp('interface ' + name + '\\b')); return dts.slice(i, dts.indexOf('\n}', i)); };

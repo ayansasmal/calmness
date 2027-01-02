@@ -31,7 +31,7 @@ CALMness draws, ranks and fires events. **It stores nothing.** The app keeps wha
 ```html
 <button popovertarget="all"><i data-icon="layers"></i>All</button>
 <div class="calm-menu" id="all" popover role="menu" aria-label="All places"
-     data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1600">
+     data-pointed data-search="Find a place" data-section-max="3" data-dock-at="1100" data-open-at="1600" data-fold>
   <div class="calm-menu__sep">Money</div>
   <a class="calm-menu__item" role="menuitem" href="/recurring" data-calm-also="subscriptions, bills, renewals"><i data-icon="repeat"></i>Recurring</a>
   <a class="calm-menu__item" role="menuitem" href="/plan" data-calm-new="plan" data-calm-also="forecast, payday, afford"><i data-icon="calendar"></i>Plan</a>
@@ -62,4 +62,4 @@ Calm.seen('recurring');
 
 ## Try it
 
-The [wide-screen demo](https://ayansasmal.github.io/calmness/demo/wide.html) has all of it: All docks as a sidebar from 1600px, "subscr" finds Recurring, "trnsport" offers Transport, Plan and Gifts carry dots, and the suggestions learn as you open and dismiss them.
+The [wide-screen demo](https://ayansasmal.github.io/calmness/demo/wide.html) has all of it: All docks as a sidebar from 1100px and folds to your pins, "subscr" finds Recurring, "trnsport" offers Transport, Plan and Gifts carry dots, and the suggestions learn as you open and dismiss them.

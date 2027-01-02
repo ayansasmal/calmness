@@ -265,7 +265,7 @@ export interface CalmSuggest {
 }
 /** Pins: pages kept at the top of an All menu with data-pins. Nothing is stored: save `pins` from calm:pin and give it back with set(). */
 export interface CalmPins {
-  /** Pinned ids, in the order they were pinned. */
+  /** Pinned ids, in the person's order. */
   get(): string[];
   /** What the app remembered. Fires nothing. */
   set(ids: string[]): void;
@@ -282,10 +282,14 @@ export interface CalmPins {
 export interface CalmPinOptions { id?: string; label?: string; home?: boolean | null; toast?: boolean; }
 export interface CalmPinButton { el: HTMLElement; update(options: CalmPinOptions): CalmPinButton; destroy(): void; }
 export interface CalmPinEvents {
-  /** A person pinned or unpinned something: save `pins`. */
-  'calm:pin': CustomEvent<{ id: string; label: string; pinned: boolean; pins: string[] }>;
+  /** A person pinned, unpinned or moved something: save `pins`. `moved` is true when only the order changed. */
+  'calm:pin': CustomEvent<{ id: string; label: string; pinned: boolean; pins: string[]; moved?: true }>;
   /** "On Home" was turned on or off from a page's pin. */
   'calm:pinhome': CustomEvent<{ id: string; label: string; on: boolean }>;
+}
+export interface CalmSideEvents {
+  /** A person folded or opened the sidebar (a menu with data-fold): save it, and give it back as data-fold="folded" or "open". */
+  'calm:fold': CustomEvent<{ folded: boolean }>;
 }
 /** How a press, tap or lock was made. 'lock' is Keep listening. */
 export type CalmTalkBy = 'touch' | 'mouse' | 'space' | 'key' | 'click' | 'swipe' | 'lock' | 'again';
@@ -412,6 +416,8 @@ export interface CalmApi {
   suggest: CalmSuggest;
   /** Pages pinned to the top of All. */
   pins: CalmPins;
+  /** Fold or open a sidebar (a docked .calm-menu with data-fold); leave `folded` out to only ask. Returns whether it is folded. Fires nothing. */
+  fold(menu: Element | string, folded?: boolean): boolean;
   /** Clear the "not opened yet" dot (data-calm-new="id") wherever it shows, as if it were opened; fires calm:seen. */
   seen(id: string): void;
   /** Register an init function (runs on every Calm.init and on new nodes). */
@@ -423,4 +429,4 @@ export interface CalmApi {
   version: string;
 }
 /** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:select ({id, name, value, index}) on a meter piece or legend row with data-id; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
-declare global { interface Window { Calm: CalmApi } interface HTMLElementEventMap extends CalmTalkEvents, CalmPinEvents {} interface DocumentEventMap extends CalmTalkEvents, CalmPinEvents {} }
+declare global { interface Window { Calm: CalmApi } interface HTMLElementEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents {} interface DocumentEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents {} }

@@ -109,6 +109,7 @@
   .mx-place[aria-current] { background: var(--calm-accent-3); color: var(--calm-accent-11); }
   .mx-place .calm-icon { width: 18px; height: 18px; }
   .mx-place[data-new] { outline: 1.5px dashed var(--calm-accent-7); }
+  #mx-mac { grid-template-columns: 272px minmax(0, 1fr); } #mx-mac:has(> [data-folded]), #mx-mac:has(> [data-over]) { grid-template-columns: 88px minmax(0, 1fr); }
   .mx-main { display: flex; flex-direction: column; min-width: 0; }
   .mx-top { display: flex; align-items: center; gap: 16px; padding: 16px 28px; border-bottom: 1px solid var(--calm-line-subtle); }
   .mx-ask { flex: 1; max-width: 620px; margin-inline: auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--calm-surface-1); border: 1.5px solid var(--calm-accent-8); box-shadow: 0 0 0 4px var(--calm-accent-3); }
@@ -210,7 +211,7 @@
   <header class="mk-intro">
     <span class="calm-label calm-muted">CALMness · concept</span>
     <h1 class="calm-title-1">Home, Ask, All: navigation by intent, voice first</h1>
-    <p class="calm-muted">No tabs or sidebar to learn. You hold the mic and say what you want; the app shows what it understood as chips you can tap to fix, then builds the view from CALMness parts. <b>Home</b> is ordered by what matters today. <b>All</b> lists every place in the app, with the views you pinned at the top. Speech recognition runs on your own hardware, answers stay on screen, and money always waits for your tap.</p>
+    <p class="calm-muted">No tabs to learn. You hold the mic and say what you want; the app shows what it understood as chips you can tap to fix, then builds the view from CALMness parts. <b>Home</b> is ordered by what matters today. <b>All</b> lists every place in the app, with the views you pinned at the top. Speech recognition runs on your own hardware, answers stay on screen, and money always waits for your tap.</p>
     <div class="calm-row" style="margin-top:6px;gap:12px;flex-wrap:wrap">
       <div class="calm-seg" id="theme"><button class="calm-seg__opt" value="light" aria-pressed="true">Light</button><button class="calm-seg__opt" value="dark" aria-pressed="false">Dark</button></div>
       <a class="calm-btn" data-variant="ghost" href="#live">Live transcript</a><a class="calm-btn" data-variant="ghost" href="#nav">Navigation</a><span class="calm-caption calm-muted">Live components: tap the × on the query chips in screen 5, or the pin.</span>
@@ -455,20 +456,15 @@
     </div>
   </div>
 
-  <h2 class="calm-title-2">MacBook · Home, ask bar, All, point and say</h2>
+  <h2 class="calm-title-2">MacBook · sidebar, ask bar, point and say</h2>
   <div class="mk-row">
     <div class="mk-device">
       <div class="mk-frame mk-mac"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="compact">
-        <div class="mx" style="grid-template-columns:1fr">
+        <div class="mx" id="mx-mac">
+          <nav class="calm-menu" data-docked data-fold="folded" data-brand="Fintuition" data-brand-icon="icon-fintuition.svg" data-brand-href="#" data-search="Find a place" data-pins="weekend subs flow groceries" aria-label="All places" style="position:relative;height:100%"><div class="calm-menu__sep">Saved views</div><a class="calm-menu__item" href="#" data-pin-id="weekend" aria-current="page"><i data-icon="utensils"></i>Weekend eating</a><a class="calm-menu__item" href="#" data-pin-id="flow"><i data-icon="trending-up"></i>Cash flow to March</a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" href="#" data-pin-id="subs"><i data-icon="repeat"></i>Subscriptions</a><a class="calm-menu__item" href="#" data-pin-id="tx"><i data-icon="receipt"></i>Transactions</a><div class="calm-menu__sep">Categories</div><a class="calm-menu__item" href="#" data-pin-id="groceries"><i data-icon="shopping-cart"></i>Groceries</a></nav>
           <div class="mx-main">
             <div class="mx-top">
-              <span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--calm-accent-9);color:var(--calm-on-accent);font-weight:800;flex:none">F</span>
-              <button class="mx-place mx-slot"><i data-icon="house"></i>Home</button>
               <div class="mx-ask"><i data-icon="mic" style="color:var(--calm-accent-10)"></i><span class="mx-ask__text">compare with the same months last year</span><span class="vx-state" style="font-size:12px">Listening</span><span class="mx-kbd">hold Space</span><span class="mx-kbd">⌘K</span></div>
-              <div style="position:relative">
-                <button class="mx-place mx-slot" popovertarget="fin-all-mac"><i data-icon="layers"></i>All<i data-icon="chevron-down" style="width:14px;height:14px"></i></button>
-                <div class="calm-menu" data-pointed data-search="Find a place" data-section-max="3" role="menu" aria-label="All places" data-side="bottom" data-static style="min-width:292px;position:absolute;top:calc(100% + 12px);right:-60px;left:auto;--_tip:calc(100% - 92px);--_maxh:360px;z-index:5"><div class="calm-menu__sep" data-max="0">Pinned</div><a class="calm-menu__item" role="menuitem" href="#" aria-current="page"><i data-icon="utensils"></i>Weekend eating<span class="calm-menu__kbd">⌘1</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="repeat"></i>Subscriptions<span class="calm-menu__meta">7</span><span class="calm-menu__kbd">⌘2</span><i data-icon="pin" class="calm-menu__pin"></i></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Cash flow to March<span class="calm-menu__kbd">⌘3</span><i data-icon="pin" class="calm-menu__pin"></i></a><div class="calm-menu__sep">Money</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Transactions<span class="calm-menu__meta">248</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Budgets<span class="calm-menu__meta">2 over</span></a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="trending-up"></i>Forecast</a><div class="calm-menu__sep">Accounts</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="landmark"></i>Northbank Everyday</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="piggy-bank"></i>Harbour Savings</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="wallet"></i>Pocket Spend</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="credit-card"></i>Orbit Card</a><div class="calm-menu__sep" data-more="All 9 categories">Categories</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="shopping-cart"></i>Groceries</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="utensils"></i>Eating out</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="coffee"></i>Coffee</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="train-front"></i>Transport</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="receipt"></i>Bills</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="house"></i>Rent</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="heart-pulse"></i>Health</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="film"></i>Entertainment</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="gift"></i>Gifts</a><div class="calm-menu__sep" data-more="All recent">Recent</div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Spending · December</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Uber Eats</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Electricity bill</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Coffee this week</a><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="clock"></i>Orbit Card statement</a><div class="calm-menu__sep"></div><a class="calm-menu__item" role="menuitem" href="#"><i data-icon="settings"></i>Settings</a></div>
-              </div>
               <button class="calm-btn calm-privacy" data-variant="ghost" data-icon-only aria-label="Hide amounts" data-calm-tip="Hide amounts"><i data-icon="eye"></i></button><span class="calm-avatar">JM</span>
             </div>
             <div style="padding:16px 28px 0;display:flex;flex-direction:column;gap:10px">
@@ -486,7 +482,7 @@
         </div>
       </div></div></div>
       <div class="mk-mac-base"></div>
-      <div class="mk-caption" style="max-width:720px"><span class="calm-title-3">Same three inputs, no sidebar</span><span class="calm-caption calm-muted">Home, the ask bar and All sit in the top bar; the content gets the full width. Hold Space to talk or ⌘K to type. All opens your pins (⌘1–9) with "See all places" (⌘0) under them. Point at a bar while speaking and "this" means that bar.</span></div>
+      <div class="mk-caption" style="max-width:720px"><span class="calm-title-3">Your pins stay beside the page</span><span class="calm-caption calm-muted">The app icon is Home, and the folded sidebar holds your pins. The arrow opens the full list, with search first. Hold Space to talk or ⌘K to type. Point at a bar while speaking and "this" means that bar.</span></div>
     </div>
   </div>
 
@@ -582,7 +578,7 @@
     </div>
   </div>
   <h2 class="calm-title-2" id="nav">Navigation · Home, trail, All</h2>
-  <p class="calm-muted" style="margin:-32px 0 0;max-width:78ch">There's no menu, tab bar or sidebar of sections. Every device has the same three inputs and nothing else: <b>Home</b> (what matters today), the <b>mic or ask bar</b> (go anywhere by saying it), and <b>All</b> (every place in the app, your pins first). Inside a view, a <b>trail</b> shows how you got there and replaces Back.</p>
+  <p class="calm-muted" style="margin:-32px 0 0;max-width:78ch">There's no menu of sections to learn. Every device has the same three inputs: <b>Home</b> (what matters today), the <b>mic or ask bar</b> (go anywhere by saying it), and <b>All</b> (every place in the app, your pins first). On a desktop, All is the sidebar on the left and the app icon in it is Home. Inside a view, a <b>trail</b> shows how you got there and replaces Back.</p>
   <div class="mk-row">
     <div class="mk-device">
       <div class="mk-frame mk-strip"><div class="mk-viewport"><div class="mk-screen" data-app="fintuition" data-density="comfortable">

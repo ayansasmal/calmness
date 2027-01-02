@@ -1,6 +1,6 @@
 {
   "name": "@calmness/tokens",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "license": "SEE LICENSE IN LICENSE.md",
   "description": "CALMness design tokens: W3C DTCG source plus generated CSS variables and TypeScript constants.",
   "type": "module",
