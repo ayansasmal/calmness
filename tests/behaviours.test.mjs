@@ -933,6 +933,108 @@ test('motion: folding lays the page out once, and nothing moves with reduced mot
   await done(page);
 });
 
+test('sidebar: a long name takes two lines, then an ellipsis, and the icons still line up folded', async () => {
+  const page = await open(SIDE('data-fold').replace('Budgets', 'Household budgets and everything else that we agreed to keep an eye on').replaceAll('data-pin-id="tx">', 'data-pin-id="tx"><i data-icon="receipt"></i>').replace('data-pin-id="budgets">', 'data-pin-id="budgets"><i data-icon="tag"></i>'));
+  const look = () => page.evaluate(() => { const r = document.querySelector('#all .calm-menu__item[href="#budgets"]'), l = r.querySelector('.calm-menu__label'), i = r.querySelector('svg').getBoundingClientRect(), n = r.nextElementSibling.getBoundingClientRect(); return { lines: Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)), cut: l.scrollHeight > l.clientHeight, x: i.left, y: i.top, next: n.top }; });
+  const openAt = await look(); assert.equal(openAt.lines, 2); assert.equal(openAt.cut, true);
+  await page.evaluate(() => Calm.fold('#all', true)); const shut = await look(); assert.equal(shut.lines, 2); assert.deepEqual([shut.x, shut.y], [openAt.x, openAt.y]);
+  await done(page);
+});
+
+// ---------- Cards people can move and size ----------
+const CARD = (id, size = '1x1', more = '') => `<a class="calm-card" data-card="${id}" data-size="${size}" ${more} href="#${id}"><span class="calm-card__head"><span class="calm-card__title">${id[0].toUpperCase() + id.slice(1)}</span><i data-icon="chevron-right"></i></span><span class="calm-board__figure"><b>$1</b><span>note</span></span><div class="calm-board__chart" data-when="small"><div class="sm" data-calm-chart="sparkline" data-label="s"><script type="application/json">{"data":{"values":[1,3,2]}}</script></div></div><div class="calm-board__chart" data-when="Bars"><div class="bars" data-calm-chart="bar" data-horizontal data-label="b"><script type="application/json">{"data":{"labels":["a","b","c","d","e","f","g","h"],"series":[{"name":"n","values":[8,7,6,5,4,3,2,1]}]}}</script></div></div><div class="calm-board__chart" data-when="Lines"><div class="lines" data-calm-chart="line" data-label="l"><script type="application/json">{"data":{"labels":["a","b"],"series":[{"name":"n","values":[1,2]},{"name":"m","values":[2,1]}]}}</script></div></div></a>`;
+const CARDS = (wrap = '') => `<main class="calm-content" data-width="full" ${wrap}><button data-board-reset="#bd"></button><button id="go" data-board-arrange="#bd"></button><div class="calm-board" data-sizes id="bd">${CARD('alpha', '2x2', 'data-kinds="Bars, Lines"')}${CARD('beta', '1x1', 'data-max="2x1"')}${CARD('gamma')}${CARD('delta')}${CARD('echo', '2x1', 'data-kinds="Bars"')}</div></main>
+  <script>addEventListener('DOMContentLoaded', () => { window.saved = []; window.opened = []; document.addEventListener('calm:layout', (e) => saved.push(e.detail)); document.addEventListener('click', (e) => { const a = e.target.closest('a[data-card]'); if (a) { e.preventDefault(); opened.push(a.dataset.card); } }); });</script>`;
+const openCards = async (o) => { const page = await open(CARDS(o && o.wrap), o); if (!(o && o.mobile)) await page.setViewportSize({ width: 1200, height: 900 }); await page.waitForTimeout(100); return page; };
+const laid = (page) => page.evaluate(() => Calm.board('#bd').layout().map((c) => c.id + c.w + c.h).join(' '));
+const settle = (page) => page.waitForTimeout(280);
+
+test('cards: sizes set columns and rows, charts fill their card and show less when it is small', async () => {
+  const page = await openCards();
+  const r = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(); const a = b('[data-card=alpha]'), g = b('[data-card=gamma]'), e = b('[data-card=echo]'), bars = b('[data-card=alpha] .bars svg'), low = document.querySelector('[data-card=echo] .bars'); return { wide: a.width / g.width, high: a.height / g.height, inside: bars.bottom <= a.bottom && bars.height > 150, low: low.querySelector('svg').getBoundingClientRect().bottom <= e.bottom, more: low.textContent.match(/\+\d more/)?.[0], rows: low.querySelectorAll('.calm-chart__hrow').length, small: document.querySelector('[data-card=alpha] .sm').offsetParent === null }; });
+  assert.ok(r.wide > 1.95 && r.high > 1.95 && r.inside && r.low && r.small, JSON.stringify(r)); assert.equal(r.more, `+${8 - r.rows} more`);
+  const cols = []; for (const w of [500, 800, 1400, 1900, 3400]) { await page.setViewportSize({ width: w, height: 900 }); cols.push(await page.evaluate(() => getComputedStyle(document.getElementById('bd')).gridTemplateColumns.split(' ').length)); } assert.deepEqual(cols, [2, 4, 6, 8, 8]);
+  await done(page);
+});
+
+test('cards: outside Arrange a card opens; inside it never does; Done puts everything back', async () => {
+  const page = await openCards(); await page.click('[data-card=gamma]'); assert.deepEqual(await page.evaluate(() => opened), ['gamma']);
+  assert.equal(await page.locator('[data-board-reset]').isVisible(), false); assert.equal(await page.locator('#go').innerText(), 'Arrange'); await page.click('#go');
+  assert.equal(await page.locator('#go').innerText(), 'Done'); assert.equal(await page.locator('.calm-board__hint').count(), 1);
+  const g = await page.locator('[data-card=gamma]').boundingBox(); await page.mouse.click(g.x + 40, g.y + 100); assert.deepEqual(await page.evaluate(() => opened), ['gamma']); assert.equal(await page.locator('[data-card=gamma]').evaluate((c) => c.inert), true);
+  await page.click('#go'); assert.equal(await page.locator('.calm-board__tools, .calm-board__hint').count(), 0); await page.click('[data-card=delta]'); assert.deepEqual(await page.evaluate(() => opened), ['gamma', 'delta']);
+  await done(page);
+});
+
+test('cards: a mouse drags one to a new place, with Undo; Escape while dragging changes nothing', async () => {
+  const page = await openCards(); await page.click('#go'); const was = await laid(page);
+  const box = (id) => page.locator(`[data-card=${id}]`).boundingBox(), drag = async (a, b) => { const p = await box(a), q = await box(b); await page.mouse.move(p.x + 40, p.y + 110); await page.mouse.down(); await page.mouse.move(p.x + 60, p.y + 115); await page.mouse.move(q.x + 42, q.y + 112, { steps: 12 }); await page.waitForTimeout(60); };
+  await drag('delta', 'beta'); await page.mouse.up(); await settle(page);
+  assert.equal(await laid(page), 'alpha22 delta11 beta11 gamma11 echo21'); const s = await page.evaluate(() => saved); assert.equal(s.length, 1); assert.equal(s[0].change, 'move'); assert.equal(s[0].id, 'delta');
+  assert.equal(await page.locator('#bd [style*="translate"], #bd [data-lift]').count(), 0); assert.equal(await page.locator('.calm-board__hint').count(), 0);
+  const off = await page.evaluate(() => [...document.querySelectorAll('.calm-board__tools')].every((t) => { const c = t.previousElementSibling, a = t.getBoundingClientRect(), b = c.getBoundingClientRect(); return Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1; })); assert.equal(off, true, 'tools stay on their card');
+  await page.getByRole('button', { name: 'Undo' }).click(); await settle(page); assert.equal(await laid(page), was); assert.equal(await page.evaluate(() => saved.at(-1).change), 'undo');
+  await drag('delta', 'beta'); await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page); assert.equal(await laid(page), was); assert.equal(await page.evaluate(() => saved.length), 2);
+  await done(page);
+});
+
+test('cards: the picker sizes a card and changes its chart; sizes that add nothing are off', async () => {
+  const page = await openCards(); await page.click('#go');
+  await page.getByRole('button', { name: /^Size of Alpha/ }).click(); await page.getByRole('button', { name: '3 wide, 1 high' }).click(); await settle(page); assert.match(await laid(page), /^alpha31/);
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), '3 wide, 1 high', 'focus stays in the picker');
+  await page.locator('.calm-board__kinds button', { hasText: 'Lines' }).click(); await settle(page); assert.deepEqual(await page.evaluate(() => [document.querySelector('[data-card=alpha] .lines').offsetParent !== null, document.querySelector('[data-card=alpha] .bars').offsetParent !== null, saved.map((s) => s.change).join(), saved.at(-1).layout[0].kind]), [true, false, 'size,kind', 'Lines']);
+  await page.keyboard.press('Escape'); assert.equal(await page.locator('.calm-board__pick').isVisible(), false); assert.equal(await page.evaluate(() => Calm.board('#bd').arrange()), true, 'Escape closes the picker first');
+  await page.getByRole('button', { name: /^Size of Beta/ }).click(); assert.equal(await page.locator('.calm-board__cells button[disabled]').count(), 7); await page.keyboard.press('Escape');
+  await page.click('[data-board-reset]'); await settle(page); assert.equal(await laid(page), 'alpha22 beta11 gamma11 delta11 echo21'); assert.equal(await page.evaluate(() => Calm.board('#bd').layout()[0].kind), 'Bars');
+  await done(page);
+});
+
+test('cards: everything works from the keyboard, and Escape ends arranging where it began', async () => {
+  const page = await openCards(); await page.focus('#go'); await page.keyboard.press('Enter');
+  const move = page.getByRole('button', { name: 'Move Gamma', exact: true }); await move.focus(); await page.keyboard.press('ArrowLeft'); await settle(page); assert.equal(await laid(page), 'alpha22 gamma11 beta11 delta11 echo21'); assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Move Gamma');
+  await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Move Gamma later' }).press('Enter'); await settle(page); assert.equal(await laid(page), 'alpha22 beta11 gamma11 delta11 echo21'); assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Move Gamma later');
+  await page.keyboard.press('Escape'); const size = page.getByRole('button', { name: /^Size of Beta/ }); await size.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown'); await settle(page); assert.match(await laid(page), /beta21/, 'not past its largest size');
+  await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => document.activeElement.id), 'go'); assert.equal(await page.locator('.calm-board__tools').count(), 0);
+  await done(page);
+});
+
+test('cards: on a phone they keep one order, a handle drags, and a finger elsewhere scrolls', async () => {
+  const page = await openCards({ mobile: true }); await page.tap('#go'); assert.equal(await page.locator('.calm-board__size:visible').count(), 0);
+  const w = await page.evaluate(() => ['alpha', 'beta', 'gamma'].map((i) => Math.round(document.querySelector(`[data-card=${i}]`).offsetWidth / document.getElementById('bd').offsetWidth * 10) / 10)); assert.deepEqual(w, [1, .5, .5]);
+  const cdp = await page.context().newCDPSession(page), send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const grip = page.getByRole('button', { name: 'Move Gamma', exact: true }); await grip.scrollIntoViewIfNeeded(); const a = await grip.boundingBox(), b = await page.getByRole('button', { name: 'Move Beta', exact: true }).boundingBox(); assert.ok(a.width >= 44); assert.equal(await page.evaluate(([x, y]) => [-21, 21].every((d) => !!document.elementFromPoint(x, y + d).closest('.calm-board__grip')), [a.x + 22, a.y + a.height / 2]), true, '44px to touch');
+  await send('touchStart', a.x + 20, a.y + 20); for (let i = 1; i <= 8; i++) { await send('touchMove', a.x + 20 + (b.x - a.x) * i / 8, a.y + 20 + (b.y - a.y) * i / 8); await page.waitForTimeout(16); } await send('touchEnd'); await settle(page);
+  assert.equal(await laid(page), 'alpha22 gamma11 beta11 delta11 echo21');
+  const c = await page.locator('[data-card=alpha]').boundingBox(); await send('touchStart', c.x + 60, c.y + 150); for (let i = 1; i <= 6; i++) await send('touchMove', c.x + 60, c.y + 150 - i * 15); await send('touchEnd'); await settle(page); assert.equal(await page.evaluate(() => saved.length), 1);
+  await done(page);
+});
+
+test('cards: a framework can own them: a saved layout, cards it adds, and sizes it sets', async () => {
+  const page = await openCards({ wrap: 'data-calm-managed' }); assert.equal(await page.evaluate(() => !!document.getElementById('bd').__calmBoard), false);
+  const r = await page.evaluate(() => { window.heard = []; const el = document.getElementById('bd'); el.addEventListener('calm:card', (e) => heard.push(e.detail.id + e.detail.w + e.detail.h)); const b = Calm.board(el, { hint: false, layout: [{ id: 'delta', w: 2, h: 1 }, { id: 'gone', w: 1, h: 1 }, { id: 'beta', w: 3, h: 3 }] }); return [b.layout().map((c) => c.id + c.w + c.h).join(' '), saved.length, Calm.board(el) === b]; });
+  assert.deepEqual(r, ['delta21 gone11 beta21 alpha22 gamma11 echo21', 0, true]);
+  await page.evaluate(() => { Calm.board('#bd').arrange(true); const el = document.getElementById('bd'), n = document.querySelector('[data-card=gamma]').cloneNode(true); n.inert = false; n.dataset.card = 'gone'; n.querySelector('.calm-card__title').textContent = 'Gone'; el.insertBefore(n, el.firstChild); document.querySelector('[data-card=gamma]').setAttribute('data-size', '2x2'); document.querySelector('[data-card=echo]').remove(); }); await page.waitForTimeout(80);
+  assert.equal(await page.locator('.calm-board__hint').count(), 0); assert.equal(await page.getByRole('button', { name: 'Move Gone', exact: true }).count(), 1); assert.equal(await page.getByRole('button', { name: 'Move Echo', exact: true }).count(), 0); assert.equal(await page.getByRole('button', { name: 'Size of Gamma, 2 wide, 2 high' }).count(), 1); assert.ok((await page.evaluate(() => heard)).includes('gamma22'));
+  await page.evaluate(() => Calm.board('#bd').destroy()); assert.equal(await page.locator('.calm-board__tools, [inert]').count(), 0);
+  await done(page);
+});
+
+test('cards: reduced motion changes places at once', async () => {
+  const page = await openCards(); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.click('#go'); await page.getByRole('button', { name: 'Move Gamma', exact: true }).focus(); await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(() => document.getElementById('bd').getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length), 0);
+  await done(page);
+});
+
+test('talk: beside a sidebar the bottom bar keeps only its mic, the same one, floating clear of the last card', async () => {
+  const page = await open(`<div class="calm-menu" id="all" popover data-dock-at="1100" data-fold="folded" aria-label="All"><a class="calm-menu__item" href="#a"><i data-icon="tag"></i>A</a></div><main style="height:1600px" id="m">page</main><nav class="calm-bottomnav" data-float><button class="calm-bottomnav__item">Home</button><div class="calm-talk" id="t"></div><button class="calm-bottomnav__item">All</button></nav>`);
+  await page.setViewportSize({ width: 1000, height: 800 }); await page.waitForTimeout(80); assert.equal(await page.locator('.calm-bottomnav__item:visible').count(), 2); await page.evaluate(() => { window.same = document.querySelector('#t .calm-talk__button'); Calm.talk('#t').lock(); });
+  await page.setViewportSize({ width: 1366, height: 900 }); await page.waitForTimeout(150); assert.equal(await page.locator('.calm-bottomnav__item:visible').count(), 0);
+  const d = await page.locator('.calm-talk__disc').boundingBox(); assert.ok(Math.abs(d.x + d.width / 2 - (80 + 1366) / 2) < 1, 'in the middle of the page beside the sidebar'); assert.ok(900 - d.y - d.height >= 20);
+  assert.equal(await page.evaluate(() => same === document.querySelector('#t .calm-talk__button') && ['starting', 'listening'].includes(document.getElementById('t').dataset.state)), true, 'still listening');
+  await page.evaluate(() => scrollTo(0, 1e5)); assert.ok(await page.evaluate(() => document.getElementById('m').getBoundingClientRect().bottom) <= d.y); const edge = await page.evaluate(() => document.elementFromPoint(300, 850).closest('.calm-bottomnav')); assert.equal(edge, null, 'only the mic is in the way');
+  await done(page);
+});
+
 // ---------- Talk button ----------
 const TALK = `<button data-talk-keep="#t"></button><main style="height:1600px">page</main><input id="box"><nav class="calm-bottomnav"><button class="calm-bottomnav__item"><i data-icon="house"></i>Home</button><div class="calm-talk" id="t"></div><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>`;
 const TALK_TOP = `<header style="display:flex;justify-content:flex-end;gap:8px;padding:10px"><input id="box"><button id="other">Other</button><div class="calm-talk" data-placement="top" id="t"></div><button data-talk-keep="#t"></button></header><main style="height:1600px">page</main>`;

@@ -106,8 +106,19 @@
   .calm-chart[data-type="donut"] .calm-chart__legend, .calm-chart[data-type="pie"] .calm-chart__legend { flex: 1 1 200px; display: grid; gap: 0; }
   .calm-chart[data-type="donut"] .calm-chart__key, .calm-chart[data-type="pie"] .calm-chart__key { width: 100%; }
 
+  /* height: 'fill': as tall as the box it is in; the legend moves or steps aside (data-legend-at is set by the script) */
+  .calm-chart[data-fill] { flex: 1 1 0; height: 100%; min-height: 0; align-content: center; gap: var(--calm-space-2); }
+  .calm-chart[data-fill][data-legend-at="none"] > .calm-chart__legend { display: none; }
+  .calm-chart[data-fill][data-legend-at="below"] > .calm-chart__legend { max-height: 60px; overflow: hidden; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) { flex-wrap: nowrap; gap: var(--calm-space-4); }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) > .calm-chart__plot { flex: 1 1 0; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) > .calm-chart__legend { flex: 0 1 auto; max-height: 100%; overflow: hidden; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"])[data-legend-at="below"] { flex-direction: column; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"])[data-legend-at="below"] > * { flex: none; width: 100%; max-height: none; }
+  .calm-chart .calm-chart__cut { fill: var(--calm-ink-muted); font-size: 12px; }
+
   /* sparkline: inline, no chrome */
-  .calm-chart[data-type="sparkline"] { display: block; }
+  .calm-chart[data-type="sparkline"]:not([data-fill]) { display: block; }
   .calm-chart[data-type="sparkline"] .calm-chart__plot { touch-action: auto; }
   .calm-stat .calm-chart[data-type="sparkline"] { margin-top: var(--calm-space-2); }
   .calm-table .calm-chart[data-type="sparkline"] { width: 96px; display: inline-block; vertical-align: middle; }

@@ -6,6 +6,24 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
+## [0.14.0] - 2027-01-02
+
+Build `1798877781-2421`
+
+Cards you can move and size, a mic that floats, and menu names on two lines.
+
+### Added
+- **Cards people can arrange** (`.calm-board` with `data-sizes`, and `Calm.board`): 1 × 1 to 3 × 3, moved with a mouse, a finger, the keyboard or voice. Each card says which sizes and charts suit it. Every change has Undo, and Reset brings back the original. Save `calm:layout` and give it back; CALMness stores nothing. Tested with React redrawing the cards.
+- **Columns** on such a board: 2 on a phone, 4 on an iPad, 6 on a laptop, 8 at most. Past that the cards grow.
+- **Charts that fill their box** (`height: 'fill'`, automatic on those cards). When room is short the legend goes first, then rows of a ranking, with "+3 more". `keep: 'last'` keeps the latest rows.
+- **A floating mic:** `data-float` on a `.calm-bottomnav` keeps only the mic while the sidebar is docked, or `data-placement="float"` on a `.calm-talk` with no bar.
+
+### Changed
+- **Long names in the All menu** take two lines, then an ellipsis, in the bubble, the open sidebar and the folded one. Icons still don't move when it folds.
+
+### Fixed
+- The "not opened yet" dot on a bottom bar sits by its icon, not at the far edge of a wide bar.
+
 ## [0.13.1] - 2027-01-02
 
 Build `1798876906-2d3b`

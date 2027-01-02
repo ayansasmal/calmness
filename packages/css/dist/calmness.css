@@ -1,4 +1,4 @@
-/*! CALMness v0.13.1 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.14.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 @layer calm.tokens, calm.base, calm.density, calm.components, calm.motion;
 /* CALMness fonts — all SIL Open Font License 1.1 (see fonts/OFL.md) */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -1314,6 +1314,57 @@
   .calm-board[data-tile="large"] { --_tile: clamp(360px, 260px + 12cqi, 620px); --calm-chart-height: clamp(80px, 40px + 4cqi, 200px); }
   .calm-board > [data-span="2"] { grid-column: span 2; }
   @container (max-width: 640px) { .calm-board > [data-span="2"] { grid-column: auto; } }
+  /* Cards people can size and move (calmness-board.js). 1 to 3 wide and high; 2 columns on a phone, 4 on an iPad, 6 on a laptop,
+     8 at most, after which the rows grow with the columns. On a phone sizes give way to one simple order: small cards in pairs, the rest full width. */
+  .calm-board[data-sizes] { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; grid-auto-flow: dense; --calm-chart-fit: fill; }
+  .calm-board[data-sizes] > [data-card] { min-width: 0; min-height: 0; gap: 2px; padding: 14px 16px; color: inherit; text-decoration: none; }
+  .calm-board[data-sizes] .calm-card__head { min-height: 20px; } .calm-board[data-sizes] .calm-card__title { font: var(--calm-caption); color: var(--calm-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .calm-board[data-sizes] .calm-card__head .calm-icon { width: 16px; height: 16px; flex: none; color: var(--calm-ink-faint); }
+  .calm-board__figure { display: flex; flex-direction: column; min-width: 0; } .calm-board__figure > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .calm-board__figure > :first-child { font: var(--calm-title-1); font-weight: 700; font-variant-numeric: tabular-nums; } .calm-board__figure > :nth-child(n+2) { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-board__chart { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-top: 6px; } .calm-board__chart[hidden], .calm-board [data-when][hidden] { display: none; }
+  .calm-board[data-sizes] > [data-size="1x1"] .calm-board__chart { flex: 0 1 40px; margin-top: auto; }
+  [data-board-reset][hidden] { display: none; }
+  @container (max-width: 639.98px) { .calm-board[data-sizes] > [data-card]:not([data-size="1x1"]) { grid-column: span 2; } .calm-board[data-sizes] > [data-card]:not([data-size="1x1"]):has(.calm-board__chart:not([hidden])) { height: 300px; } .calm-board[data-sizes] > [data-size="1x1"] .calm-board__chart { flex-basis: 40px; } }
+  @container (min-width: 640px) {
+    .calm-board[data-sizes] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: max(calc(152px * var(--calm-wide, 1)), 6.6cqi * var(--_tall, 0)); }
+    .calm-board[data-sizes] > [data-size^="1x"] { grid-column: span 1; } .calm-board[data-sizes] > [data-size^="2x"] { grid-column: span 2; } .calm-board[data-sizes] > [data-size^="3x"] { grid-column: span 3; }
+    .calm-board[data-sizes] > [data-size$="x2"] { grid-row: span 2; } .calm-board[data-sizes] > [data-size$="x3"] { grid-row: span 3; }
+    /* Room for more than a figure: its note sits beside it, or the chart does when the card is one row high. */
+    .calm-board[data-sizes] > :is([data-size="2x2"], [data-size="3x2"], [data-size="2x3"], [data-size="3x3"]) > .calm-board__figure { flex-direction: row; align-items: baseline; gap: 10px; }
+    .calm-board[data-sizes] > :is([data-size="2x1"], [data-size="3x1"]):has(> .calm-board__chart:not([hidden])) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 150px) minmax(0, 1fr); column-gap: 16px; }
+    .calm-board[data-sizes] > :is([data-size="2x1"], [data-size="3x1"]) > :first-child { grid-column: 1 / -1; } .calm-board[data-sizes] > :is([data-size="2x1"], [data-size="3x1"]) > .calm-board__figure { align-self: center; } .calm-board[data-sizes] > :is([data-size="2x1"], [data-size="3x1"]) > .calm-board__chart { padding-top: 0; }
+  }
+  @container (min-width: 1300px) { .calm-board[data-sizes] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  @container (min-width: 1700px) { .calm-board[data-sizes] { grid-template-columns: repeat(8, minmax(0, 1fr)); --_tall: 1; } }
+
+  /* Arranging: a sheet over each card holds its tools and is what you drag, so the card under it never opens by accident. */
+  .calm-board[data-arranging] > [data-card] { transition: none; translate: none; scale: none; user-select: none; -webkit-user-select: none; }
+  .calm-board[data-arranging] > [data-card] .calm-card__head > :last-child:not(:first-child) { visibility: hidden; }
+  .calm-board__tools { position: absolute; z-index: 1; box-sizing: border-box; border-radius: var(--calm-radius-md); box-shadow: inset 0 0 0 1px var(--calm-accent-7); cursor: grab; touch-action: pan-y; }
+  .calm-board__tools > div { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; display: flex; align-items: center; gap: 2px; border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); box-shadow: -10px 0 8px -2px var(--calm-surface-1); }
+  .calm-board__tools button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--calm-radius-sm); background: none; color: var(--calm-ink-muted); cursor: pointer; font: var(--calm-caption); font-weight: 700; }
+  .calm-board__tools .calm-icon { width: 17px; height: 17px; }
+  .calm-board__tools .calm-board__size { padding: 0 8px 0 10px; border: 1px solid var(--calm-line-strong); background: var(--calm-surface-2); color: var(--calm-accent-11); font-variant-numeric: tabular-nums; } .calm-board__size .calm-icon { width: 13px; height: 13px; }
+  .calm-board__tools .calm-board__step { color: var(--calm-accent-11); } .calm-board__tools button[disabled] { opacity: .35; cursor: default; } .calm-board__tools .calm-board__grip { cursor: grab; touch-action: none; }
+  .calm-board__tools[data-chosen] .calm-board__size { display: none; } @container (max-width: 639.98px) { .calm-board__tools .calm-board__size { display: none; } }
+  @media (hover: hover) { .calm-board__tools button:hover:not([disabled]) { background: var(--calm-fill-hover); } }
+  @media (pointer: coarse) { .calm-board__tools button { position: relative; min-width: 44px; } .calm-board__tools button::before { content: ""; position: absolute; inset: -6px 0; } .calm-board__tools > div { inset-inline-end: 2px; } } /* 44px to touch, without covering the figure */
+  .calm-board__tools button:focus-visible, .calm-board__pick button:focus-visible { outline: 2px solid var(--calm-focus); outline-offset: 1px; }
+  .calm-board[data-sizes] > [data-card][data-lift] { z-index: 20; box-shadow: var(--calm-shadow-3); } .calm-board__tools[data-lift] { z-index: 21; cursor: grabbing; box-shadow: inset 0 0 0 2px var(--calm-accent-9); }
+  .calm-board[data-dragging] { cursor: grabbing; } .calm-board[data-dragging] .calm-board__tools:not([data-lift]) > div { visibility: hidden; }
+  .calm-board__hint { margin: 0; font: var(--calm-callout); color: var(--calm-ink-muted); }
+
+  /* The size picker: nine cells, and a choice of chart when the figures suit more than one. */
+  .calm-board__pick { position: fixed; inset: auto; margin: 0; width: 196px; box-sizing: border-box; padding: 14px; border: 1px solid var(--calm-line); border-radius: var(--calm-radius-lg); background: var(--calm-surface-2); color: var(--calm-ink-muted); box-shadow: var(--calm-shadow-3); font: var(--calm-caption); }
+  .calm-board__pick:popover-open { display: grid; gap: 12px; } .calm-board__pick strong { color: var(--calm-ink); font: var(--calm-callout); font-weight: 700; }
+  .calm-board__cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .calm-board__cells button { height: 44px; padding: 0; border: 1px solid var(--calm-line-strong); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); cursor: pointer; }
+  .calm-board__cells button[data-in] { background: var(--calm-accent-9); border-color: var(--calm-accent-9); } .calm-board__cells button[disabled] { border-style: dashed; background: var(--calm-fill-hover); opacity: .55; cursor: not-allowed; }
+  .calm-board__kinds { display: flex; flex-wrap: wrap; gap: 5px; } .calm-board__kinds button { min-height: 32px; padding: 0 10px; border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm); background: none; color: var(--calm-ink); font: var(--calm-caption); font-weight: 600; cursor: pointer; }
+  .calm-board__kinds button[aria-pressed="true"] { background: var(--calm-accent-3); color: var(--calm-accent-11); border-color: var(--calm-accent-7); }
+  @media (pointer: coarse) { .calm-board__kinds button { min-height: 44px; } }
+
   .calm-grid { display: grid; gap: var(--calm-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   .calm-grid[data-fill] { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_min, 240px)), 1fr)); }
   @media (max-width: 860px) { .calm-shell { grid-template-columns: 1fr; } }
@@ -1399,8 +1450,15 @@
     -webkit-tap-highlight-color: transparent; transition: color var(--calm-dur-fast) linear;
   }
   .calm-bottomnav__item .calm-icon { transition: translate var(--calm-dur-base) var(--calm-ease-spring); }
+  .calm-bottomnav__item:is([data-has-new], [data-calm-new])::after { top: 4px; inset-inline-end: auto; right: auto; left: calc(50% + 10px); }
   .calm-bottomnav__item[aria-current="page"] { color: var(--calm-accent-11); }
   .calm-bottomnav__item[aria-current="page"] .calm-icon { translate: 0 -2px; }
+
+  /* Beside a sidebar, Home and All are already on screen, so a bar with data-float keeps only its mic, floating over the page.
+     It is the same element, so turning an iPad never interrupts listening. */
+  html[data-calm-docked] .calm-bottomnav[data-float] { position: fixed; inset: auto 0 calc(20px + env(safe-area-inset-bottom)) var(--calm-dock-w); display: flex; justify-content: center; padding: 0; border: 0; background: none; backdrop-filter: none; pointer-events: none; }
+  html[data-calm-docked] .calm-bottomnav[data-float] > :not(.calm-talk) { display: none; } html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk { pointer-events: auto; }
+  html[data-calm-docked]:has(.calm-bottomnav[data-float]) body { padding-bottom: 112px; } /* the last card can always be scrolled clear of it */
 
   /* Breadcrumb ------------------------------------------------------------ */
   .calm-crumbs { display: flex; align-items: center; gap: var(--calm-space-1); font: var(--calm-caption); color: var(--calm-ink-muted); flex-wrap: wrap; }
@@ -1519,6 +1577,9 @@
   .calm-menu__head { padding: var(--calm-space-2) var(--calm-space-2) var(--calm-space-1); position: sticky; top: calc(-1 * var(--calm-space-2)); z-index: 1; background: var(--calm-surface-2); }
   .calm-menu__head .calm-search__note { padding-left: var(--calm-space-2); }
   .calm-menu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Places in the All menu: a long name takes two lines, then an ellipsis. Two lines are as tall as the row, so nothing moves. */
+  .calm-menu:is([data-search], [data-section-max], [data-dock-at], [data-pins]) .calm-menu__item > .calm-menu__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 16px; }
+  .calm-menu:is([data-search], [data-section-max], [data-dock-at], [data-pins]):not([data-docked]) .calm-menu__item { padding-block: 5px; }
   .calm-menu__item[data-overflow] { display: none; }
   .calm-menu__more { color: var(--calm-accent-11); font-weight: 600; }
   .calm-menu__more .calm-icon:last-child { width: 16px; height: 16px; margin-left: auto; color: var(--calm-ink-faint); }
@@ -1761,16 +1822,18 @@
   .calm-menu[data-docked][data-fold] .calm-menu__head { padding-bottom: 14px; } .calm-menu[data-docked][data-fold] .calm-search { padding-inline-start: calc(24px * var(--calm-wide, 1) - 10px); }
   .calm-menu[data-docked][data-fold] .calm-menu__sort > div { bottom: 6px; height: 44px; }
 
+  .calm-menu[data-docked][data-fold] .calm-menu__item[data-two] { margin-bottom: 20px; } .calm-menu[data-docked][data-fold] .calm-menu__item[data-two]::before { inset: -6px 0 -14px; } /* its folded name needs a second line, so both states leave room */
   .calm-menu[data-docked][data-folded] { width: calc(80px * var(--calm-wide, 1)); }
   .calm-menu[data-docked][data-folded] > .calm-menu__body { clip-path: inset(0 calc(var(--_w) - 80px * var(--calm-wide, 1)) 0 0); scrollbar-width: none; }
   .calm-menu[data-folded] .calm-menu__name { display: none; } .calm-menu[data-docked][data-folded] > .calm-menu__brand { padding-inline-end: 0; }
   .calm-menu[data-docked][data-folded] .calm-menu__item { width: calc(80px * var(--calm-wide, 1) - 16px); height: 44px; margin-bottom: 0; padding-block: 0 12px; padding-inline-end: 0; }
-  .calm-menu[data-docked][data-folded] .calm-menu__item::before { inset: 0; }
+  .calm-menu[data-docked][data-folded] .calm-menu__item[data-two] { height: 52px; margin-bottom: 0; padding-bottom: 20px; } .calm-menu[data-docked][data-folded] .calm-menu__item::before, .calm-menu[data-docked][data-folded] .calm-menu__item[data-two]::before { inset: 0; }
   .calm-menu[data-docked][data-folded] .calm-menu__item > :not(.calm-icon:first-child, .calm-menu__dots, .calm-menu__label, .calm-menu__short, .calm-menu__at) { display: none !important; }
   .calm-menu[data-docked][data-folded] .calm-menu__item > :is(.calm-menu__label, .calm-menu__short, .calm-menu__at), .calm-menu__find > span {
     position: absolute; top: 27px; left: -4px; right: -4px; max-width: none; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
     font: var(--calm-caption); font-size: 11px; font-weight: 600; line-height: 14px; color: var(--calm-ink-muted);
   }
+  .calm-menu[data-docked][data-folded] .calm-menu__item > .calm-menu__label { white-space: normal; line-height: 12px; }
   .calm-menu[data-docked][data-folded] .calm-menu__item[aria-current="page"] > .calm-menu__label { color: var(--calm-accent-12); }
   .calm-menu[data-docked][data-folded] .calm-menu__more > .calm-menu__label { clip-path: inset(50%); } /* still its name for a screen reader */
   .calm-menu__short::before { content: attr(data-calm-short); } .calm-menu[data-docked][data-folded] .calm-menu__short { display: block; } .calm-menu[data-docked][data-folded] .calm-menu__more[data-here] > .calm-menu__short { display: none; }
@@ -1965,8 +2028,19 @@
   .calm-chart[data-type="donut"] .calm-chart__legend, .calm-chart[data-type="pie"] .calm-chart__legend { flex: 1 1 200px; display: grid; gap: 0; }
   .calm-chart[data-type="donut"] .calm-chart__key, .calm-chart[data-type="pie"] .calm-chart__key { width: 100%; }
 
+  /* height: 'fill': as tall as the box it is in; the legend moves or steps aside (data-legend-at is set by the script) */
+  .calm-chart[data-fill] { flex: 1 1 0; height: 100%; min-height: 0; align-content: center; gap: var(--calm-space-2); }
+  .calm-chart[data-fill][data-legend-at="none"] > .calm-chart__legend { display: none; }
+  .calm-chart[data-fill][data-legend-at="below"] > .calm-chart__legend { max-height: 60px; overflow: hidden; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) { flex-wrap: nowrap; gap: var(--calm-space-4); }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) > .calm-chart__plot { flex: 1 1 0; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"]) > .calm-chart__legend { flex: 0 1 auto; max-height: 100%; overflow: hidden; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"])[data-legend-at="below"] { flex-direction: column; }
+  .calm-chart[data-fill]:is([data-type="donut"], [data-type="pie"])[data-legend-at="below"] > * { flex: none; width: 100%; max-height: none; }
+  .calm-chart .calm-chart__cut { fill: var(--calm-ink-muted); font-size: 12px; }
+
   /* sparkline: inline, no chrome */
-  .calm-chart[data-type="sparkline"] { display: block; }
+  .calm-chart[data-type="sparkline"]:not([data-fill]) { display: block; }
   .calm-chart[data-type="sparkline"] .calm-chart__plot { touch-action: auto; }
   .calm-stat .calm-chart[data-type="sparkline"] { margin-top: var(--calm-space-2); }
   .calm-table .calm-chart[data-type="sparkline"] { width: 96px; display: inline-block; vertical-align: middle; }
@@ -2065,6 +2139,17 @@
   .calm-talk[data-placement="top"][data-rail][data-lock="off"] .calm-talk__note { right: 0; }
   @media (pointer: coarse) { .calm-talk[data-placement="top"] { --_h: max(var(--calm-control-h), 44px); } }
   .calm-talk[data-placement="top"] .calm-talk__rail { left: calc(var(--_h) / 2); bottom: auto; top: calc(100% + 10px); }
+
+  /* floating: the same mic over the page, in the middle of the space beside a sidebar, with no name under it */
+  .calm-talk[data-placement="float"] { position: fixed; z-index: 50; inset-block-end: calc(20px + env(safe-area-inset-bottom)); inset-inline-start: calc((100vw + var(--calm-dock-w, 0px)) / 2); translate: -50% 0; min-width: 0; }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) { --_ring: var(--calm-page); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__button { margin-top: 0; min-width: 0; gap: 0; }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), var(--calm-shadow-3); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) :is(.calm-talk__note, .calm-talk__rail) { bottom: calc(100% + 18px); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk)[data-rail] .calm-talk__note { bottom: calc(100% + 122px); }
+  html:has(.calm-talk[data-placement="float"]) body { padding-bottom: 112px; }
+  @media (max-width: 899.98px), (pointer: coarse) { :is(html:has(.calm-talk[data-placement="float"]), html[data-calm-docked]:has(.calm-bottomnav[data-float])) .calm-toaster { --_lift: max(var(--calm-toast-offset, 0px), 92px); } }
 
   /* "Keep listening": the first choice in the panel a tap opens */
   .calm-talk-keep {

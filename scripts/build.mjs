@@ -51,7 +51,8 @@ const js = fs.readFileSync(path.join(css, 'src/calmness.js'), 'utf8').replace('/
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-pins.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-side.js'), 'utf8') +
   '\n' + fs.readFileSync(path.join(css, 'src/calmness-pick.js'), 'utf8') +
-  '\n' + fs.readFileSync(path.join(css, 'src/calmness-talk.js'), 'utf8');
+  '\n' + fs.readFileSync(path.join(css, 'src/calmness-talk.js'), 'utf8') +
+  '\n' + fs.readFileSync(path.join(css, 'src/calmness-board.js'), 'utf8');
 const built = banner + js.replace("version: '@@VERSION@@'", "version: '" + pkg.version + "'");
 fs.writeFileSync(path.join(css, 'dist/calmness.js'), built);
 // The design system's components/bundle.js is this same build behind its @ds-bundle header.

@@ -75,6 +75,17 @@
   @media (pointer: coarse) { .calm-talk[data-placement="top"] { --_h: max(var(--calm-control-h), 44px); } }
   .calm-talk[data-placement="top"] .calm-talk__rail { left: calc(var(--_h) / 2); bottom: auto; top: calc(100% + 10px); }
 
+  /* floating: the same mic over the page, in the middle of the space beside a sidebar, with no name under it */
+  .calm-talk[data-placement="float"] { position: fixed; z-index: 50; inset-block-end: calc(20px + env(safe-area-inset-bottom)); inset-inline-start: calc((100vw + var(--calm-dock-w, 0px)) / 2); translate: -50% 0; min-width: 0; }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) { --_ring: var(--calm-page); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__button { margin-top: 0; min-width: 0; gap: 0; }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), var(--calm-shadow-3); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) :is(.calm-talk__note, .calm-talk__rail) { bottom: calc(100% + 18px); }
+  :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk)[data-rail] .calm-talk__note { bottom: calc(100% + 122px); }
+  html:has(.calm-talk[data-placement="float"]) body { padding-bottom: 112px; }
+  @media (max-width: 899.98px), (pointer: coarse) { :is(html:has(.calm-talk[data-placement="float"]), html[data-calm-docked]:has(.calm-bottomnav[data-float])) .calm-toaster { --_lift: max(var(--calm-toast-offset, 0px), 92px); } }
+
   /* "Keep listening": the first choice in the panel a tap opens */
   .calm-talk-keep {
     display: flex; align-items: center; gap: var(--calm-space-3); width: 100%; min-height: 48px; margin: 0; padding: 0 var(--calm-space-4); border: 0; border-radius: var(--calm-radius-md);

@@ -192,9 +192,9 @@
     this.bind();
     var self = this;
     if (global.ResizeObserver) {
-      var lastW = 0;
-      this.ro = new ResizeObserver(function () { var w = self.plot.clientWidth; if (Math.abs(w - lastW) > 0.5) { lastW = w; self.draw(); } });
-      this.ro.observe(this.plot);
+      var lastW = 0, lastH = 0;
+      this.ro = new ResizeObserver(function () { var w = self.plot.clientWidth, h = self.filling ? host.clientHeight : 0; if (Math.abs(w - lastW) > 0.5 || Math.abs(h - lastH) > 0.5) { lastW = w; lastH = h; self.draw(); } });
+      this.ro.observe(this.plot); this.ro.observe(host);
     }
     this.intro();
   }
@@ -257,6 +257,9 @@
     this.io.observe(this.host);
   };
 
+  // Skip the first-time drawing: the chart is simply there (a card that was resized, say).
+  Chart.prototype.still = function () { this.p = 1; if (this.io) this.io.disconnect(); this.draw(); return this; };
+
   // ---------- legend ----------
   Chart.prototype.legend = function () {
     var self = this, o = this.o, t = this.type;
@@ -299,13 +302,30 @@
   Chart.prototype.vals0 = function () { var d = this.data; return d.series[0] ? d.series[0].values : []; };
 
   // ---------- drawing ----------
+  // height: 'fill' (or --calm-chart-fit: fill): take the height of the box it is in, and show less when that is small.
+  // The legend goes first, then the middle of a donut, then rows of a ranking; the figures stay in the chart's own table.
+  Chart.prototype.room = function () {
+    var host = this.host, o = this.o, css = !(o.height && o.height !== 'auto') && global.getComputedStyle ? global.getComputedStyle(host).getPropertyValue('--calm-chart-fit').trim() : '';
+    var on = this.filling = o.height === 'fill' || css === 'fill'; host.toggleAttribute('data-fill', on);
+    if (!on) { host.removeAttribute('data-legend-at'); return 0; }
+    var H = host.clientHeight, W = host.clientWidth, round = this.type === 'donut' || this.type === 'pie';
+    if (this.keys) host.setAttribute('data-legend-at', round ? (W >= 320 && H >= 110 ? 'side' : H >= 300 ? 'below' : 'none') : H >= 150 && W >= 220 ? 'below' : 'none'); else host.removeAttribute('data-legend-at');
+    if (H < 24) return 0; // not on show, or the box takes its height from us
+    if (!round || host.getAttribute('data-legend-at') === 'below') [].forEach.call(host.children, function (c) {
+      if (c.classList.contains('calm-chart__plot') || !c.offsetHeight || global.getComputedStyle(c).position === 'absolute') return;
+      H -= c.offsetHeight + (parseFloat(global.getComputedStyle(host).rowGap) || 0);
+    });
+    return Math.max(24, H);
+  };
   Chart.prototype.size = function () {
+    var room = this.room();
+    if (room) return { w: Math.max(40, this.plot.clientWidth || 320), h: room, fill: true };
     var w = Math.max(40, this.plot.clientWidth || this.host.clientWidth || 320), t = this.type, o = this.o, h;
     // No height given (or 'auto'): charts with a free height take --calm-chart-height when the page sets one (a board tile, say).
     // Donuts, gauges, heatmaps and horizontal bars size themselves.
     var free = t !== 'donut' && t !== 'pie' && t !== 'gauge' && t !== 'heatmap' && !(t === 'bar' && o.horizontal);
     var cssH = free && !(o.height && o.height !== 'auto') && global.getComputedStyle ? parseFloat(global.getComputedStyle(this.host).getPropertyValue('--calm-chart-height')) : 0;
-    if (o.height && o.height !== 'auto') h = o.height;
+    if (o.height && o.height !== 'auto' && o.height !== 'fill') h = o.height;
     else if (cssH > 0) h = cssH;
     else if (t === 'donut' || t === 'pie') h = Math.min(w, o.size || 220);
     else if (t === 'gauge') h = Math.min(w * 0.52, 170);
@@ -576,7 +596,14 @@
   // Horizontal bars: rankings (top merchants, categories by spend).
   Chart.prototype.hbar = function (sz, from, t) {
     var self = this, o = this.o, d = this.data, s = d.series[0] || { values: [] }, n = d.labels.length;
-    var vals = s.values, marks = s.marks || [], lines = o.lines || [], showV = this.showValues(sz.w);
+    var all = s.values, vals = all, marks = s.marks || [], lines = o.lines || [], showV = this.showValues(sz.w), at = 0, cut = 0, bs = o.barSize || 30;
+    var top = lines.some(function (l) { return l.label; }) ? 22 : 4;
+    if (sz.fill && n) { // as many rows as fit, and how many were left out; keep: 'last' shows the latest instead of the first
+      var fits = Math.floor((sz.h - top - 4) / 26);
+      if (fits < n) { fits = Math.max(1, Math.floor((sz.h - top - 22) / 26)); cut = n - fits; at = o.keep === 'last' ? cut : 0; n = fits; }
+      bs = clamp(Math.floor((sz.h - top - 4 - (cut ? 18 : 0)) / n), 20, 40);
+      vals = all.slice(at, at + n); marks = vals.map(function (_, i) { return (s.marks || [])[i + at]; }); d = { labels: d.labels.slice(at, at + n) };
+    }
     var max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat(lines.map(function (l) { return Math.abs(l.value || 0); }), [o.max || 0, 1]));
     this.host.toggleAttribute('data-values', showV);
     // Labels are drawn at 13px and textW measures 12px. A label too long for its column (at most 45% of the width)
@@ -590,8 +617,8 @@
     };
     // Values are drawn at 13px (600 weight when up front); textW measures 12px, so scale it up, or wide amounts clip.
     var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)) * (showV ? 1.17 : 1.09); }).concat([20])) + (showV ? 14 : 10);
-    var bs = o.barSize || 30, bh = Math.max(8, bs - 12), pw = Math.max(20, sz.w - labW - valW);
-    var top = lines.some(function (l) { return l.label; }) ? 22 : 4, defs = '';
+    var bh = clamp(bs - 12, 8, 22), pw = Math.max(20, sz.w - labW - valW);
+    var defs = '';
     var prev = from && from.vals && from.vals[0] && from.vals[0].length === n ? from.vals[0] : null;
     this.last = { lo: 0, hi: max, vis: [1], vals: [vals.slice()] };
     var svg = '';
@@ -603,7 +630,7 @@
       if (mk && mk.tone) c = color(mk.tone);
       var fill = '';
       if (mk && mk.partial) { var hid = this.id + 'h' + i; defs += hatch(hid, c); fill = ' style="fill:url(#' + hid + ')"'; }
-      svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
+      svg += '<g class="calm-chart__hrow" data-i="' + (i + at) + '" style="--c:' + c + '">' +
         '<text class="calm-chart__hlabel" x="' + (showV ? r1(labW - 12) + '" text-anchor="end' : '0') + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
         '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
         '<path class="calm-chart__bar"' + (mk ? ' data-mark' : '') + fill + ' d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
@@ -616,8 +643,9 @@
       svg += '<g class="calm-chart__ref" data-v style="--c:' + c2 + '"><line x1="' + x + '" x2="' + x + '" y1="' + (top - 4) + '" y2="' + (top + n * bs - 4) + '"/>' +
         (l.label ? '<text x="' + r1(clamp(x, labW + 24, labW + pw - 24)) + '" y="' + (top - 9) + '" text-anchor="middle">' + esc(l.label) + '</text>' : '') + '</g>';
     });
-    this.geo = { hbar: true, bs: bs, n: n, top: top };
-    return { svg: (defs ? '<defs>' + defs + '</defs>' : '') + svg, h: top + n * bs + 4 };
+    if (cut) svg += '<text class="calm-chart__cut" x="' + (showV ? r1(labW - 12) + '" text-anchor="end' : '0') + '" y="' + (top + n * bs + 11) + '">+' + cut + ' more</text>';
+    this.geo = { hbar: true, bs: bs, n: n, top: top, at: at };
+    return { svg: (defs ? '<defs>' + defs + '</defs>' : '') + svg, h: top + n * bs + 4 + (cut ? 16 : 0) };
   };
 
   // Donut and pie.
@@ -638,7 +666,7 @@
       a = a1;
     });
     svg += '</g>';
-    if (ri > 0 && o.center !== false) {
+    if (ri > 0 && o.center !== false && !(sz.fill && ri < 40)) {
       var tv = this.last.vals[0].reduce(function (s, v, i) { return s + (self.hidden[i] ? 0 : v); }, 0);
       svg += '<g class="calm-chart__center"><text class="calm-chart__center-val" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(o.centerValue != null ? o.centerValue : fmt(tv, o.format, tv >= 100000)) + '</text>' +
         '<text class="calm-chart__center-label" x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle">' + esc(o.centerLabel || 'Total') + '</text></g>';
@@ -651,7 +679,7 @@
     var o = this.o, min = o.min || 0, max = o.max != null ? o.max : 100, v = o.value != null ? o.value : (this.vals0()[0] || 0);
     var pv = from && from.value != null && t != null ? lerp(from.value, v, t) : v;
     this.last = { value: v };
-    var w = sz.w, r = Math.min(w / 2 - 12, sz.h - 44, 150), cx = w / 2, th = Math.max(10, r * 0.15), cy = r + th / 2 + 4;
+    var w = sz.w, r = Math.min(w / 2 - 12, sz.h - 44, sz.fill ? 220 : 150), cx = w / 2, th = Math.max(10, r * 0.15), cy = r + th / 2 + 4;
     var frac = clamp((pv - min) / ((max - min) || 1), 0, 1) * this.p;
     var tone = o.tone || 'accent';
     (o.bands || []).some(function (b) { if (b.to == null || v <= b.to) { tone = b.tone; return true; } return false; });
@@ -678,10 +706,11 @@
       days = days.slice(start); vals = vals.slice(start);
     }
     this.host.toggleAttribute('data-values', narrow);
-    this.summarise(narrow, start);
+    this.summarise(narrow && !sz.fill, start);
     var first = days[0], off = (first.getDay() + 6) % 7, cells = vals.length + off, weeks = Math.ceil(cells / 7);
     var left = 30, top = 18, gap = o.gap != null ? o.gap : 3;
-    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || (narrow ? 24 : 18));
+    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || (sz.fill ? 30 : narrow ? 24 : 18)), key = true;
+    if (sz.fill) { var tall = function (k) { return Math.floor((sz.h - top - gap * 7 - (k ? 22 : 0)) / 7); }; if (tall(true) < 9) { key = false; gap = 2; } cs = Math.max(5, Math.min(cs, tall(key))); }
     var max = o.max || Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1])), steps = 5;
     var svg = '<g class="calm-chart__axis">' + ['Mon', '', 'Wed', '', 'Fri', '', ''].map(function (l, i) { return l ? '<text x="0" y="' + r1(top + i * (cs + gap) + cs / 2) + '" dy="0.32em">' + l + '</text>' : ''; }).join('');
     var lastM = -1, lastX = null;
@@ -697,12 +726,12 @@
     });
     svg += '</g>';
     var ly = top + 7 * (cs + gap) + 8, lx = left;
-    svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
+    if (key) { svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
     for (var s = 0; s < steps; s++) svg += '<rect class="calm-chart__cell" data-l="' + s + '" x="' + (lx + 34 + s * 14) + '" y="' + ly + '" width="11" height="11" rx="3"/>';
-    svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>';
+    svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>'; }
     this.geo = { heat: true, cs: cs, gap: gap, left: left, top: top, off: off - start, start: start };
     this.plot.style.opacity = String(this.p < 1 ? 0.2 + this.p * 0.8 : 1);
-    return { svg: svg, h: ly + 16 };
+    return { svg: svg, h: key ? ly + 16 : top + 7 * (cs + gap) };
   };
 
   // Scatter: numeric x and y (e.g. amount vs day of month).
@@ -747,7 +776,7 @@
         for (var i = 0; i < g.angles.length; i++) if (a >= g.angles[i][0] && a < g.angles[i][1]) return i;
         return -1;
       }
-      if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
+      if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 + g.at : -1; }
       if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= g.start && k < self.vals0().length ? k : -1; }
       if (g.scatter) { var best = -1, bd = 24 * 24; g.pts.forEach(function (p, i) { var dd = (p.x - pt.x) * (p.x - pt.x) + (p.y - pt.y) * (p.y - pt.y); if (dd < bd) { bd = dd; best = i; } }); return best; }
       if (pt.x < g.left - 6 || pt.x > g.left + g.pw + 6) return -1;
@@ -870,7 +899,7 @@
       title = fmtLabel(d.labels[i]); rows.push(row(color(d.series[0].color, 0, true), d.series[0].name || 'Value', fmt(d.series[0].values[i], o.format)));
       if (markNote((d.series[0].marks || [])[i])) rows.push('<div class="calm-chart__tip-note">' + esc(markNote(d.series[0].marks[i])) + '</div>');
       var hr = this.svg.querySelector('.calm-chart__hrow[data-i="' + i + '"]'); if (hr) hr.setAttribute('data-active', '');
-      ax = this.plot.clientWidth / 2; ay = g.top + i * g.bs;
+      ax = this.plot.clientWidth / 2; ay = g.top + (i - g.at) * g.bs;
     } else if (g.heat) {
       title = fmtLabel(d.labels[i], 'long'); rows.push(row(color(o.color || 'accent'), o.valueLabel || 'Value', fmt(this.vals0()[i], o.format)));
       var cell = this.svg.querySelector('.calm-chart__cell[data-i="' + i + '"]'); if (cell) cell.setAttribute('data-active', '');

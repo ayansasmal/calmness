@@ -24,6 +24,7 @@ const MARKERS = {
   'talk button': ['Calm.talk = talk', "'listenstart'", "'talkcancel'", 'LOCK_PX = 60', 'data-talk-keep', '"mic-off"', '"lock-open"'],
   pins: ['Calm.pins = {', 'data-pin-copy', 'calm-menu__offer', 'calm-pin__menu', "'pinhome'"],
   sidebar: ['Calm.__sideMenu = ', 'calm-menu__find', 'calm-menu__edge', "'calm:fold'", 'Calm.fold = ', 'calm-menu__grip'],
+  board: ['Calm.board = board', 'calm-board__tools', 'calm-board__pick', "'layout'", 'data-board-arrange', "=== 'fill'"],
   version: ["version: '" + pkg.version + "'"],
 };
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
@@ -34,7 +35,7 @@ for (const f of ['packages/css/package.json', 'packages/tokens/package.json']) {
 }
 for (const [what, marks] of Object.entries(MARKERS))
   for (const m of marks) if (!js.includes(m)) problems.push(`build is missing ${what} (${m})`);
-for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest', 'CalmTalkOptions', 'CalmPins', 'CalmSideEvents', "'calm:listenstart'"])
+for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest', 'CalmTalkOptions', 'CalmPins', 'CalmSideEvents', 'CalmBoardEvents', "'calm:listenstart'"])
   if (!dts.includes(t)) problems.push(`types are missing ${t}`);
 
 const ds = process.argv[2];
@@ -44,7 +45,7 @@ if (ds) {
   if (!bundle.startsWith('/* @ds-bundle:')) problems.push('bundle.js has no @ds-bundle header');
   if (bundle.slice(bundle.indexOf('\n') + 1) !== js) problems.push('components/bundle.js is not this build (run: node scripts/build.mjs <folder>)');
   if (read('components/index.d.ts') !== dts) problems.push('components/index.d.ts is not this build');
-  for (const c of ['.calm-combo__opt', '.calm-meter__piece', '.calm-suggest__item', '.calm-talk__rail', '.calm-ask__panel', '.calm-menu__pinhead', '.calm-menu__find', '.calm-menu__grip']) if (!read('components/bundle.css').includes(c)) problems.push(`components/bundle.css is missing ${c}`);
+  for (const c of ['.calm-combo__opt', '.calm-meter__piece', '.calm-suggest__item', '.calm-talk__rail', '.calm-ask__panel', '.calm-menu__pinhead', '.calm-menu__find', '.calm-menu__grip', '.calm-board__tools', '.calm-board__pick']) if (!read('components/bundle.css').includes(c)) problems.push(`components/bundle.css is missing ${c}`);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`bundle: v${pkg.version}, in the changelog, every behaviour present${ds ? ', design-system copy matches the build' : ''}`);

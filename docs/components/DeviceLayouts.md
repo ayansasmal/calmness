@@ -7,7 +7,8 @@ The same design on a phone, an iPad and a desktop. Nothing is redrawn per device
 | --- | --- | --- | --- |
 | **[Header](Header.md)** | Ask field on its own line under Home and All | One line | One line |
 | **[All](AllMenu.md)** | Bubble under the All button | Bubble upright; folded sidebar on its side | Sidebar: app icon, search, pins; folds to icons with names |
-| **[Board](Board.md)** | One column | Two or three | Three to six, and the tiles grow |
+| **[Board](Board.md)** | One column; sized cards in pairs or full width | Two or three; sized cards on 4 columns | Three to six, and the tiles grow; sized cards on 6 or 8 |
+| **[Mic](TalkButton.md)** | Middle of the bottom bar | In the bar upright; floating beside a sidebar | In the ask box |
 | **[Bar charts](BarChart.md)** | Values printed | Printed in narrow tiles or on touch | Printed in narrow tiles; the axis and tooltip elsewhere |
 | **[Lines](LineChart.md)** | Latest value ends each line | As bars | As bars |
 | **[Heatmap](Heatmap.md)** | Latest weeks, bigger cells, a summary line | As bars | Every week |

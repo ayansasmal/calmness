@@ -87,3 +87,5 @@ The app decides when 2 quiet minutes have passed, the page was hidden or the con
 - "Listening is off" fades after 3 seconds. Other reasons wait until you touch the screen, then fade.
 - Change any word with `words`, for example `{ quiet: 'Off after 5 quiet minutes' }`.
 - Use one per screen. If two are visible, the first one answers Space.
+
+**Floating.** Beside a sidebar, Home and All are already on screen, so a full-width bar is wasted. Put `data-float` on the `.calm-bottomnav`: while All is docked, only its mic stays, floating in the middle of the page. It's the same element, so turning an iPad doesn't interrupt listening. With no bar at all, use `<div class="calm-talk" data-placement="float">`. Either way the page gets room at the end, so the mic never covers the last card, and messages sit above it.

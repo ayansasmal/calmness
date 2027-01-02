@@ -31,7 +31,14 @@
     edge = make('button', 'calm-menu__edge', Calm.icon('chevron-left')); brand.insertAdjacentElement('afterend', edge);
     if (nav.field) { findBtn = make('button', 'calm-menu__find', Calm.icon('search') + '<span>Search</span>'); findBtn.setAttribute('aria-expanded', 'false'); nav.head.appendChild(findBtn); }
     /** Folded names can be cut short: the whole one is there on hover. Amounts stay out of it, so hiding them works. */
-    function titles() { [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more):not([title])'), function (it) { var t = it.__label || ''; if (t && !/[$€£¥₹]/.test(t) && !it.hasAttribute('data-calm-sensitive')) it.setAttribute('title', t); }); }
+    /** Rows whose folded name needs two lines are marked, so they are the same height open and folded and no icon moves. */
+    var pen = doc.createElement('canvas').getContext && doc.createElement('canvas').getContext('2d'), wide1 = {};
+    function two(t) {
+      if (!pen) return false; if (wide1[t] === undefined) { var w = parseFloat(global.getComputedStyle(doc.documentElement).getPropertyValue('--calm-wide')) || 1; pen.font = '600 11px ' + (global.getComputedStyle(m).fontFamily || 'sans-serif'); wide1[t] = pen.measureText(t).width > 80 * w - 9; } return wide1[t];
+    }
+    function rows() { [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more)'), function (it) { var on = two(it.__label || ''); if (it.hasAttribute('data-two') !== on) it.toggleAttribute('data-two', on); }); }
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { wide1 = {}; rows(); });
+    function titles() { rows(); [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more):not([title])'), function (it) { var t = it.__label || ''; if (t && !/[$€£¥₹]/.test(t) && !it.hasAttribute('data-calm-sensitive')) it.setAttribute('title', t); }); }
 
     // ---------- folding ----------
     function wants() { var v = m.getAttribute('data-fold'); return v === 'folded' || (v !== 'open' && !!wide && !wide.matches); }

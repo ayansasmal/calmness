@@ -39,6 +39,7 @@
 - **The app's icon and name** (`data-brand="Fintuition"`, `data-brand-icon="/icon.svg"`, `data-brand-href="/"`) sit at the top and go Home, so hide your own Home and All buttons while `html[data-calm-docked]` is set. The icon can also be a CALMness icon name; with none, it is the first letter.
 - **Folding** (`data-fold`) adds an arrow: on the edge, level with the app name when open and halfway down when folded. Folded, it is the same list cut off at 80px: every icon stays where it was with its name under it, and the "All…" rows become **More**, or the name of the page you are on. **Search**, **More** or typing a letter slides the full sidebar over the page. Give every place an icon: folded, one without is only a small name.
 - **Search while folded** slides the whole sidebar over the page, ready to type, and away again once a place is chosen, on Escape, or on a click outside. The page behind doesn't move.
+- **Long names** take two lines, then an ellipsis, open and folded.
 - **Folded or open to begin with:** with an empty `data-fold` it is folded below `data-open-at` pixels and open above. Once the person chooses, that wins: save `calm:fold` (`{ folded }`) and give it back as `data-fold="folded"` or `"open"`. `Calm.fold(menu, true)` does it from code, without the event.
 - Pick a `data-dock-at` above 1024, so an upright iPad keeps the bubble.
 - Fires `calm:dock` (`{ docked }`). Fixed bars of your own can use `html[data-calm-docked]`, `html[data-calm-folded]` and `--calm-dock-w`.

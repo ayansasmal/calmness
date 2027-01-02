@@ -1,4 +1,4 @@
-/*! CALMness v0.13.1 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.14.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* CALMness behaviours — dependency-free, framework-agnostic.
    Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
    and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
@@ -789,7 +789,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.13.1' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.14.0' };
   global.Calm = Calm;
 
   if (doc) {
@@ -998,9 +998,9 @@
     this.bind();
     var self = this;
     if (global.ResizeObserver) {
-      var lastW = 0;
-      this.ro = new ResizeObserver(function () { var w = self.plot.clientWidth; if (Math.abs(w - lastW) > 0.5) { lastW = w; self.draw(); } });
-      this.ro.observe(this.plot);
+      var lastW = 0, lastH = 0;
+      this.ro = new ResizeObserver(function () { var w = self.plot.clientWidth, h = self.filling ? host.clientHeight : 0; if (Math.abs(w - lastW) > 0.5 || Math.abs(h - lastH) > 0.5) { lastW = w; lastH = h; self.draw(); } });
+      this.ro.observe(this.plot); this.ro.observe(host);
     }
     this.intro();
   }
@@ -1063,6 +1063,9 @@
     this.io.observe(this.host);
   };
 
+  // Skip the first-time drawing: the chart is simply there (a card that was resized, say).
+  Chart.prototype.still = function () { this.p = 1; if (this.io) this.io.disconnect(); this.draw(); return this; };
+
   // ---------- legend ----------
   Chart.prototype.legend = function () {
     var self = this, o = this.o, t = this.type;
@@ -1105,13 +1108,30 @@
   Chart.prototype.vals0 = function () { var d = this.data; return d.series[0] ? d.series[0].values : []; };
 
   // ---------- drawing ----------
+  // height: 'fill' (or --calm-chart-fit: fill): take the height of the box it is in, and show less when that is small.
+  // The legend goes first, then the middle of a donut, then rows of a ranking; the figures stay in the chart's own table.
+  Chart.prototype.room = function () {
+    var host = this.host, o = this.o, css = !(o.height && o.height !== 'auto') && global.getComputedStyle ? global.getComputedStyle(host).getPropertyValue('--calm-chart-fit').trim() : '';
+    var on = this.filling = o.height === 'fill' || css === 'fill'; host.toggleAttribute('data-fill', on);
+    if (!on) { host.removeAttribute('data-legend-at'); return 0; }
+    var H = host.clientHeight, W = host.clientWidth, round = this.type === 'donut' || this.type === 'pie';
+    if (this.keys) host.setAttribute('data-legend-at', round ? (W >= 320 && H >= 110 ? 'side' : H >= 300 ? 'below' : 'none') : H >= 150 && W >= 220 ? 'below' : 'none'); else host.removeAttribute('data-legend-at');
+    if (H < 24) return 0; // not on show, or the box takes its height from us
+    if (!round || host.getAttribute('data-legend-at') === 'below') [].forEach.call(host.children, function (c) {
+      if (c.classList.contains('calm-chart__plot') || !c.offsetHeight || global.getComputedStyle(c).position === 'absolute') return;
+      H -= c.offsetHeight + (parseFloat(global.getComputedStyle(host).rowGap) || 0);
+    });
+    return Math.max(24, H);
+  };
   Chart.prototype.size = function () {
+    var room = this.room();
+    if (room) return { w: Math.max(40, this.plot.clientWidth || 320), h: room, fill: true };
     var w = Math.max(40, this.plot.clientWidth || this.host.clientWidth || 320), t = this.type, o = this.o, h;
     // No height given (or 'auto'): charts with a free height take --calm-chart-height when the page sets one (a board tile, say).
     // Donuts, gauges, heatmaps and horizontal bars size themselves.
     var free = t !== 'donut' && t !== 'pie' && t !== 'gauge' && t !== 'heatmap' && !(t === 'bar' && o.horizontal);
     var cssH = free && !(o.height && o.height !== 'auto') && global.getComputedStyle ? parseFloat(global.getComputedStyle(this.host).getPropertyValue('--calm-chart-height')) : 0;
-    if (o.height && o.height !== 'auto') h = o.height;
+    if (o.height && o.height !== 'auto' && o.height !== 'fill') h = o.height;
     else if (cssH > 0) h = cssH;
     else if (t === 'donut' || t === 'pie') h = Math.min(w, o.size || 220);
     else if (t === 'gauge') h = Math.min(w * 0.52, 170);
@@ -1382,7 +1402,14 @@
   // Horizontal bars: rankings (top merchants, categories by spend).
   Chart.prototype.hbar = function (sz, from, t) {
     var self = this, o = this.o, d = this.data, s = d.series[0] || { values: [] }, n = d.labels.length;
-    var vals = s.values, marks = s.marks || [], lines = o.lines || [], showV = this.showValues(sz.w);
+    var all = s.values, vals = all, marks = s.marks || [], lines = o.lines || [], showV = this.showValues(sz.w), at = 0, cut = 0, bs = o.barSize || 30;
+    var top = lines.some(function (l) { return l.label; }) ? 22 : 4;
+    if (sz.fill && n) { // as many rows as fit, and how many were left out; keep: 'last' shows the latest instead of the first
+      var fits = Math.floor((sz.h - top - 4) / 26);
+      if (fits < n) { fits = Math.max(1, Math.floor((sz.h - top - 22) / 26)); cut = n - fits; at = o.keep === 'last' ? cut : 0; n = fits; }
+      bs = clamp(Math.floor((sz.h - top - 4 - (cut ? 18 : 0)) / n), 20, 40);
+      vals = all.slice(at, at + n); marks = vals.map(function (_, i) { return (s.marks || [])[i + at]; }); d = { labels: d.labels.slice(at, at + n) };
+    }
     var max = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); }).concat(lines.map(function (l) { return Math.abs(l.value || 0); }), [o.max || 0, 1]));
     this.host.toggleAttribute('data-values', showV);
     // Labels are drawn at 13px and textW measures 12px. A label too long for its column (at most 45% of the width)
@@ -1396,8 +1423,8 @@
     };
     // Values are drawn at 13px (600 weight when up front); textW measures 12px, so scale it up, or wide amounts clip.
     var valW = Math.max.apply(null, vals.map(function (v) { return textW(fmt(v, o.format)) * (showV ? 1.17 : 1.09); }).concat([20])) + (showV ? 14 : 10);
-    var bs = o.barSize || 30, bh = Math.max(8, bs - 12), pw = Math.max(20, sz.w - labW - valW);
-    var top = lines.some(function (l) { return l.label; }) ? 22 : 4, defs = '';
+    var bh = clamp(bs - 12, 8, 22), pw = Math.max(20, sz.w - labW - valW);
+    var defs = '';
     var prev = from && from.vals && from.vals[0] && from.vals[0].length === n ? from.vals[0] : null;
     this.last = { lo: 0, hi: max, vis: [1], vals: [vals.slice()] };
     var svg = '';
@@ -1409,7 +1436,7 @@
       if (mk && mk.tone) c = color(mk.tone);
       var fill = '';
       if (mk && mk.partial) { var hid = this.id + 'h' + i; defs += hatch(hid, c); fill = ' style="fill:url(#' + hid + ')"'; }
-      svg += '<g class="calm-chart__hrow" data-i="' + i + '" style="--c:' + c + '">' +
+      svg += '<g class="calm-chart__hrow" data-i="' + (i + at) + '" style="--c:' + c + '">' +
         '<text class="calm-chart__hlabel" x="' + (showV ? r1(labW - 12) + '" text-anchor="end' : '0') + '" y="' + r1(y + bs / 2 - 2) + '" dy="0.32em">' + (function (full) { var short = fit(full); return short === full ? esc(full) : '<title>' + esc(full) + '</title>' + esc(short); })(fmtLabel(d.labels[i])) + '</text>' +
         '<rect class="calm-chart__track" x="' + labW + '" y="' + r1(y + (bs - bh) / 2 - 2) + '" width="' + r1(pw) + '" height="' + bh + '" rx="' + (bh / 2) + '"/>' +
         '<path class="calm-chart__bar"' + (mk ? ' data-mark' : '') + fill + ' d="' + bar(labW, y + (bs - bh) / 2 - 2, Math.max(w, 0.1), bh, bh / 2, 'right') + '"/>' +
@@ -1422,8 +1449,9 @@
       svg += '<g class="calm-chart__ref" data-v style="--c:' + c2 + '"><line x1="' + x + '" x2="' + x + '" y1="' + (top - 4) + '" y2="' + (top + n * bs - 4) + '"/>' +
         (l.label ? '<text x="' + r1(clamp(x, labW + 24, labW + pw - 24)) + '" y="' + (top - 9) + '" text-anchor="middle">' + esc(l.label) + '</text>' : '') + '</g>';
     });
-    this.geo = { hbar: true, bs: bs, n: n, top: top };
-    return { svg: (defs ? '<defs>' + defs + '</defs>' : '') + svg, h: top + n * bs + 4 };
+    if (cut) svg += '<text class="calm-chart__cut" x="' + (showV ? r1(labW - 12) + '" text-anchor="end' : '0') + '" y="' + (top + n * bs + 11) + '">+' + cut + ' more</text>';
+    this.geo = { hbar: true, bs: bs, n: n, top: top, at: at };
+    return { svg: (defs ? '<defs>' + defs + '</defs>' : '') + svg, h: top + n * bs + 4 + (cut ? 16 : 0) };
   };
 
   // Donut and pie.
@@ -1444,7 +1472,7 @@
       a = a1;
     });
     svg += '</g>';
-    if (ri > 0 && o.center !== false) {
+    if (ri > 0 && o.center !== false && !(sz.fill && ri < 40)) {
       var tv = this.last.vals[0].reduce(function (s, v, i) { return s + (self.hidden[i] ? 0 : v); }, 0);
       svg += '<g class="calm-chart__center"><text class="calm-chart__center-val" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(o.centerValue != null ? o.centerValue : fmt(tv, o.format, tv >= 100000)) + '</text>' +
         '<text class="calm-chart__center-label" x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle">' + esc(o.centerLabel || 'Total') + '</text></g>';
@@ -1457,7 +1485,7 @@
     var o = this.o, min = o.min || 0, max = o.max != null ? o.max : 100, v = o.value != null ? o.value : (this.vals0()[0] || 0);
     var pv = from && from.value != null && t != null ? lerp(from.value, v, t) : v;
     this.last = { value: v };
-    var w = sz.w, r = Math.min(w / 2 - 12, sz.h - 44, 150), cx = w / 2, th = Math.max(10, r * 0.15), cy = r + th / 2 + 4;
+    var w = sz.w, r = Math.min(w / 2 - 12, sz.h - 44, sz.fill ? 220 : 150), cx = w / 2, th = Math.max(10, r * 0.15), cy = r + th / 2 + 4;
     var frac = clamp((pv - min) / ((max - min) || 1), 0, 1) * this.p;
     var tone = o.tone || 'accent';
     (o.bands || []).some(function (b) { if (b.to == null || v <= b.to) { tone = b.tone; return true; } return false; });
@@ -1484,10 +1512,11 @@
       days = days.slice(start); vals = vals.slice(start);
     }
     this.host.toggleAttribute('data-values', narrow);
-    this.summarise(narrow, start);
+    this.summarise(narrow && !sz.fill, start);
     var first = days[0], off = (first.getDay() + 6) % 7, cells = vals.length + off, weeks = Math.ceil(cells / 7);
     var left = 30, top = 18, gap = o.gap != null ? o.gap : 3;
-    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || (narrow ? 24 : 18));
+    var cs = clamp(Math.floor((sz.w - left - gap * weeks) / weeks), 6, o.cell || (sz.fill ? 30 : narrow ? 24 : 18)), key = true;
+    if (sz.fill) { var tall = function (k) { return Math.floor((sz.h - top - gap * 7 - (k ? 22 : 0)) / 7); }; if (tall(true) < 9) { key = false; gap = 2; } cs = Math.max(5, Math.min(cs, tall(key))); }
     var max = o.max || Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1])), steps = 5;
     var svg = '<g class="calm-chart__axis">' + ['Mon', '', 'Wed', '', 'Fri', '', ''].map(function (l, i) { return l ? '<text x="0" y="' + r1(top + i * (cs + gap) + cs / 2) + '" dy="0.32em">' + l + '</text>' : ''; }).join('');
     var lastM = -1, lastX = null;
@@ -1503,12 +1532,12 @@
     });
     svg += '</g>';
     var ly = top + 7 * (cs + gap) + 8, lx = left;
-    svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
+    if (key) { svg += '<g class="calm-chart__axis"><text x="' + lx + '" y="' + (ly + 9) + '">Less</text></g><g class="calm-chart__cells" style="--c:' + color(o.color || 'accent') + '">';
     for (var s = 0; s < steps; s++) svg += '<rect class="calm-chart__cell" data-l="' + s + '" x="' + (lx + 34 + s * 14) + '" y="' + ly + '" width="11" height="11" rx="3"/>';
-    svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>';
+    svg += '</g><g class="calm-chart__axis"><text x="' + (lx + 34 + steps * 14 + 4) + '" y="' + (ly + 9) + '">More</text></g>'; }
     this.geo = { heat: true, cs: cs, gap: gap, left: left, top: top, off: off - start, start: start };
     this.plot.style.opacity = String(this.p < 1 ? 0.2 + this.p * 0.8 : 1);
-    return { svg: svg, h: ly + 16 };
+    return { svg: svg, h: key ? ly + 16 : top + 7 * (cs + gap) };
   };
 
   // Scatter: numeric x and y (e.g. amount vs day of month).
@@ -1553,7 +1582,7 @@
         for (var i = 0; i < g.angles.length; i++) if (a >= g.angles[i][0] && a < g.angles[i][1]) return i;
         return -1;
       }
-      if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 : -1; }
+      if (g.hbar) { var i2 = Math.floor((pt.y - g.top) / g.bs); return i2 >= 0 && i2 < g.n ? i2 + g.at : -1; }
       if (g.heat) { var c = Math.floor((pt.x - g.left) / (g.cs + g.gap)), r = Math.floor((pt.y - g.top) / (g.cs + g.gap)); if (c < 0 || r < 0 || r > 6) return -1; var k = c * 7 + r - g.off; return k >= g.start && k < self.vals0().length ? k : -1; }
       if (g.scatter) { var best = -1, bd = 24 * 24; g.pts.forEach(function (p, i) { var dd = (p.x - pt.x) * (p.x - pt.x) + (p.y - pt.y) * (p.y - pt.y); if (dd < bd) { bd = dd; best = i; } }); return best; }
       if (pt.x < g.left - 6 || pt.x > g.left + g.pw + 6) return -1;
@@ -1676,7 +1705,7 @@
       title = fmtLabel(d.labels[i]); rows.push(row(color(d.series[0].color, 0, true), d.series[0].name || 'Value', fmt(d.series[0].values[i], o.format)));
       if (markNote((d.series[0].marks || [])[i])) rows.push('<div class="calm-chart__tip-note">' + esc(markNote(d.series[0].marks[i])) + '</div>');
       var hr = this.svg.querySelector('.calm-chart__hrow[data-i="' + i + '"]'); if (hr) hr.setAttribute('data-active', '');
-      ax = this.plot.clientWidth / 2; ay = g.top + i * g.bs;
+      ax = this.plot.clientWidth / 2; ay = g.top + (i - g.at) * g.bs;
     } else if (g.heat) {
       title = fmtLabel(d.labels[i], 'long'); rows.push(row(color(o.color || 'accent'), o.valueLabel || 'Value', fmt(this.vals0()[i], o.format)));
       var cell = this.svg.querySelector('.calm-chart__cell[data-i="' + i + '"]'); if (cell) cell.setAttribute('data-active', '');
@@ -2431,7 +2460,14 @@
     edge = make('button', 'calm-menu__edge', Calm.icon('chevron-left')); brand.insertAdjacentElement('afterend', edge);
     if (nav.field) { findBtn = make('button', 'calm-menu__find', Calm.icon('search') + '<span>Search</span>'); findBtn.setAttribute('aria-expanded', 'false'); nav.head.appendChild(findBtn); }
     /** Folded names can be cut short: the whole one is there on hover. Amounts stay out of it, so hiding them works. */
-    function titles() { [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more):not([title])'), function (it) { var t = it.__label || ''; if (t && !/[$€£¥₹]/.test(t) && !it.hasAttribute('data-calm-sensitive')) it.setAttribute('title', t); }); }
+    /** Rows whose folded name needs two lines are marked, so they are the same height open and folded and no icon moves. */
+    var pen = doc.createElement('canvas').getContext && doc.createElement('canvas').getContext('2d'), wide1 = {};
+    function two(t) {
+      if (!pen) return false; if (wide1[t] === undefined) { var w = parseFloat(global.getComputedStyle(doc.documentElement).getPropertyValue('--calm-wide')) || 1; pen.font = '600 11px ' + (global.getComputedStyle(m).fontFamily || 'sans-serif'); wide1[t] = pen.measureText(t).width > 80 * w - 9; } return wide1[t];
+    }
+    function rows() { [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more)'), function (it) { var on = two(it.__label || ''); if (it.hasAttribute('data-two') !== on) it.toggleAttribute('data-two', on); }); }
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { wide1 = {}; rows(); });
+    function titles() { rows(); [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more):not([title])'), function (it) { var t = it.__label || ''; if (t && !/[$€£¥₹]/.test(t) && !it.hasAttribute('data-calm-sensitive')) it.setAttribute('title', t); }); }
 
     // ---------- folding ----------
     function wants() { var v = m.getAttribute('data-fold'); return v === 'folded' || (v !== 'open' && !!wide && !wide.matches); }
@@ -3573,5 +3609,276 @@
       if (el.__calmKeep || Calm.managed(el)) return;
       var host = doc.querySelector(el.getAttribute('data-talk-keep') || '.calm-talk'); if (host && host.matches('.calm-talk')) talk(host).keep(el);
     });
+  });
+})(typeof window !== 'undefined' ? window : this);
+
+/* CALMness board: dashboard cards people can move and size, for .calm-board[data-sizes].
+
+   <div class="calm-board" data-sizes id="home">
+     <a class="calm-card" data-card="flow" data-size="2x2" data-max="3x3" data-kinds="Bars, Lines" href="/flow">
+       <span class="calm-card__head"><span class="calm-card__title">Money in and out</span><i data-icon="chevron-right"></i></span>
+       <span class="calm-board__figure"><b>$1,510</b><span>more in than out</span></span>
+       <div class="calm-board__chart" data-when="small">…sparkline…</div>
+       <div class="calm-board__chart" data-when="Bars">…bar chart…</div>
+     </a>
+   </div>
+   <button data-board-arrange="#home">Arrange</button>  <button data-board-reset="#home" hidden>Reset</button>
+
+   The layout is the app's to keep: calm:layout carries it after every change, and set() gives it back. Nothing is stored here.
+   While arranging, each card is inert and a sheet over it holds its tools. The sheets are siblings of the cards, because a card
+   that is a link can't hold buttons. */
+(function (global) {
+  'use strict';
+  var doc = global.document, Calm = global.Calm; if (!doc || !Calm) return;
+  var GRIP = '<svg class="calm-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+  var EASE = 'cubic-bezier(.2, .8, .2, 1)';
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var emit = function (el, type, detail) { el.dispatchEvent(new CustomEvent('calm:' + type, { bubbles: true, detail: detail })); };
+  var say = function (t) { if (Calm.voice) Calm.voice.announce(t); };
+  /** "3x2" → [3, 2], held between 1 and 3. */
+  function pair(s, or) { var m = /^\s*([1-3])\s*x\s*([1-3])\s*$/.exec(s || ''); return m ? [+m[1], +m[2]] : or; }
+
+  function board(el, o) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (!el) return null;
+    if (el.__calmBoard) { if (o && o.layout) el.__calmBoard.set(o.layout); return el.__calmBoard; }
+    o = o || {}; el.setAttribute('data-sizes', '');
+    var on = false, held = null, chosen = null, pick = null, picked = null, hint = null, learnt = o.hint === false || el.hasAttribute('data-no-hint'), dropped = false, rest = [];
+
+    // ---------- cards ----------
+    function cards() { return [].filter.call(el.children, function (c) { return c.hasAttribute('data-card'); }); }
+    function id(c) { return c.getAttribute('data-card'); }
+    function find(x) { return cards().filter(function (c) { return id(c) === x; })[0] || null; }
+    function name(c) { var t = c.querySelector('.calm-card__title') || c.firstElementChild; return c.getAttribute('data-label') || (t ? t.textContent.trim() : '') || id(c); }
+    function size(c) { return pair(c.getAttribute('data-size'), [1, 1]); }
+    function max(c) { return pair(c.getAttribute('data-max'), [3, 3]); }
+    function min(c) { return pair(c.getAttribute('data-min'), [1, 1]); }
+    function kinds(c) { return (c.getAttribute('data-kinds') || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean); }
+    function kind(c) { var all = kinds(c), k = c.getAttribute('data-kind'); return all.indexOf(k) >= 0 ? k : all[0] || ''; }
+    function read(c) { var s = size(c), e = { id: id(c), w: s[0], h: s[1] }; if (kinds(c).length) e.kind = kind(c); return e; }
+    /** Show the parts that suit this size: data-when is "small" (1 × 1), "big", or the name of a kind. */
+    function suit(c, still) {
+      var s = size(c), big = s[0] * s[1] > 1, k = kind(c), key = s.join('x') + k; if (!c.hasAttribute('data-size')) c.setAttribute('data-size', '1x1');
+      if (c.__calmKey === key) return; var first = c.__calmKey === undefined; c.__calmKey = key;
+      c.querySelectorAll('[data-when]').forEach(function (p) {
+        var w = p.getAttribute('data-when'), show = w === 'small' ? !big : w === 'big' ? big : big && w === k; if (p.hidden === !show) return; p.hidden = !show;
+        if (show && !first) { Calm.init(p); [].forEach.call(p.querySelectorAll('.calm-chart'), function (h) { if (h._calmChart) h._calmChart.still(); }); }
+      });
+      emit(c, 'card', read(c));
+      if (!first && !still && c.animate && !Calm.reduced.matches) c.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+
+    // ---------- layout ----------
+    function current() { // entries for cards that aren't here now keep their place, so a hidden card comes back where it was
+      var list = cards().map(read); rest.forEach(function (r) { if (!find(r.entry.id)) list.splice(Math.min(r.at, list.length), 0, r.entry); }); return list;
+    }
+    function order(list) {
+      var at = cards()[0]; list.forEach(function (c) { if (c !== at) el.insertBefore(c, at); else do { at = at.nextElementSibling; } while (at && !at.hasAttribute('data-card')); });
+    }
+    function put(layout) {
+      var left = cards(), list = []; rest = [];
+      (layout || []).forEach(function (e, i) {
+        var c = e && find(e.id); if (!c) { if (e && e.id) rest.push({ at: i, entry: e }); return; } if (left.indexOf(c) < 0) return; left.splice(left.indexOf(c), 1); list.push(c);
+        fit(c, e.w, e.h); if (e.kind && kinds(c).indexOf(e.kind) >= 0) c.setAttribute('data-kind', e.kind);
+      });
+      order(list.concat(left)); cards().forEach(function (c) { suit(c); }); lay();
+    }
+    function fit(c, w, h) { var a = max(c), b = min(c), s = size(c), lim = function (v, i) { return Math.max(b[i], Math.min(a[i], +v || s[i])); }; c.setAttribute('data-size', lim(w, 0) + 'x' + lim(h, 1)); }
+    /** Everything that changes place glides there from where it is on screen now, even halfway through another move. */
+    function glide(act) {
+      var o0 = el.getBoundingClientRect(), was = cards().map(function (c) { var r = c.getBoundingClientRect(); return [c, r.left - o0.left, r.top - o0.top]; });
+      act(); lay(); if (Calm.reduced.matches || !el.animate) return;
+      var o1 = el.getBoundingClientRect(), k = zoom();
+      was.forEach(function (w) {
+        var c = w[0]; if (c === held || !c.isConnected) return; if (c.__glide) c.__glide.forEach(function (a) { a.cancel(); });
+        var r = c.getBoundingClientRect(), dx = (w[1] - r.left + o1.left) / k, dy = (w[2] - r.top + o1.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) { c.__glide = null; return; }
+        c.__glide = [c, c.__tool].filter(Boolean).map(function (n) { return n.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0 0' }], { duration: 220, easing: EASE }); });
+      });
+    }
+    function zoom() { return el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth || 1 : 1; }
+    /** A change the person made: glide, tell the app, and offer Undo. */
+    function change(what, c, title, act) {
+      var was = current(); glide(act); var now = current(); if (JSON.stringify(was) === JSON.stringify(now)) return false;
+      done(what, c, title, was); return true;
+    }
+    function done(what, c, title, was) {
+      if (hint) { hint.remove(); hint = null; } learnt = true;
+      emit(el, 'layout', { layout: current(), id: c ? id(c) : null, change: what }); say(title);
+      Calm.toast({ id: 'calm-board', icon: 'undo-2', title: title, undo: function () { shut(); choose(null); glide(function () { put(was); }); tools(); emit(el, 'layout', { layout: current(), id: c ? id(c) : null, change: 'undo' }); } });
+    }
+
+    // ---------- tools ----------
+    function tools() {
+      if (!on) return; var focus = doc.activeElement;
+      cards().forEach(function (c) {
+        var t = c.__tool, s = size(c), n = esc(name(c));
+        if (!t) {
+          t = c.__tool = doc.createElement('div'); t.className = 'calm-board__tools'; t.__card = c;
+          t.innerHTML = '<div><button type="button" class="calm-board__size" aria-haspopup="dialog"></button><button type="button" class="calm-board__grip">' + GRIP + '</button></div>';
+        }
+        var b = t.querySelector('.calm-board__size'), g = t.querySelector('.calm-board__grip'), m = max(c), low = min(c);
+        b.hidden = m[0] === low[0] && m[1] === low[1] && kinds(c).length < 2;
+        b.innerHTML = s[0] + ' × ' + s[1] + Calm.icon('chevron-down'); b.setAttribute('aria-label', 'Size of ' + name(c) + ', ' + s[0] + ' wide, ' + s[1] + ' high'); g.setAttribute('aria-label', 'Move ' + name(c)); g.setAttribute('title', 'Drag to move, or press for arrows');
+        if (c.nextElementSibling !== t) c.insertAdjacentElement('afterend', t); c.inert = true;
+      });
+      [].forEach.call(el.querySelectorAll(':scope > .calm-board__tools'), function (t) { if (t.__card.parentNode !== el) t.remove(); });
+      if (focus && focus !== doc.activeElement && el.contains(focus)) focus.focus({ preventScroll: true });
+      lay();
+    }
+    function lay() { if (on) cards().forEach(function (c) { var t = c.__tool; if (!t) return; t.style.left = c.offsetLeft + 'px'; t.style.top = c.offsetTop + 'px'; t.style.width = c.offsetWidth + 'px'; t.style.height = c.offsetHeight + 'px'; }); }
+    function choose(c) {
+      if (chosen && chosen.__tool) { chosen.__tool.removeAttribute('data-chosen'); chosen.__tool.querySelectorAll('.calm-board__step').forEach(function (b) { b.remove(); }); }
+      chosen = c; if (!c || !c.__tool) return;
+      var all = cards(), i = all.indexOf(c), n = esc(name(c)), b = function (by, word, icon, off) { return '<button type="button" class="calm-board__step" data-by="' + by + '" aria-label="Move ' + n + ' ' + word + '" title="Move ' + word + '"' + (off ? ' disabled' : '') + '>' + Calm.icon(icon) + '</button>'; };
+      c.__tool.setAttribute('data-chosen', ''); c.__tool.firstChild.insertAdjacentHTML('afterbegin', b(-1, 'earlier', 'arrow-left', i < 1) + b(1, 'later', 'arrow-right', i === all.length - 1));
+    }
+    /** One place earlier or later. Cards fill gaps, so keep going until something can be seen to move. */
+    function step(c, by) {
+      var all = cards(), from = all.indexOf(c), to = from, spot = function () { return cards().map(function (x) { return id(x) + x.offsetLeft + ',' + x.offsetTop; }).sort().join(); };
+      if (from + by < 0 || from + by >= all.length) return false;
+      var moved = change('move', c, 'Moved ' + name(c), function () { var was = spot(); do { to += by; var list = all.filter(function (x) { return x !== c; }); list.splice(to, 0, c); order(list); } while (spot() === was && to + by >= 0 && to + by < all.length); });
+      tools(); return moved;
+    }
+    function resize(c, w, h) { var k = change('size', c, 'Resized ' + name(c), function () { fit(c, w, h); suit(c); }); tools(); return k; }
+    function swap(c, k) { var r = change('kind', c, 'Changed ' + name(c), function () { c.setAttribute('data-kind', k); suit(c); }); tools(); return r; }
+
+    // ---------- the size picker ----------
+    function shut() { if (pick && pick.matches(':popover-open')) pick.hidePopover(); picked = null; }
+    function fill() {
+      var c = picked, s = size(c), a = max(c), b = min(c), cells = '', all = kinds(c), k = kind(c);
+      for (var h = 1; h < 4; h++) for (var w = 1; w < 4; w++) cells += '<button type="button" data-w="' + w + '" data-h="' + h + '" aria-label="' + w + ' wide, ' + h + ' high" aria-pressed="' + (w === s[0] && h === s[1]) + '"' + (w <= s[0] && h <= s[1] ? ' data-in' : '') + (w > a[0] || h > a[1] || w < b[0] || h < b[1] ? ' disabled' : '') + '></button>';
+      pick.setAttribute('aria-label', 'Size of ' + name(c));
+      pick.innerHTML = '<strong>' + s[0] + ' wide × ' + s[1] + ' high</strong><div class="calm-board__cells">' + cells + '</div>' + (a[0] * a[1] < 9 ? '<span>Bigger adds nothing to this card.</span>' : '') +
+        (all.length > 1 && s[0] * s[1] > 1 ? '<div class="calm-board__kinds" role="group" aria-label="Chart">' + all.map(function (x) { return '<button type="button" data-kind="' + esc(x) + '" aria-pressed="' + (x === k) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : '');
+    }
+    function spot() {
+      if (!picked) return; var o0 = el.getBoundingClientRect(), z = zoom(), c = picked, right = o0.left + (c.offsetLeft + c.offsetWidth) * z - 8, top = o0.top + c.offsetTop * z + 46, h = pick.offsetHeight, w = pick.offsetWidth;
+      pick.style.left = Math.max(8, Math.min(global.innerWidth - w - 8, right - w)) + 'px'; pick.style.top = Math.max(8, Math.min(global.innerHeight - h - 8, top)) + 'px';
+    }
+    function show(c) {
+      if (!pick) {
+        pick = doc.createElement('div'); pick.className = 'calm-board__pick'; pick.setAttribute('popover', ''); pick.setAttribute('role', 'dialog'); el.appendChild(pick);
+        pick.addEventListener('pointerover', function (e) { var b = e.target.closest('[data-w]'); if (b && !b.disabled) hover(+b.getAttribute('data-w'), +b.getAttribute('data-h')); });
+        pick.addEventListener('pointerleave', function () { if (picked) { var s = size(picked); hover(s[0], s[1]); } });
+        pick.addEventListener('click', function (e) {
+          var b = e.target.closest('button'), c0 = picked; if (!b || !c0) return; var w = b.getAttribute('data-w'), sel = w ? '[data-w="' + w + '"][data-h="' + b.getAttribute('data-h') + '"]' : '[data-kind="' + b.getAttribute('data-kind').replace(/["\\]/g, '\\$&') + '"]';
+          if (w) resize(c0, +w, +b.getAttribute('data-h')); else swap(c0, b.getAttribute('data-kind'));
+          fill(); spot(); var f = pick.querySelector(sel); if (f) f.focus({ preventScroll: true });
+        });
+        pick.addEventListener('keydown', function (e) {
+          var b = e.target.closest('[data-w]'), d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key]; if (!b || !d) return; e.preventDefault(); e.stopPropagation();
+          var all = [].slice.call(pick.querySelectorAll('[data-w]')), i = all.indexOf(b), n = i + d; if (n < 0 || n > 8 || (Math.abs(d) === 1 && Math.floor(n / 3) !== Math.floor(i / 3)) || all[n].disabled) return; all[n].focus();
+        });
+        pick.addEventListener('focusin', function (e) { var b = e.target.closest('[data-w]'); if (b) hover(+b.getAttribute('data-w'), +b.getAttribute('data-h')); });
+        pick.addEventListener('toggle', function (e) { if (e.newState === 'closed') picked = null; });
+      }
+      picked = c; choose(null); fill(); pick.showPopover(); spot(); var f = pick.querySelector('[aria-pressed="true"]'); if (f) f.focus({ preventScroll: true });
+    }
+    function hover(w, h) { pick.querySelectorAll('[data-w]').forEach(function (q) { q.toggleAttribute('data-in', +q.getAttribute('data-w') <= w && +q.getAttribute('data-h') <= h); }); pick.querySelector('strong').textContent = w + ' wide × ' + h + ' high'; }
+
+    // ---------- dragging ----------
+    function scroller() { for (var n = el.parentElement; n && n !== doc.body && n !== doc.documentElement; n = n.parentElement) if (/(auto|scroll)/.test(global.getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight) return n; return doc.scrollingElement || doc.documentElement; }
+    function down(e) {
+      dropped = false; if (!on || held || e.button) return;
+      var t = e.target.closest('.calm-board__tools'), g = e.target.closest('.calm-board__grip'); if (!t || (!g && (e.pointerType !== 'mouse' || e.target.closest('button')))) return; // a finger off the handle scrolls
+      if (!g) e.preventDefault();
+      var c = t.__card, r = c.getBoundingClientRect(), k = zoom(), gx = (e.clientX - r.left) / k, gy = (e.clientY - r.top) / k, x0 = e.clientX, y0 = e.clientY, px = x0, py = y0, was = null, start = null, last = null, raf = 0, box = null;
+      function paint() {
+        raf = global.requestAnimationFrame(paint);
+        var root = box === doc.scrollingElement || box === doc.documentElement, v = root ? { top: 0, bottom: global.innerHeight } : box.getBoundingClientRect(), near = py < v.top + 64 ? py - v.top - 64 : py > v.bottom - 64 ? py - v.bottom + 64 : 0;
+        if (near) box.scrollTop += Math.max(-18, Math.min(18, near / 3));
+        follow();
+      }
+      function follow() {
+        var o0 = el.getBoundingClientRect(), cx = (px - o0.left) / k - gx, cy = (py - o0.top) / k - gy, mx = cx + c.offsetWidth / 2, my = cy + c.offsetHeight / 2, hit = null;
+        // Its own centre, against where each other card rests (not where it is mid-glide), so nothing flickers back and forth.
+        cards().forEach(function (q) { if (q !== c && mx > q.offsetLeft + q.offsetWidth * .2 && mx < q.offsetLeft + q.offsetWidth * .8 && my > q.offsetTop + q.offsetHeight * .2 && my < q.offsetTop + q.offsetHeight * .8) hit = q; });
+        if (hit && hit !== last) glide(function () { var all = cards(), to = all.indexOf(hit), list = all.filter(function (q) { return q !== c; }); list.splice(to, 0, c); order(list); });
+        last = hit;
+        [c, c.__tool].forEach(function (n) { n.style.translate = (cx - c.offsetLeft) + 'px ' + (cy - c.offsetTop) + 'px'; });
+      }
+      function move(ev) {
+        if (ev.pointerId !== e.pointerId) return; px = ev.clientX; py = ev.clientY; if (held || Math.hypot(px - x0, py - y0) < 6) return;
+        held = c; was = current(); start = cards(); box = scroller(); shut(); choose(null); if (c.__glide) c.__glide.forEach(function (a) { a.cancel(); });
+        [c, c.__tool].forEach(function (n) { n.setAttribute('data-lift', ''); }); el.setAttribute('data-dragging', ''); paint();
+      }
+      function key(ev) { if (ev.key === 'Escape' && held) { ev.preventDefault(); ev.stopImmediatePropagation(); glide(function () { order(start); }); end(ev); } }
+      function end(ev) {
+        if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+        doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', end); doc.removeEventListener('pointercancel', end); doc.removeEventListener('keydown', key, true); stop = null;
+        if (!held) return; global.cancelAnimationFrame(raf); if (ev.type === 'pointerup') follow(); dropped = true; setTimeout(function () { dropped = false; }, 60);
+        glideHome(); if (JSON.stringify(was) !== JSON.stringify(current())) done('move', c, 'Moved ' + name(c), was); tools();
+      }
+      /** Letting go never jumps: it glides from where it was dropped. */
+      function glideHome() {
+        var from = c.style.translate; held = null; el.removeAttribute('data-dragging'); lay();
+        [c, c.__tool].forEach(function (n) { n.style.translate = ''; if (Calm.reduced.matches || !n.animate || !from) { n.removeAttribute('data-lift'); return; } var a = n.animate([{ translate: from }, { translate: '0 0' }], { duration: 220, easing: EASE }), off = function () { n.removeAttribute('data-lift'); }; a.onfinish = off; a.oncancel = off; });
+      }
+      stop = end; doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', end); doc.addEventListener('pointercancel', end); doc.addEventListener('keydown', key, true);
+    }
+    var stop = null;
+
+    function click(e) {
+      var t = e.target.closest('.calm-board__tools'); if (!t) return; if (dropped && e.detail) { e.preventDefault(); return; }
+      var c = t.__card, by = e.target.closest('.calm-board__step');
+      if (by) { var d = +by.getAttribute('data-by'); step(c, d); choose(c); (t.querySelector('[data-by="' + d + '"]:not([disabled])') || t.querySelector('.calm-board__step:not([disabled])') || t.querySelector('.calm-board__grip')).focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' }); return; }
+      if (e.target.closest('.calm-board__grip')) { choose(chosen === c ? null : c); return; }
+      if (e.target.closest('.calm-board__size')) show(c);
+    }
+    function keys(e) {
+      if (!on) return; var t = e.target.closest('.calm-board__tools'), c = t && t.__card, dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0;
+      if (e.key === 'Escape' && t) { e.preventDefault(); if (chosen) { choose(null); t.querySelector('.calm-board__grip').focus(); } else arrange(false); return; }
+      if (!c || !(dx || dy)) return; e.preventDefault();
+      if (e.target.closest('.calm-board__size')) { var s = size(c), a = max(c), b = min(c), w = s[0] + dx, h = s[1] + dy; if (w <= a[0] && w >= b[0] && h <= a[1] && h >= b[1]) resize(c, w, h); return; }
+      var f = doc.activeElement; step(c, dx || dy); if (chosen) choose(c); (f.isConnected ? f : t.querySelector('.calm-board__grip')).focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' });
+    }
+
+    // ---------- the mode ----------
+    function buttons() {
+      doc.querySelectorAll('[data-board-arrange], [data-board-reset]').forEach(function (b) {
+        var reset = b.hasAttribute('data-board-reset'), sel = b.getAttribute(reset ? 'data-board-reset' : 'data-board-arrange'); if (target(sel) !== el) return;
+        if (reset) { b.hidden = !on; if (!b.textContent.trim()) b.textContent = 'Reset'; } else if (b.__calmFill || /^(Arrange)?$/.test(b.textContent.trim())) { b.__calmFill = true; b.textContent = on ? 'Done' : 'Arrange'; }
+      });
+    }
+    function arrange(want) {
+      if (want === undefined) return on; want = !!want; if (want === on) return on;
+      if (held && stop) stop({ type: 'pointercancel' }); var inside = el.contains(doc.activeElement); on = want; el.toggleAttribute('data-arranging', on);
+      if (on) { tools(); if (!learnt && !hint) { hint = doc.createElement('p'); hint.className = 'calm-board__hint'; hint.textContent = 'Drag a card to move it. Press its size to change it.'; el.insertAdjacentElement('beforebegin', hint); lay(); } }
+      else { shut(); choose(null); if (hint) { hint.remove(); hint = null; } cards().forEach(function (c) { c.inert = false; if (c.__tool) { c.__tool.remove(); c.__tool = null; } }); if (inside) { var b = [].filter.call(doc.querySelectorAll('[data-board-arrange]'), function (x) { return target(x.getAttribute('data-board-arrange')) === el; })[0]; if (b) b.focus(); } }
+      buttons(); emit(el, 'arrange', { on: on }); say(on ? 'Arranging cards' : 'Done arranging'); return on;
+    }
+    function reset() { shut(); choose(null); var r = change('reset', null, 'Back to the original layout', function () { put(first); }); tools(); return r; }
+
+    // ---------- keeping up with the page ----------
+    function sync() { if (held) return; cards().forEach(function (c) { suit(c); }); tools(); lay(); }
+    var ro = global.ResizeObserver ? new ResizeObserver(function () { lay(); spot(); }) : null, mo = null;
+    cards().forEach(function (c) { suit(c, true); }); var first = (o.defaults || cards().map(read)).slice();
+    if (o.layout) put(o.layout);
+    el.addEventListener('pointerdown', down); el.addEventListener('click', click); el.addEventListener('keydown', keys); global.addEventListener('scroll', spot, true); if (ro) ro.observe(el);
+    if (global.MutationObserver) { // a framework drew the cards again, added one, or changed a size
+      mo = new MutationObserver(function (ms) { if (ms.some(function (m) { return m.type === 'childList' ? m.target === el && [].some.call(m.addedNodes, isCard) || m.target === el && [].some.call(m.removedNodes, isCard) : m.target.parentNode === el && m.target.hasAttribute('data-card'); })) sync(); });
+      mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-size', 'data-kind', 'data-kinds', 'data-max', 'data-min'] });
+    }
+    function isCard(n) { return n.nodeType === 1 && n.hasAttribute('data-card'); }
+    buttons();
+    return el.__calmBoard = {
+      el: el, arrange: arrange, layout: current, reset: reset, buttons: buttons,
+      set: function (layout) { glide(function () { put(layout); }); tools(); },
+      destroy: function () { arrange(false); el.removeEventListener('pointerdown', down); el.removeEventListener('click', click); el.removeEventListener('keydown', keys); global.removeEventListener('scroll', spot, true); if (ro) ro.disconnect(); if (mo) mo.disconnect(); if (pick) pick.remove(); cards().forEach(function (c) { delete c.__calmKey; }); delete el.__calmBoard; }
+    };
+  }
+  function target(sel) { try { return sel ? doc.querySelector(sel) : null; } catch (e) { return null; } }
+
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-board-arrange], [data-board-reset]'); if (!b) return;
+    var reset = b.hasAttribute('data-board-reset'), el = target(b.getAttribute(reset ? 'data-board-reset' : 'data-board-arrange')), x = el && el.__calmBoard; if (!x) return;
+    if (reset) x.reset(); else x.arrange(!x.arrange());
+  });
+  Calm.board = board;
+  Calm.use(function (root) {
+    var all = [].slice.call(root.querySelectorAll ? root.querySelectorAll('.calm-board[data-sizes]') : []); if (root.nodeType === 1 && root.matches('.calm-board[data-sizes]')) all.push(root);
+    all.forEach(function (el) { if (!el.__calmBoard && !Calm.managed(el)) board(el); });
+    var late = root.nodeType === 1 && (root.matches('[data-board-arrange], [data-board-reset]') ? [root] : root.querySelectorAll('[data-board-arrange], [data-board-reset]'));
+    [].forEach.call(late || [], function (b) { var el = target(b.getAttribute('data-board-arrange') || b.getAttribute('data-board-reset')); if (el && el.__calmBoard) el.__calmBoard.buttons(); });
   });
 })(typeof window !== 'undefined' ? window : this);

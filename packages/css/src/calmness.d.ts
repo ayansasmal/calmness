@@ -75,8 +75,13 @@ export interface CalmChartData {
 }
 export interface CalmChartOptions {
   format?: CalmChartFormat;
-  /** Pixels. Leave it out (or 'auto') to use --calm-chart-height from CSS when set, as board tiles do. */
-  height?: number | 'auto';
+  /**
+   * Pixels. Leave it out (or 'auto') to use --calm-chart-height from CSS when set, as board tiles do.
+   * 'fill' takes the height of the box it is in, and shows less when that is small: the legend goes first, then rows of a ranking ("+3 more").
+   */
+  height?: number | 'auto' | 'fill';
+  /** Horizontal bars with height 'fill': which rows to keep when they don't all fit. Default 'first'. */
+  keep?: 'first' | 'last';
   /** Accessible name of the chart (also read by Calm.voice). Defaults to title, then "<type> chart". */
   label?: string;
   title?: string;
@@ -287,6 +292,34 @@ export interface CalmPinEvents {
   /** "On Home" was turned on or off from a page's pin. */
   'calm:pinhome': CustomEvent<{ id: string; label: string; on: boolean }>;
 }
+/** One card's place on a board with data-sizes. The order of the list is the order of the cards. */
+export interface CalmBoardCard { id: string; /** Columns, 1 to 3. */ w: number; /** Rows, 1 to 3. */ h: number; /** The chosen chart, when the card has data-kinds. */ kind?: string; }
+export interface CalmBoardOptions {
+  /** What the app saved from calm:layout. Cards it doesn't name go last; names with no card on the page are kept for later. */
+  layout?: CalmBoardCard[];
+  /** What Reset goes back to. Default: the cards as they were in the page. */
+  defaults?: CalmBoardCard[];
+  /** false leaves out the one-line hint, once the person has arranged cards before. */
+  hint?: boolean;
+}
+export interface CalmBoard {
+  el: HTMLElement;
+  /** Start or end arranging; leave `on` out to only ask. */
+  arrange(on?: boolean): boolean;
+  layout(): CalmBoardCard[];
+  /** Apply a saved layout. Fires nothing. */
+  set(layout: CalmBoardCard[]): void;
+  /** Back to the original layout, with Undo. Fires calm:layout. */
+  reset(): boolean;
+  destroy(): void;
+}
+export interface CalmBoardEvents {
+  /** A person moved, sized or changed a card, reset the board, or pressed Undo: save `layout`. */
+  'calm:layout': CustomEvent<{ layout: CalmBoardCard[]; id: string | null; change: 'move' | 'size' | 'kind' | 'reset' | 'undo' }>;
+  'calm:arrange': CustomEvent<{ on: boolean }>;
+  /** On a card, when its size or chart is set or changes: draw what suits it. Bubbles. */
+  'calm:card': CustomEvent<CalmBoardCard>;
+}
 export interface CalmSideEvents {
   /** A person folded or opened the sidebar (a menu with data-fold): save it, and give it back as data-fold="folded" or "open". */
   'calm:fold': CustomEvent<{ folded: boolean }>;
@@ -416,6 +449,8 @@ export interface CalmApi {
   suggest: CalmSuggest;
   /** Pages pinned to the top of All. */
   pins: CalmPins;
+  /** Cards people can move and size (.calm-board with data-sizes). Works inside [data-calm-managed]. Calling it again returns the same controller. */
+  board(el: Element | string, options?: CalmBoardOptions): CalmBoard | null;
   /** Fold or open a sidebar (a docked .calm-menu with data-fold); leave `folded` out to only ask. Returns whether it is folded. Fires nothing. */
   fold(menu: Element | string, folded?: boolean): boolean;
   /** Clear the "not opened yet" dot (data-calm-new="id") wherever it shows, as if it were opened; fires calm:seen. */
@@ -429,4 +464,4 @@ export interface CalmApi {
   version: string;
 }
 /** Events: calm:pick ({value, label, created}) and calm:create (CalmComboCreateDetail) on a smart dropdown's <select>; calm:ask ({text}) on an All menu when nothing matched and the person chose Ask instead; calm:search ({text, final, voice}) on a standalone .calm-search; calm:seen ({id, label}) when something marked data-calm-new is opened; calm:suggest ({id, text, feature}) and calm:dismiss ({id, feature}) on a .calm-suggest; calm:dock ({docked}) on a menu with data-dock-at; calm:select ({id, name, value, index}) on a meter piece or legend row with data-id; calm:private ({private}) on <html> when privacy changes, calm:change ({value}|{checked}|{on}|{index}|{tab}), calm:select ({value}), calm:sort ({column, direction}). */
-declare global { interface Window { Calm: CalmApi } interface HTMLElementEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents {} interface DocumentEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents {} }
+declare global { interface Window { Calm: CalmApi } interface HTMLElementEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents, CalmBoardEvents {} interface DocumentEventMap extends CalmTalkEvents, CalmPinEvents, CalmSideEvents, CalmBoardEvents {} }
