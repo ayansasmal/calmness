@@ -2,6 +2,8 @@
 // Components are HTML classes + data attributes; this script wires their behaviour.
 export type CalmTone = 'info' | 'success' | 'warning' | 'danger';
 export type CalmApp = 'calm' | 'fintuition' | 'sous' | 'pip';
+/** Background pattern (data-pattern). 'wash' is the soft glow alone. */
+export type CalmPattern = 'wash' | 'contours' | 'waves' | 'ribbon' | 'ridges' | 'seigaiha' | 'startrails' | 'dots';
 export type CalmDensity = 'compact' | 'comfortable' | 'kiosk';
 export interface ToastAction { label: string; onClick?: (toast: CalmToast) => void | false; variant?: 'ghost' | 'soft' | 'primary' | 'danger'; }
 export interface ToastOptions {
@@ -415,6 +417,14 @@ export interface CalmApi {
   setDensity(density: CalmDensity): void;
   /** Re-tint the CALMness default (no data-app, or data-app="calm"). Ignored inside an app. null removes it. */
   setAccent(accent: 'purple' | 'orange' | null, el?: Element): void;
+  /** Background pattern for the page, or for `el`. Works in every app, in its accent. null or 'none' removes it. Not remembered: save the choice yourself. */
+  setPattern(pattern: CalmPattern | 'none' | null, el?: Element): void;
+  /** Slow drift of the pattern: on by default, false stops it. Reduce Motion always stops it. Not remembered: save the choice yourself. */
+  setPatternMotion(on: boolean, el?: Element): void;
+  /** How fast the pattern drifts: 1 is normal, 2 twice as fast, 0.5 half (0.1 to 10). Not remembered. */
+  setPatternSpeed(speed: number, el?: Element): void;
+  /** Every pattern with its label, for a settings screen. */
+  patterns: { name: CalmPattern; label: string }[];
   /** Draw (or update) a chart in an element. Declarative: <div data-calm-chart="line"><script type="application/json">{…}</script></div>. */
   /** The chart class behind Calm.chart, for direct use. */
   Chart: new (el: Element, config: { type: CalmChartType; data?: CalmChartData; options?: CalmChartOptions }) => CalmChart;

@@ -1,4 +1,4 @@
-/*! CALMness v0.14.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.15.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* ==========================================================================
    CALMness — component styles
    Common App Language & Motion · Nuance, Elements, Surfaces, Spacing
@@ -75,13 +75,23 @@
     --calm-body-size: 16px;
   }
   [data-density="kiosk"] {                   /* Pi 7" portrait, read from across a room */
-    --calm-control-h: 56px;
-    --calm-control-px: 20px;
-    --calm-tap: 56px;
-    --calm-row-h: 64px;
+    --calm-control-h: 72px;
+    --calm-control-px: 24px;
+    --calm-tap: 72px;
+    --calm-row-h: 80px;
     --calm-gap: var(--calm-space-5);
     --calm-card-pad: var(--calm-space-6);
-    --calm-body-size: 18px;
+    --calm-body-size: 20px;
+    /* A 7" 720 x 1280 screen has about 210 pixels to the inch, so the small styles grow most: nothing below 18px. */
+    --calm-label: 600 18px/22px var(--calm-font-sans);
+    --calm-caption: 400 18px/24px var(--calm-font-sans);
+    --calm-callout: 400 19px/26px var(--calm-font-sans);
+    --calm-body: 400 20px/30px var(--calm-font-sans);
+    --calm-body-strong: 600 20px/30px var(--calm-font-sans);
+    --calm-title-3: 600 24px/30px var(--calm-font-sans);
+    --calm-title-2: 600 30px/36px var(--calm-font-sans);
+    --calm-title-1: 600 38px/44px var(--calm-font-sans);
+    --calm-numeral: 600 44px/48px var(--calm-font-sans);
   }
   @media (pointer: coarse) {
     :root:not([data-density]) {
@@ -141,36 +151,92 @@
   .calm-field__control {
     display: flex; align-items: center; gap: var(--calm-space-2);
     height: var(--calm-control-h); padding: 0 var(--calm-control-px);
-    background: var(--calm-surface-1); border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm);
+    background: var(--calm-surface-1); border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm);
     transition: border-color var(--calm-dur-instant) linear, box-shadow var(--calm-dur-fast) var(--calm-ease-out);
   }
-  .calm-field__control:hover { border-color: var(--calm-line-strong); }
-  .calm-field__control:focus-within { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
-  .calm-field[data-invalid] .calm-field__control { border-color: var(--calm-red-8); }
+  .calm-field__control:hover { border-color: var(--calm-ink-muted); }
+  .calm-field__control:focus-within { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-field[data-invalid] .calm-field__control { border-color: var(--calm-danger-ink); }
   .calm-field__control > input, .calm-field__control > select {
     flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--calm-body-size);
   }
   .calm-field__control > input::placeholder { color: var(--calm-ink-faint); }
   .calm-field__control > select { appearance: none; cursor: pointer; }
   .calm-field__affix { color: var(--calm-ink-muted); display: inline-flex; }
+  /* Long text: the same box, as tall as its text. */
+  .calm-field__control:has(> textarea) { height: auto; align-items: flex-start; padding: 0; }
+  .calm-field__control > textarea {
+    flex: 1; min-width: 0; min-height: calc(var(--calm-control-h) * 2.4); max-height: 50vh; padding: var(--calm-space-2) var(--calm-control-px); resize: vertical; field-sizing: content;
+    border: 0; outline: 0; background: transparent; font-size: var(--calm-body-size); line-height: 1.5;
+  }
+  .calm-field__control > textarea::placeholder { color: var(--calm-ink-faint); }
+
+  /* Checkbox & radio: native inputs, drawn in the accent. The whole row is the target. */
+  .calm-check { display: inline-flex; align-items: center; gap: var(--calm-space-3); min-height: var(--calm-tap); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .calm-check > input {
+    --_s: max(20px, calc(var(--calm-control-h) * 0.5)); appearance: none; flex: none; display: grid; place-items: center; width: var(--_s); height: var(--_s); margin: 0; cursor: inherit;
+    border: 1.5px solid var(--calm-line-control); border-radius: var(--calm-radius-xs); background: var(--calm-surface-1);
+    transition: background-color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear;
+  }
+  .calm-check > input[type="radio"] { border-radius: var(--calm-radius-full); }
+  .calm-check:hover > input:not(:disabled) { border-color: var(--calm-ink-muted); }
+  .calm-check > input::after {
+    content: ""; width: 72%; height: 72%; background: var(--calm-on-accent); scale: 0; transition: scale var(--calm-dur-fast) var(--calm-ease-out);
+    clip-path: polygon(14% 50%, 4% 62%, 38% 94%, 98% 20%, 86% 10%, 37% 70%);
+  }
+  .calm-check > input[type="radio"]::after { width: 42%; height: 42%; clip-path: circle(50%); }
+  .calm-check > input:indeterminate::after { clip-path: inset(42% 12% round 2px); }
+  .calm-check > input:checked, .calm-check > input[type="checkbox"]:indeterminate { background: var(--calm-accent-9); border-color: var(--calm-accent-9); }
+  .calm-check > input:checked::after, .calm-check > input[type="checkbox"]:indeterminate::after { scale: 1; }
+  .calm-check[data-done]:has(> input:checked) { color: var(--calm-ink-muted); text-decoration: line-through; }
+  .calm-checks { display: flex; flex-direction: column; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .calm-checks > legend { padding: 0; margin-bottom: var(--calm-space-1); font: var(--calm-label); letter-spacing: var(--calm-label-tracking); }
+
+  /* Slider: a native range. --_p is how full it is, kept up to date by the script. */
+  .calm-slider { display: flex; flex-direction: column; min-width: 0; }
+  .calm-slider__head { display: flex; justify-content: space-between; gap: var(--calm-space-3); font: var(--calm-label); }
+  .calm-slider__value { font-variant-numeric: tabular-nums; color: var(--calm-ink-muted); }
+  .calm-slider input[type="range"] {
+    --_k: max(20px, calc(var(--calm-control-h) * 0.55)); appearance: none; width: 100%; height: max(var(--calm-control-h), 28px); margin: 0; background: transparent; cursor: pointer; border-radius: var(--calm-radius-sm);
+  }
+  .calm-slider input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--calm-accent-9) var(--_p, 50%), var(--calm-line-control) var(--_p, 50%)); }
+  .calm-slider input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--calm-line-control); }
+  .calm-slider input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--calm-accent-9); }
+  .calm-slider input::-webkit-slider-thumb { appearance: none; width: var(--_k); height: var(--_k); margin-top: calc((8px - var(--_k)) / 2); border: 2px solid var(--calm-surface-2); border-radius: 50%; background: var(--calm-accent-9); box-shadow: var(--calm-shadow-2); }
+  .calm-slider input::-moz-range-thumb { box-sizing: border-box; width: var(--_k); height: var(--_k); border: 2px solid var(--calm-surface-2); border-radius: 50%; background: var(--calm-accent-9); box-shadow: var(--calm-shadow-2); }
+
+  /* Stepper: minus, a number you can also type, plus. */
+  .calm-stepper { display: inline-flex; align-self: flex-start; align-items: stretch; height: max(var(--calm-control-h), var(--calm-tap)); border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); }
+  .calm-stepper:focus-within { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-stepper > button { display: grid; place-items: center; width: max(var(--calm-control-h), var(--calm-tap)); padding: 0; border: 0; border-radius: inherit; background: none; color: var(--calm-accent-11); cursor: pointer; }
+  .calm-stepper > button:hover:not(:disabled) { background: var(--calm-fill-hover); }
+  .calm-stepper > input { width: 3.2em; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; text-align: center; font-size: var(--calm-body-size); font-weight: 600; font-variant-numeric: tabular-nums; appearance: textfield; }
+  .calm-stepper > input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+  /* Anything switched off by the app looks it, the same way everywhere. */
+  :is(.calm-field__control, .calm-search):has(> :is(input, select, textarea):disabled), .calm-stepper:has(> input:disabled) { opacity: 0.55; background: var(--calm-surface-sunken); cursor: not-allowed; }
+  .calm-field__control > :is(input, select, textarea):disabled { cursor: not-allowed; }
+  :is(.calm-check, .calm-switch, .calm-slider):has(> :disabled) { opacity: 0.55; cursor: not-allowed; }
+  :is(.calm-switch__track, .calm-seg__opt, .calm-tile, .calm-stepper > button, .calm-slider input):disabled { cursor: not-allowed; }
+  :is(.calm-seg__opt, .calm-tile, .calm-stepper > button):disabled { opacity: 0.55; }
 
   /* Switch -------------------------------------------------------------- */
   .calm-switch { display: inline-flex; align-items: center; gap: var(--calm-space-3); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .calm-switch__track {
     --_w: calc(var(--calm-control-h) * 1.3); --_h: calc(var(--calm-control-h) * 0.7);
     position: relative; width: var(--_w); height: var(--_h); flex: none; padding: 0;
-    border: 0; border-radius: var(--calm-radius-full); background: var(--calm-slate-6); cursor: pointer;
-    transition: background-color var(--calm-dur-fast) linear;
+    border: 0; border-radius: var(--calm-radius-full); background: var(--calm-surface-sunken); box-shadow: inset 0 0 0 1.5px var(--calm-line-control); cursor: pointer;
+    transition: background-color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-fast) linear;
   }
   .calm-switch__track::after {
     content: ""; position: absolute; top: 3px; left: 3px;
     width: calc(var(--_h) - 6px); height: calc(var(--_h) - 6px); border-radius: var(--calm-radius-full);
-    background: #ffffff; box-shadow: var(--calm-shadow-1);
-    transition: translate var(--calm-dur-base) var(--calm-ease-spring), width var(--calm-dur-fast) var(--calm-ease-out);
+    background: var(--calm-line-control);
+    transition: background-color var(--calm-dur-fast) linear, translate var(--calm-dur-base) var(--calm-ease-spring), width var(--calm-dur-fast) var(--calm-ease-out);
   }
   .calm-switch__track:active::after { width: calc(var(--_h) + 2px); }
-  .calm-switch__track[aria-checked="true"] { background: var(--calm-accent-9); }
-  .calm-switch__track[aria-checked="true"]::after { translate: calc(var(--_w) - var(--_h)) 0; }
+  .calm-switch__track[aria-checked="true"] { background: var(--calm-accent-9); box-shadow: none; }
+  .calm-switch__track[aria-checked="true"]::after { background: var(--calm-on-accent); translate: calc(var(--_w) - var(--_h)) 0; }
   .calm-switch__track[aria-checked="true"]:active::after { translate: calc(var(--_w) - var(--_h) - 8px) 0; }
 
   /* Segmented control & tabs share a sliding indicator ------------------ */
@@ -237,10 +303,16 @@
   .calm-stat { display: flex; flex-direction: column; gap: var(--calm-space-1); min-width: 0; container-type: inline-size; }
   .calm-stat__label { font: var(--calm-label); color: var(--calm-ink-muted); letter-spacing: var(--calm-label-tracking); }
   .calm-stat__value { font: var(--calm-numeral); font-size: clamp(22px, 15cqi, 32px); letter-spacing: var(--calm-numeral-tracking); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* The one number the screen is about. */
+  .calm-stat[data-size="lg"] .calm-stat__value { font: var(--calm-display); font-size: clamp(40px, 18cqi, 64px); line-height: 1.05; letter-spacing: var(--calm-display-tracking); font-variant-numeric: tabular-nums; }
   .calm-stat[data-size="sm"] .calm-stat__value { font: var(--calm-title-2); font-variant-numeric: tabular-nums; }
   .calm-stat__delta { display: inline-flex; align-items: center; gap: 2px; font: var(--calm-label); font-variant-numeric: tabular-nums; }
   .calm-stat__delta[data-dir="up"] { color: var(--calm-gain); }
   .calm-stat__delta[data-dir="down"] { color: var(--calm-loss); }
+  /* data-good says which way is good news. The arrow shows the direction, the colour shows the meaning. */
+  .calm-stat__delta[data-good="down"][data-dir="down"] { color: var(--calm-gain); }
+  .calm-stat__delta[data-good="down"][data-dir="up"] { color: var(--calm-loss); }
+  .calm-stat__delta[data-good="none"] { color: var(--calm-ink-muted); }
   .calm-stat__delta[data-dir="flat"] { color: var(--calm-ink-muted); }
   .calm-stat__delta .calm-icon { width: 14px; height: 14px; stroke-width: 2.25; }
 
@@ -468,7 +540,7 @@
   .calm-calendar__foot { display: flex; justify-content: space-between; padding-top: var(--calm-space-1); border-top: 1px solid var(--calm-line-subtle); }
   .calm-field__control:has(input[data-calm-date]) { cursor: pointer; }
   .calm-field__control:has(input[data-calm-date]) input { cursor: pointer; }
-  .calm-field__control[data-open] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-field__control[data-open] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
 
   /* Toast ----------------------------------------------------------------- */
   .calm-toaster {
@@ -726,6 +798,7 @@
   .calm-board[data-sizes] .calm-card__head .calm-icon { width: 16px; height: 16px; flex: none; color: var(--calm-ink-faint); }
   .calm-board__figure { display: flex; flex-direction: column; min-width: 0; } .calm-board__figure > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .calm-board__figure > :first-child { font: var(--calm-title-1); font-weight: 700; font-variant-numeric: tabular-nums; } .calm-board__figure > :nth-child(n+2) { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-card[data-hero] .calm-board__figure > :first-child { font: var(--calm-display); font-size: clamp(40px, 5cqi, 56px); line-height: 1.1; font-weight: 700; letter-spacing: var(--calm-display-tracking); font-variant-numeric: tabular-nums; } /* the one number the screen is about */
   .calm-board__chart { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-top: 6px; } .calm-board__chart[hidden], .calm-board [data-when][hidden] { display: none; }
   .calm-board[data-sizes] > [data-size="1x1"] .calm-board__chart { flex: 0 1 40px; margin-top: auto; }
   [data-board-reset][hidden] { display: none; }
@@ -781,6 +854,11 @@
     backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
     border-bottom: 1px solid transparent; transition: border-color var(--calm-dur-base) linear, box-shadow var(--calm-dur-base) linear;
   }
+  /* On a pattern the bar is clear until the page scrolls under it, so the picture has no edge at the top. */
+  [data-pattern] .calm-header:not([data-scrolled]) { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* A whole screen: the bottom bar sits at the bottom even when there is little on the page. */
+  .calm-screen { display: flex; flex-direction: column; min-height: 100dvh; }
+  .calm-screen > main { flex: 1; width: 100%; box-sizing: border-box; }
   .calm-header[data-scrolled] { border-bottom-color: var(--calm-line-subtle); }
   .calm-header .calm-nav { min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
   .calm-header .calm-nav::-webkit-scrollbar { display: none; }
@@ -794,6 +872,7 @@
   @media (max-width: 640px) {
     .calm-header:has(> .calm-header__ask) { height: auto; flex-wrap: wrap; gap: var(--calm-space-2); padding-block: var(--calm-space-2); }
     .calm-header > .calm-header__ask { order: 9; flex: 1 0 100%; max-width: none; }
+    .calm-header[data-lean] > .calm-header__ask { order: 0; flex: 1 1 0; } /* Home and All are in the bottom bar, so the field shares one line with what is left */
   }
 
   /* Top nav (horizontal links with sliding underline) ------------------- */
@@ -890,6 +969,9 @@
   .calm-table tbody tr[aria-selected="true"] { background: var(--calm-accent-2); }
   .calm-table [data-num] { text-align: right; font-variant-numeric: tabular-nums; }
   .calm-table th[data-sort] { cursor: pointer; user-select: none; }
+  .calm-table__sort { display: inline-flex; align-items: center; gap: var(--calm-space-1); height: 100%; min-height: var(--calm-tap); padding: 0; border: 0; border-radius: var(--calm-radius-xs); background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .calm-table__sort:focus-visible .calm-icon { opacity: 1; }
+  @media (hover: none) { .calm-table th[data-sort] .calm-icon { opacity: 0.55; } .calm-table th[aria-sort] .calm-icon { opacity: 1; } }
   .calm-table th[data-sort] .calm-icon { width: 14px; height: 14px; vertical-align: -2px; opacity: 0; transition: opacity var(--calm-dur-fast) linear, rotate var(--calm-dur-base) var(--calm-ease-out); }
   .calm-table th[data-sort]:hover .calm-icon, .calm-table th[aria-sort] .calm-icon { opacity: 1; }
   .calm-table th[aria-sort="descending"] .calm-icon { rotate: 180deg; }
@@ -954,10 +1036,10 @@
      words appear in the box live, and the end button switches between voice and keyboard. */
   .calm-search {
     display: flex; align-items: center; gap: var(--calm-space-2); min-height: var(--calm-control-h); padding: 0 var(--calm-space-1) 0 var(--calm-space-3);
-    border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); color: var(--calm-ink);
+    border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); color: var(--calm-ink);
     transition: border-color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-fast) linear;
   }
-  .calm-search:focus-within, .calm-search[data-listening] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-search:focus-within, .calm-search[data-listening] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
   .calm-search > .calm-icon:first-child { width: 18px; height: 18px; flex: none; color: var(--calm-ink-faint); }
   .calm-search__input { flex: 1; min-width: 0; height: 100%; min-height: calc(var(--calm-control-h) - 2px); border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }
   .calm-search__input::placeholder { color: var(--calm-ink-faint); }
@@ -1023,7 +1105,7 @@
   .calm-combo__lead .calm-icon { width: 18px; height: 18px; color: var(--calm-ink-muted); }
   .calm-combo__toggle { display: grid; place-items: center; border: 0; background: none; padding: 0; color: var(--calm-ink-muted); cursor: pointer; }
   .calm-combo__toggle .calm-icon { width: 16px; height: 16px; transition: rotate var(--calm-dur-base) var(--calm-ease-out); }
-  .calm-combo[data-open] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-combo[data-open] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
   .calm-combo[data-open] .calm-combo__toggle .calm-icon { rotate: 180deg; }
   .calm-combo[data-sheet-mode] { cursor: pointer; }
   .calm-combo__pop {
@@ -1350,7 +1432,6 @@
   .calm-chart__headline b { font: var(--calm-title-2); font-variant-numeric: tabular-nums; }
   .calm-chart__headline span { font: var(--calm-callout); color: var(--calm-ink-muted); }
   .calm-chart__summary { margin: var(--calm-space-2) 0 0; font: var(--calm-callout); color: var(--calm-ink-muted); }
-  @media (pointer: coarse) { .calm-chart__key { min-height: 44px; } }
   .calm-chart__vkey { fill: var(--c); }
   .calm-chart__hatch { fill: var(--calm-surface-1); opacity: 0.55; }
   .calm-chart__band { fill: var(--c); fill-opacity: 0.08; }
@@ -1417,6 +1498,7 @@
   .calm-chart__legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
   .calm-chart__key { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--calm-radius-sm);
     background: none; color: var(--calm-ink-muted); font: var(--calm-caption); cursor: pointer; transition: background var(--calm-dur-fast), opacity var(--calm-dur-fast); }
+  @media (pointer: coarse) { .calm-chart__key { min-height: 44px; } }
   .calm-chart__key:hover { background: var(--calm-fill-hover); color: var(--calm-ink); }
   .calm-chart__key:focus-visible { outline: 2px solid var(--calm-focus); outline-offset: 1px; }
   .calm-chart__key[aria-pressed="false"] { opacity: 0.5; }
@@ -1450,7 +1532,7 @@
   .calm-table .calm-chart[data-type="sparkline"] { width: 96px; display: inline-block; vertical-align: middle; }
 
   /* kiosk: bigger type for reading at a distance */
-  [data-density="kiosk"] .calm-chart text { font-size: 14px; }
+  [data-density="kiosk"] .calm-chart text { font-size: 18px; }
   [data-density="kiosk"] .calm-chart__line { stroke-width: 3; }
 }
 
@@ -1581,3 +1663,88 @@
   @media (forced-colors: active) { .calm-talk__disc { border: 2px solid ButtonText; } }
 }
 @layer calm.motion { @keyframes calm-talk-live { 50% { opacity: 0.35; } } }
+
+/* Background patterns and glass ------------------------------------------
+   <html data-pattern="waves">: a soft glow plus a pattern, both in the app's accent. On <html> or <body> it stays put while
+   the page scrolls; on any other element it fills that element. data-glass lets a card or a docked menu show it. */
+@layer calm.components {
+  :where([data-pattern]) { position: relative; isolation: isolate; }
+  /* Text that sits straight on the page crosses lines now, so the two quiet inks step up. */
+  [data-pattern] { --calm-ink-muted: color-mix(in srgb, var(--calm-slate-11), var(--calm-slate-12)); --calm-ink-faint: var(--calm-slate-11); }
+  [data-pattern]::before, [data-pattern]::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  :is(html, body)[data-pattern]::before, :is(html, body)[data-pattern]::after { position: fixed; }
+  [data-pattern]::before {
+    background: radial-gradient(56% 62% at 30% 6%, var(--calm-accent-5), transparent 74%), radial-gradient(46% 56% at 100% 92%, var(--calm-accent-3), transparent 74%);
+  }
+  [data-pattern]::after {
+    background: var(--calm-accent-8); opacity: var(--_strength);
+    -webkit-mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); -webkit-mask-composite: source-in;
+    mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); mask-composite: intersect;
+  }
+  [data-pattern="wash"]::after { content: none; }
+  [data-pattern="contours"] { --_shape: var(--calm-pattern-contours); --_size: var(--calm-pattern-contours-size); --_strength: var(--calm-pattern-contours-strength); }
+  [data-pattern="waves"] { --_shape: var(--calm-pattern-waves); --_size: var(--calm-pattern-waves-size); --_strength: var(--calm-pattern-waves-strength); }
+  [data-pattern="ribbon"] { --_shape: var(--calm-pattern-ribbon); --_size: var(--calm-pattern-ribbon-size); --_strength: var(--calm-pattern-ribbon-strength); }
+  [data-pattern="ridges"] { --_shape: var(--calm-pattern-ridges); --_size: var(--calm-pattern-ridges-size); --_strength: var(--calm-pattern-ridges-strength); }
+  [data-pattern="seigaiha"] { --_shape: var(--calm-pattern-seigaiha); --_size: var(--calm-pattern-seigaiha-size); --_strength: var(--calm-pattern-seigaiha-strength); }
+  [data-pattern="startrails"] { --_shape: var(--calm-pattern-startrails); --_size: var(--calm-pattern-startrails-size); --_strength: var(--calm-pattern-startrails-strength); }
+  [data-pattern="dots"] { --_shape: var(--calm-pattern-dots); --_size: var(--calm-pattern-dots-size); --_strength: var(--calm-pattern-dots-strength); }
+  /* Ridges are filled, so they use the solid accent and run to the bottom edge. */
+  [data-pattern="ridges"]::after { background: var(--calm-accent-9); -webkit-mask: var(--_shape) 16% 0 / var(--_size); mask: var(--_shape) 16% 0 / var(--_size); opacity: var(--_strength); }
+
+  /* Drift: slow, and only transform and opacity, so the browser moves one finished picture and never redraws it.
+     Repeating patterns slide by exactly one tile and start again unseen; the others sway there and back.
+     data-pattern-motion="off" stops it, and Reduce Motion always does. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-pattern]:not([data-pattern-motion="off"], html, body) { overflow: clip; }
+    [data-pattern]:not([data-pattern-motion="off"])::before { animation: calm-pattern-glow calc(14s * var(--calm-pattern-pace)) var(--calm-ease-in-out) infinite alternate; }
+    [data-pattern]:not([data-pattern-motion="off"])::after { will-change: transform; animation: var(--_drift) calc(var(--_time) * var(--calm-pattern-pace)) var(--_ease, linear) infinite var(--_turn, normal); }
+    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"]) { --_from: 0; --_drift: calm-pattern-slide; }
+    [data-pattern="waves"] { --_tile: 1080px; --_time: 60s; }
+    [data-pattern="seigaiha"] { --_tile: 80px; --_time: 8s; }
+    [data-pattern="dots"] { --_tile: 360px; --_time: 25s; }
+    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"])::after { right: calc(-1 * var(--_tile)); }
+    :is([data-pattern="contours"], [data-pattern="ribbon"], [data-pattern="ridges"], [data-pattern="startrails"]) { --_ease: cubic-bezier(0.45, 0, 0.55, 1); --_turn: alternate; }
+    [data-pattern="contours"] { --_drift: calm-pattern-turn; --_time: 24s; }
+    [data-pattern="startrails"] { --_drift: calm-pattern-sky; --_time: 36s; }
+    :is([data-pattern="ribbon"], [data-pattern="ridges"]) { --_drift: calm-pattern-sway; --_time: 20s; }
+    :is([data-pattern="contours"], [data-pattern="startrails"]):not([data-pattern-motion="off"])::after { inset: -16%; transform-origin: 34% 20%; }
+    :is([data-pattern="ribbon"], [data-pattern="ridges"]):not([data-pattern-motion="off"])::after { left: -8%; right: -8%; }
+  }
+  @keyframes calm-pattern-glow { from { opacity: 1; } to { opacity: 0.72; } }
+  @keyframes calm-pattern-slide { to { transform: translate3d(calc(-1 * var(--_tile)), 0, 0); } }
+  @keyframes calm-pattern-sway { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
+  @keyframes calm-pattern-turn { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(5deg) scale(1.07); } }
+  @keyframes calm-pattern-sky { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+  /* On a pattern, cards are the raised surface with a clearer edge, so they never blend into it. */
+  [data-pattern] :is(.calm-card:not([data-tone]), .calm-table-wrap) { background: var(--calm-surface-2); border-color: var(--calm-line); }
+  [data-pattern] .calm-tile:not([aria-pressed="true"]) { background: var(--calm-surface-2); border-color: var(--calm-line); }
+
+  /* Glass: see-through, no blur, so it costs nothing on the Pi. For a summary card or the docked menu; never for charts, tables, forms or glass on glass. */
+  [data-pattern] :is(.calm-card, .calm-menu[data-docked]:not([data-over]), .calm-sidenav)[data-glass] {
+    background: color-mix(in oklab, var(--calm-surface-2) var(--calm-glass-fill), transparent);
+    border-color: color-mix(in oklab, var(--calm-accent-9) var(--calm-glass-line), transparent);
+  }
+  [data-pattern] .calm-menu[data-docked][data-glass]:not([data-over]) .calm-menu__head { background: none; }
+
+  /* The Pi is read from across a room: cards and tiles get an edge you can see from there. */
+  [data-density="kiosk"] :is(.calm-card:not([data-tone], [data-glass]), .calm-tile:not([aria-pressed="true"]), .calm-table-wrap) { border-color: var(--calm-slate-8); }
+
+  /* What people ask their device for. */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-glass]:is(.calm-card, .calm-menu, .calm-sidenav) { background: var(--calm-surface-2) !important; border-color: var(--calm-line) !important; }
+    .calm-header { background: var(--calm-page); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    [data-pattern]::before, [data-pattern]::after { content: none; }
+    [data-glass]:is(.calm-card, .calm-menu, .calm-sidenav) { background: var(--calm-surface-2) !important; }
+    .calm-header { background: var(--calm-page); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
+    :is(.calm-card, .calm-tile, .calm-table-wrap, [data-glass]) { border-color: var(--calm-line-control) !important; }
+    .calm-field__control, .calm-search { border-color: var(--calm-ink-muted); }
+  }
+  @media (forced-colors: active) { [data-pattern]::before, [data-pattern]::after { content: none; } }
+  @media print { [data-pattern]::before, [data-pattern]::after { content: none; } }
+}

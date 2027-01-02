@@ -6,6 +6,43 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
+## [0.15.0] - 2027-01-02
+
+Build `1798893705-fe0b`
+
+Backgrounds with some character, the basics that were missing, and text the Pi can actually be read from.
+
+### Added
+- **Patterns** (`data-pattern`, [docs](docs/components/Patterns.md)): `contours`, `waves`, `ribbon`, `ridges`, `seigaiha`, `startrails`, `dots`, or `wash` for the soft glow alone. Any app can use any of them, in its own accent, light and dark. Off unless you ask for one.
+- **Slow drift:** patterns move slowly on every device. `Calm.setPatternMotion(false)` or `data-pattern-motion="off"` stops it, `Calm.setPatternSpeed(2)` (or `--calm-pattern-pace`) changes the speed, and Reduce Motion always stops it.
+- **`Calm.setPattern(name)`** and **`Calm.patterns`** (names and labels) for a settings screen. CALMness doesn't remember the choice; the app does.
+- **Pattern and glass tokens:** `--calm-pattern-<name>`, `-size` and `-strength`, `--calm-glass-fill`, `--calm-glass-line`, and `pattern` and `glass` in the TypeScript tokens.
+- **Glass** (`data-glass`) on a card, the docked menu or the side nav, when the page has a pattern. No blur, so it costs nothing on the Pi.
+- **`--calm-line-control`**, for the borders of fields and search boxes.
+- **Checkbox and radio** (`.calm-check`, `.calm-checks`), **Slider** (`.calm-slider`), **Stepper** (`.calm-stepper`) and **long text** (a `<textarea>` in a field).
+- **Disabled** looks the same everywhere: fields, switches, segments, tiles and the new controls.
+- **`data-good="down"`** on a Stat's delta: spending that falls shows a down arrow in the good-news colour. Also `none`, and `data-size="lg"` for the number the screen is about.
+- **`.calm-screen`** on `<body>`: the bottom bar stays at the bottom on a short page.
+- **`data-hero`** on a board card, and **`data-lean`** on a header, so a phone doesn't show Home and All twice.
+- **[Getting started](docs/getting-started.md)**, markup to copy on every component page, and `npm run check` now fails if an example uses a class or icon that doesn't exist.
+- **Reduce Transparency and Increase Contrast** are respected: glass and bars turn solid, and with more contrast the pattern goes and borders darken.
+
+### Changed
+- **Field and search borders** reach 3:1 against the page and cards, in both themes (they were about 1.4:1).
+- **`--calm-ink-faint`** reaches 4.5:1 on the page and cards (it was about 3.1:1), so placeholders, section labels and chart axes are easier to read.
+- **Focus and error borders** reach 3:1 too (`--calm-focus` is now accent step 11), so a focused or wrong field never looks fainter than a resting one.
+- **The Pi is bigger** (`data-density="kiosk"`): controls 72px (were 56px), rows 80px, body 20px, and labels and captions 18px (were 13px). Check any kiosk screen that was already full.
+- **Cards, tiles and tables on the Pi** have a clearer edge.
+- **A switch that is off** is an outline with a grey knob, at 3:1 (it was about 1.4:1).
+- **The demos** use one hero, a pattern, and Home, Ask and All on the Pi.
+
+### Fixed
+- The All menu stays on screen: near the right edge it ran about 5px off, because it was measured while still opening.
+- Tables sort from the keyboard, by voice and with a screen reader, not only by mouse or touch.
+- A field's hint and error are announced, and the error no longer becomes part of its name.
+- Chart legend keys are 44px tall on touch, as intended.
+- On a phone, Arrange no longer mentions a size button that isn't there.
+
 ## [0.14.0] - 2027-01-02
 
 Build `1798877781-2421`

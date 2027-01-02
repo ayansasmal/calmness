@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-AU" data-app="pip" data-density="kiosk" data-theme="dark" data-kiosk>
+<html lang="en-AU" data-app="pip" data-density="kiosk" data-theme="dark" data-kiosk data-pattern="startrails">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -60,10 +60,16 @@
 </main>
 <nav class="calm-bottomnav">
   <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button>
-  <button class="calm-bottomnav__item"><i data-icon="calendar"></i>Today</button>
-  <button class="calm-bottomnav__item"><i data-icon="wallet"></i>Money</button>
-  <button class="calm-bottomnav__item"><i data-icon="settings"></i>Settings</button>
+  <div class="calm-talk"></div>
+  <button class="calm-bottomnav__item" popovertarget="all-places" aria-haspopup="menu"><i data-icon="layers"></i>All</button>
 </nav>
+<div class="calm-menu" id="all-places" popover role="menu" aria-label="All places" data-pointed>
+  <a class="calm-menu__item" role="menuitem" href="#today"><i data-icon="calendar"></i>Today</a>
+  <a class="calm-menu__item" role="menuitem" href="#rooms"><i data-icon="lightbulb"></i>Rooms</a>
+  <a class="calm-menu__item" role="menuitem" href="#money"><i data-icon="wallet"></i>Money</a>
+  <div class="calm-menu__sep"></div>
+  <a class="calm-menu__item" role="menuitem" href="#settings"><i data-icon="settings"></i>Settings</a>
+</div>
 <script src="../packages/css/dist/calmness.js"></script>
 <script>
   function answer(going) {
@@ -73,9 +79,6 @@
   document.getElementById('yes').onclick = function () { answer(true); };
   document.getElementById('no').onclick = function () { answer(false); };
   document.querySelector('.calm-tile:nth-child(4)').addEventListener('calm:change', function (e) { document.documentElement.toggleAttribute('data-night', e.detail.on); });
-  document.querySelectorAll('.calm-bottomnav__item').forEach(function (b) {
-    b.onclick = function () { document.querySelectorAll('.calm-bottomnav__item').forEach(function (x) { x.removeAttribute('aria-current'); }); b.setAttribute('aria-current', 'page'); };
-  });
 </script>
 </body>
 </html>

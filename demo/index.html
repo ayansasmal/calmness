@@ -19,8 +19,13 @@
   .demo-kiosk { width: min(360px, 100%); aspect-ratio: 720 / 1280; border-radius: 28px; padding: 14px; background: #0b0b0d; box-shadow: var(--calm-shadow-3); margin-inline: auto; }
   .demo-kiosk__screen { height: 100%; overflow: hidden; border-radius: 16px; background: var(--calm-page); display: flex; flex-direction: column; }
   .demo-kiosk .calm-ambient { flex: 1; gap: var(--calm-space-5); padding: var(--calm-space-6) var(--calm-space-5); border-radius: 0; background: var(--calm-page); }
-  .demo-kiosk .calm-ambient__time { font-size: 84px; }
-  .demo-kiosk .demo-slide { height: 150px; }
+  /* The real 720px kiosk, scaled down to fit the frame. */
+  .demo-kiosk__screen { zoom: 0.461; }
+  .demo-kiosk .calm-ambient__time { font-size: 176px; }
+  .demo-kiosk .demo-slide { height: 240px; padding: 32px; }
+  .demo-pattern { display: flex; align-items: flex-end; height: 132px; padding: 12px; border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-md); background: none; cursor: pointer; overflow: hidden; }
+  .demo-pattern[aria-pressed="true"] { outline: 2px solid var(--calm-focus); outline-offset: 2px; }
+  .demo-pattern > span { padding: 4px 10px; border-radius: var(--calm-radius-full); background: var(--calm-surface-2); color: var(--calm-ink); font: var(--calm-label); }
   .demo-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
   .demo-swatches span { aspect-ratio: 1; border-radius: var(--calm-radius-xs); }
   .demo-code { font-family: var(--calm-font-mono); font-size: 13px; background: var(--calm-surface-sunken); padding: 2px 6px; border-radius: var(--calm-radius-xs); }
@@ -36,6 +41,7 @@
     <div class="calm-sidenav__section">Foundations</div>
     <a class="calm-sidenav__item" href="#hero" aria-current="page"><i data-icon="sparkles"></i><span class="calm-sidenav__text">Overview</span></a>
     <a class="calm-sidenav__item" href="#colour"><i data-icon="sun"></i><span class="calm-sidenav__text">Colour &amp; type</span></a>
+    <a class="calm-sidenav__item" href="#patterns"><i data-icon="layers"></i><span class="calm-sidenav__text">Patterns</span></a>
     <div class="calm-sidenav__section">Components</div>
     <a class="calm-sidenav__item" href="#actions"><i data-icon="check"></i><span class="calm-sidenav__text">Actions &amp; inputs</span></a>
     <a class="calm-sidenav__item" href="#data"><i data-icon="wallet"></i><span class="calm-sidenav__text">Money &amp; data</span><span class="calm-sidenav__count">6</span></a>
@@ -113,6 +119,16 @@
               <button class="calm-seg__opt" value="dark" aria-pressed="false">Dark</button>
             </div>
           </div>
+          <div class="calm-field"><label class="calm-field__label" for="pattern-pick">Pattern</label>
+            <div class="calm-field__control"><select id="pattern-pick"><option value="none">None</option></select></div>
+          </div>
+          <div class="calm-field"><span class="calm-field__label" id="drift-label">Pattern motion</span>
+            <div class="calm-seg" id="drift-seg" role="group" aria-labelledby="drift-label" data-block-sm>
+              <button class="calm-seg__opt" value="on" aria-pressed="true">On</button>
+              <button class="calm-seg__opt" value="off" aria-pressed="false">Off</button>
+            </div>
+          </div>
+          <div class="calm-slider" id="drift-speed" data-suffix="×" style="min-width: 160px"><div class="calm-slider__head"><label for="drift-range">Pattern speed</label><span class="calm-slider__value" aria-hidden="true"></span></div><input id="drift-range" type="range" min="0.25" max="8" step="0.25" value="1"></div>
           <div class="calm-field"><span class="calm-field__label">Density</span>
             <div class="calm-seg" id="density-seg" data-block-sm>
               <button class="calm-seg__opt" value="compact" aria-pressed="true">MacBook</button>
@@ -140,6 +156,12 @@
             <p class="calm-numeral calm-num" style="font: var(--calm-numeral)">$1,284.50</p>
           </div>
         </div>
+      </section>
+
+      <!-- Patterns -->
+      <section class="demo-section" id="patterns">
+        <header><h2 class="calm-title-1">Patterns</h2><p class="calm-muted">A soft glow and a slowly drifting pattern behind the page, in the app's accent. Off unless you choose one. Press one to put it behind this page.</p></header>
+        <div class="calm-grid demo-patterns" id="pattern-tiles" style="--_min: 200px"></div>
       </section>
 
       <!-- Actions & inputs -->
@@ -196,6 +218,24 @@
             <label class="calm-field"><span class="calm-field__label">Trip dates</span><span class="calm-field__control"><span class="calm-field__affix"><i data-icon="calendar"></i></span><input data-calm-date="range" data-value="2027-04-12" data-end="2027-04-19" placeholder="Pick start and end"></span><span class="calm-field__hint">Range: pick the start, then the end.</span></label>
             <div class="calm-field"><span class="calm-field__label">Inline calendar</span><div class="calm-calendar" data-inline data-value="2026-12-22"></div></div>
           </div>
+          <div class="calm-grid" style="--_min: 220px; align-items: start">
+            <fieldset class="calm-checks"><legend>Shopping list</legend>
+              <label class="calm-check" data-done><input type="checkbox" checked>Milk</label>
+              <label class="calm-check" data-done><input type="checkbox">Brown rice</label>
+              <label class="calm-check"><input type="checkbox" disabled>Coffee beans (out of stock)</label>
+            </fieldset>
+            <fieldset class="calm-checks"><legend>Remind me</legend>
+              <label class="calm-check"><input type="radio" name="remind" checked>On the day</label>
+              <label class="calm-check"><input type="radio" name="remind">The day before</label>
+              <label class="calm-check"><input type="radio" name="remind">A week before</label>
+            </fieldset>
+            <div class="calm-stack">
+              <div class="calm-slider" data-suffix="%"><div class="calm-slider__head"><label for="dimmer">Living room brightness</label><span class="calm-slider__value" aria-hidden="true"></span></div><input id="dimmer" type="range" min="0" max="100" step="5" value="80"></div>
+              <div class="calm-field"><span class="calm-field__label">Eggs</span><div class="calm-stepper"><input type="number" min="0" max="24" value="12" aria-label="Eggs"></div></div>
+            </div>
+            <label class="calm-field"><span class="calm-field__label">Note</span><span class="calm-field__control"><textarea placeholder="What was this for?"></textarea></span><span class="calm-field__hint">Grows as you type.</span></label>
+            <label class="calm-field"><span class="calm-field__label">Account name</span><span class="calm-field__control"><input value="Northbank Everyday" disabled></span><span class="calm-field__hint">Set by your bank.</span></label>
+          </div>
           <div class="calm-row">
             <label class="calm-switch"><button class="calm-switch__track" aria-checked="true" aria-label="Round-ups"></button>Round-up savings</label>
             <label class="calm-switch"><button class="calm-switch__track" aria-checked="false" aria-label="Alerts"></button>Unusual spend alerts</label>
@@ -219,7 +259,7 @@
       <section class="demo-section" id="data">
         <header><h2 class="calm-title-1">Money &amp; data</h2><p class="calm-muted">Numbers roll up once when they appear. Gains and losses always carry an arrow and a sign.</p></header>
         <div class="calm-grid" data-stagger style="--_min: 150px">
-          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value" data-calm-count="2140.35" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>−8.2% vs Nov</span></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value" data-calm-count="2140.35" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="down" data-good="down"><i data-icon="arrow-down"></i>−8.2% vs Nov</span></div></div>
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Saved</span><span class="calm-stat__value" data-calm-count="610" data-prefix="$"></span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i>+$120</span></div></div>
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Subscriptions</span><span class="calm-stat__value" data-calm-count="96.4" data-prefix="$" data-decimals="2"></span><span class="calm-stat__delta" data-dir="flat">No change</span></div></div>
           <div class="calm-card calm-reveal" style="align-items:center;flex-direction:row;flex-wrap:wrap"><div class="calm-ring" data-value="0.71" data-size="88"><span class="calm-title-3 calm-num">71%</span></div><div class="calm-stat" data-size="sm" style="flex:1;min-width:90px"><span class="calm-stat__label">Budget used</span><span class="calm-caption">12 days left</span></div></div>
@@ -268,7 +308,7 @@
       <section class="demo-section" id="charts">
         <header><h2 class="calm-title-1">Charts</h2><p class="calm-muted">SVG, no libraries. On a phone the numbers are printed, so nothing needs a tap. Hover or drag across a chart for detail, tap keys to hide series, or use the arrow keys. Charts follow theme and app accent.</p></header>
         <div class="calm-grid" data-stagger style="--_min: 180px">
-          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value calm-num">$2,140</span><span class="calm-stat__delta" data-dir="down"><i data-icon="arrow-down"></i>8.2%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"loss"}}</script></div></div>
+          <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Spent this month</span><span class="calm-stat__value calm-num">$2,140</span><span class="calm-stat__delta" data-dir="down" data-good="down"><i data-icon="arrow-down"></i>−8.2%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[1890,2010,1940,2230,2310,2140,2090,2260,2330,2140],"options":{"color":"gain"}}</script></div></div>
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Net worth</span><span class="calm-stat__value calm-num">$84.2k</span><span class="calm-stat__delta" data-dir="up"><i data-icon="arrow-up"></i>3.1%</span></div><div data-calm-chart="sparkline"><script type="application/json">{"values":[71,72.4,73,74.8,74.1,76.6,78,79.2,81.5,84.2],"options":{"color":"gain"}}</script></div></div>
           <div class="calm-card calm-reveal"><div class="calm-stat"><span class="calm-stat__label">Living room</span><span class="calm-stat__value calm-num" id="live-temp">23.4°</span><span class="calm-stat__delta" data-dir="flat">Live · every 2 s</span></div><div id="ch-live-spark"></div></div>
           <div class="calm-card calm-reveal"><span class="calm-card__title">Budget used</span><div id="ch-gauge"></div></div>
@@ -409,11 +449,7 @@
                   <button class="calm-tile"><span class="calm-tile__icon"><i data-icon="fan"></i></span><span class="calm-tile__name">Fan</span></button>
                 </div>
               </div>
-              <nav class="calm-bottomnav">
-                <button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button>
-                <button class="calm-bottomnav__item"><i data-icon="calendar"></i>Today</button>
-                <button class="calm-bottomnav__item"><i data-icon="settings"></i>Settings</button>
-              </nav>
+              <nav class="calm-bottomnav"><button class="calm-bottomnav__item" aria-current="page"><i data-icon="house"></i>Home</button><div class="calm-talk"></div><button class="calm-bottomnav__item"><i data-icon="layers"></i>All</button></nav>
             </div>
           </div>
         </div>
@@ -504,6 +540,23 @@
       document.getElementById('accent-name').textContent = accentNames[v] || accentOf[document.documentElement.getAttribute('data-app')];
     });
   });
+  // Patterns: the picker at the top and the tiles do the same thing.
+  Calm.patterns.forEach(function (p) {
+    document.getElementById('pattern-pick').add(new Option(p.label, p.name));
+    var t = document.createElement('button'); t.type = 'button'; t.className = 'demo-pattern'; t.value = p.name; t.setAttribute('aria-pressed', 'false');
+    Calm.setPattern(p.name, t); Calm.setPatternMotion(false, t);
+    var label = document.createElement('span'); label.textContent = p.label; t.append(label);
+    t.addEventListener('click', function () { showPattern(document.documentElement.getAttribute('data-pattern') === p.name ? 'none' : p.name); });
+    document.getElementById('pattern-tiles').append(t);
+  });
+  function showPattern(v) {
+    Calm.transition(function () { Calm.setPattern(v); });
+    document.getElementById('pattern-pick').value = v;
+    document.querySelectorAll('.demo-pattern').forEach(function (t) { t.setAttribute('aria-pressed', String(t.value === v)); });
+  }
+  document.getElementById('pattern-pick').addEventListener('change', function () { showPattern(this.value); });
+  document.getElementById('drift-range').addEventListener('input', function () { Calm.setPatternSpeed(+this.value); });
+  document.getElementById('drift-seg').addEventListener('calm:change', function (e) { Calm.setPatternMotion(e.detail.value === 'on'); });
   document.getElementById('theme-seg').addEventListener('calm:change', function (e) { Calm.setTheme(e.detail.value); });
   document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.addEventListener('click', function () { Calm.setTheme(b.dataset.themeSet); }); });
   document.getElementById('calm-version').textContent = Calm.version;

@@ -1,6 +1,6 @@
 {
   "name": "calmness",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
   "description": "CALMness \u2014 Common App Language & Motion. A design system for personal apps across iPhone, iPad, Raspberry Pi kiosk and MacBook.",
@@ -14,7 +14,8 @@
     "check:chart": "node scripts/check-chart.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:types": "node scripts/check-types.mjs",
-    "check": "node scripts/check-types.mjs && node scripts/check-bundle.mjs && node scripts/check-a11y.mjs && node scripts/check-chart.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check": "node scripts/check-types.mjs && node scripts/check-docs.mjs && node scripts/check-bundle.mjs && node scripts/check-a11y.mjs && node scripts/check-chart.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "test": "node --test tests/behaviours.test.mjs"
   },

@@ -1,0 +1,84 @@
+/* Background patterns and glass ------------------------------------------
+   <html data-pattern="waves">: a soft glow plus a pattern, both in the app's accent. On <html> or <body> it stays put while
+   the page scrolls; on any other element it fills that element. data-glass lets a card or a docked menu show it. */
+@layer calm.components {
+  :where([data-pattern]) { position: relative; isolation: isolate; }
+  /* Text that sits straight on the page crosses lines now, so the two quiet inks step up. */
+  [data-pattern] { --calm-ink-muted: color-mix(in srgb, var(--calm-slate-11), var(--calm-slate-12)); --calm-ink-faint: var(--calm-slate-11); }
+  [data-pattern]::before, [data-pattern]::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  :is(html, body)[data-pattern]::before, :is(html, body)[data-pattern]::after { position: fixed; }
+  [data-pattern]::before {
+    background: radial-gradient(56% 62% at 30% 6%, var(--calm-accent-5), transparent 74%), radial-gradient(46% 56% at 100% 92%, var(--calm-accent-3), transparent 74%);
+  }
+  [data-pattern]::after {
+    background: var(--calm-accent-8); opacity: var(--_strength);
+    -webkit-mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); -webkit-mask-composite: source-in;
+    mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); mask-composite: intersect;
+  }
+  [data-pattern="wash"]::after { content: none; }
+  [data-pattern="contours"] { --_shape: var(--calm-pattern-contours); --_size: var(--calm-pattern-contours-size); --_strength: var(--calm-pattern-contours-strength); }
+  [data-pattern="waves"] { --_shape: var(--calm-pattern-waves); --_size: var(--calm-pattern-waves-size); --_strength: var(--calm-pattern-waves-strength); }
+  [data-pattern="ribbon"] { --_shape: var(--calm-pattern-ribbon); --_size: var(--calm-pattern-ribbon-size); --_strength: var(--calm-pattern-ribbon-strength); }
+  [data-pattern="ridges"] { --_shape: var(--calm-pattern-ridges); --_size: var(--calm-pattern-ridges-size); --_strength: var(--calm-pattern-ridges-strength); }
+  [data-pattern="seigaiha"] { --_shape: var(--calm-pattern-seigaiha); --_size: var(--calm-pattern-seigaiha-size); --_strength: var(--calm-pattern-seigaiha-strength); }
+  [data-pattern="startrails"] { --_shape: var(--calm-pattern-startrails); --_size: var(--calm-pattern-startrails-size); --_strength: var(--calm-pattern-startrails-strength); }
+  [data-pattern="dots"] { --_shape: var(--calm-pattern-dots); --_size: var(--calm-pattern-dots-size); --_strength: var(--calm-pattern-dots-strength); }
+  /* Ridges are filled, so they use the solid accent and run to the bottom edge. */
+  [data-pattern="ridges"]::after { background: var(--calm-accent-9); -webkit-mask: var(--_shape) 16% 0 / var(--_size); mask: var(--_shape) 16% 0 / var(--_size); opacity: var(--_strength); }
+
+  /* Drift: slow, and only transform and opacity, so the browser moves one finished picture and never redraws it.
+     Repeating patterns slide by exactly one tile and start again unseen; the others sway there and back.
+     data-pattern-motion="off" stops it, and Reduce Motion always does. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-pattern]:not([data-pattern-motion="off"], html, body) { overflow: clip; }
+    [data-pattern]:not([data-pattern-motion="off"])::before { animation: calm-pattern-glow calc(14s * var(--calm-pattern-pace)) var(--calm-ease-in-out) infinite alternate; }
+    [data-pattern]:not([data-pattern-motion="off"])::after { will-change: transform; animation: var(--_drift) calc(var(--_time) * var(--calm-pattern-pace)) var(--_ease, linear) infinite var(--_turn, normal); }
+    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"]) { --_from: 0; --_drift: calm-pattern-slide; }
+    [data-pattern="waves"] { --_tile: 1080px; --_time: 60s; }
+    [data-pattern="seigaiha"] { --_tile: 80px; --_time: 8s; }
+    [data-pattern="dots"] { --_tile: 360px; --_time: 25s; }
+    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"])::after { right: calc(-1 * var(--_tile)); }
+    :is([data-pattern="contours"], [data-pattern="ribbon"], [data-pattern="ridges"], [data-pattern="startrails"]) { --_ease: cubic-bezier(0.45, 0, 0.55, 1); --_turn: alternate; }
+    [data-pattern="contours"] { --_drift: calm-pattern-turn; --_time: 24s; }
+    [data-pattern="startrails"] { --_drift: calm-pattern-sky; --_time: 36s; }
+    :is([data-pattern="ribbon"], [data-pattern="ridges"]) { --_drift: calm-pattern-sway; --_time: 20s; }
+    :is([data-pattern="contours"], [data-pattern="startrails"]):not([data-pattern-motion="off"])::after { inset: -16%; transform-origin: 34% 20%; }
+    :is([data-pattern="ribbon"], [data-pattern="ridges"]):not([data-pattern-motion="off"])::after { left: -8%; right: -8%; }
+  }
+  @keyframes calm-pattern-glow { from { opacity: 1; } to { opacity: 0.72; } }
+  @keyframes calm-pattern-slide { to { transform: translate3d(calc(-1 * var(--_tile)), 0, 0); } }
+  @keyframes calm-pattern-sway { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
+  @keyframes calm-pattern-turn { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(5deg) scale(1.07); } }
+  @keyframes calm-pattern-sky { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+  /* On a pattern, cards are the raised surface with a clearer edge, so they never blend into it. */
+  [data-pattern] :is(.calm-card:not([data-tone]), .calm-table-wrap) { background: var(--calm-surface-2); border-color: var(--calm-line); }
+  [data-pattern] .calm-tile:not([aria-pressed="true"]) { background: var(--calm-surface-2); border-color: var(--calm-line); }
+
+  /* Glass: see-through, no blur, so it costs nothing on the Pi. For a summary card or the docked menu; never for charts, tables, forms or glass on glass. */
+  [data-pattern] :is(.calm-card, .calm-menu[data-docked]:not([data-over]), .calm-sidenav)[data-glass] {
+    background: color-mix(in oklab, var(--calm-surface-2) var(--calm-glass-fill), transparent);
+    border-color: color-mix(in oklab, var(--calm-accent-9) var(--calm-glass-line), transparent);
+  }
+  [data-pattern] .calm-menu[data-docked][data-glass]:not([data-over]) .calm-menu__head { background: none; }
+
+  /* The Pi is read from across a room: cards and tiles get an edge you can see from there. */
+  [data-density="kiosk"] :is(.calm-card:not([data-tone], [data-glass]), .calm-tile:not([aria-pressed="true"]), .calm-table-wrap) { border-color: var(--calm-slate-8); }
+
+  /* What people ask their device for. */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-glass]:is(.calm-card, .calm-menu, .calm-sidenav) { background: var(--calm-surface-2) !important; border-color: var(--calm-line) !important; }
+    .calm-header { background: var(--calm-page); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    [data-pattern]::before, [data-pattern]::after { content: none; }
+    [data-glass]:is(.calm-card, .calm-menu, .calm-sidenav) { background: var(--calm-surface-2) !important; }
+    .calm-header { background: var(--calm-page); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
+    :is(.calm-card, .calm-tile, .calm-table-wrap, [data-glass]) { border-color: var(--calm-line-control) !important; }
+    .calm-field__control, .calm-search { border-color: var(--calm-ink-muted); }
+  }
+  @media (forced-colors: active) { [data-pattern]::before, [data-pattern]::after { content: none; } }
+  @media print { [data-pattern]::before, [data-pattern]::after { content: none; } }
+}

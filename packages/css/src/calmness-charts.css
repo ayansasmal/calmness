@@ -24,7 +24,6 @@
   .calm-chart__headline b { font: var(--calm-title-2); font-variant-numeric: tabular-nums; }
   .calm-chart__headline span { font: var(--calm-callout); color: var(--calm-ink-muted); }
   .calm-chart__summary { margin: var(--calm-space-2) 0 0; font: var(--calm-callout); color: var(--calm-ink-muted); }
-  @media (pointer: coarse) { .calm-chart__key { min-height: 44px; } }
   .calm-chart__vkey { fill: var(--c); }
   .calm-chart__hatch { fill: var(--calm-surface-1); opacity: 0.55; }
   .calm-chart__band { fill: var(--c); fill-opacity: 0.08; }
@@ -91,6 +90,7 @@
   .calm-chart__legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
   .calm-chart__key { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--calm-radius-sm);
     background: none; color: var(--calm-ink-muted); font: var(--calm-caption); cursor: pointer; transition: background var(--calm-dur-fast), opacity var(--calm-dur-fast); }
+  @media (pointer: coarse) { .calm-chart__key { min-height: 44px; } }
   .calm-chart__key:hover { background: var(--calm-fill-hover); color: var(--calm-ink); }
   .calm-chart__key:focus-visible { outline: 2px solid var(--calm-focus); outline-offset: 1px; }
   .calm-chart__key[aria-pressed="false"] { opacity: 0.5; }
@@ -124,7 +124,7 @@
   .calm-table .calm-chart[data-type="sparkline"] { width: 96px; display: inline-block; vertical-align: middle; }
 
   /* kiosk: bigger type for reading at a distance */
-  [data-density="kiosk"] .calm-chart text { font-size: 14px; }
+  [data-density="kiosk"] .calm-chart text { font-size: 18px; }
   [data-density="kiosk"] .calm-chart__line { stroke-width: 3; }
 }
 

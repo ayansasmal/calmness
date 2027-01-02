@@ -89,6 +89,57 @@
     });
   }
 
+  // ---------- fields, slider, stepper ----------
+  var fieldId = 0;
+  function initFields(root) {
+    // The label alone names the control; the hint and the error describe it, and an error marks it invalid.
+    $$(root, '.calm-field').forEach(function (f) {
+      if (!once(f, 'field')) return;
+      function link() {
+        var c = f.querySelector(':scope > .calm-field__control > :is(input, select, textarea)'), label = f.querySelector(':scope > .calm-field__label');
+        if (!c || c.closest('.calm-combo')) return;
+        var id = function (el) { return el.id || (el.id = 'calm-f' + (++fieldId)); };
+        if (label && f.tagName === 'LABEL' && !c.hasAttribute('aria-label') && !c.hasAttribute('aria-labelledby')) c.setAttribute('aria-labelledby', id(label));
+        var notes = [].slice.call(f.querySelectorAll(':scope > .calm-field__hint, :scope > .calm-field__error')).map(id);
+        var own = (c.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && !/^calm-f\d/.test(x) && notes.indexOf(x) < 0; });
+        var all = own.concat(notes).join(' ');
+        if (all !== (c.getAttribute('aria-describedby') || '')) { if (all) c.setAttribute('aria-describedby', all); else c.removeAttribute('aria-describedby'); }
+        if (f.hasAttribute('data-invalid')) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid');
+        var err = f.querySelector(':scope > .calm-field__error'); if (err && !err.hasAttribute('role')) err.setAttribute('role', 'alert');
+      }
+      link();
+      new MutationObserver(link).observe(f, { attributes: true, attributeFilter: ['data-invalid'], childList: true });
+    });
+    $$(root, '.calm-slider').forEach(function (s) {
+      var i = s.querySelector('input[type="range"]'); if (!i || !once(s, 'slider')) return;
+      var out = s.querySelector('.calm-slider__value');
+      function show() {
+        var lo = +i.min || 0, hi = i.max === '' ? 100 : +i.max, text = (s.dataset.prefix || '') + i.value + (s.dataset.suffix || '');
+        i.style.setProperty('--_p', (hi > lo ? (i.value - lo) / (hi - lo) * 100 : 0) + '%');
+        if (out) out.textContent = text; i.setAttribute('aria-valuetext', text);
+      }
+      show(); i.addEventListener('input', show); i.addEventListener('calm:sync', show); // after setting value from code
+      i.addEventListener('change', function () { emit(s, 'change', { value: +i.value }); });
+    });
+    $$(root, '.calm-stepper').forEach(function (s) {
+      var i = s.querySelector('input'); if (!i || !once(s, 'stepper')) return;
+      var name = s.dataset.name || i.getAttribute('aria-label') || 'number';
+      if (!i.hasAttribute('aria-label') && !i.labels.length) i.setAttribute('aria-label', name);
+      function make(what, ic) { var b = doc.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', what + ' ' + name); b.innerHTML = icon(ic); return b; }
+      var less = make('Less', 'minus'), more = make('More', 'plus');
+      s.prepend(less); s.append(more);
+      function ends() { var v = +i.value; less.disabled = i.disabled || (i.min !== '' && v <= +i.min); more.disabled = i.disabled || (i.max !== '' && v >= +i.max); }
+      function changed() { ends(); emit(s, 'change', { value: +i.value }); }
+      function step(up) { if (up) i.stepUp(); else i.stepDown(); i.dispatchEvent(new Event('input', { bubbles: true })); changed(); }
+      less.addEventListener('click', function () { step(false); }); more.addEventListener('click', function () { step(true); });
+      i.addEventListener('change', function () {
+        var v = i.value === '' ? +i.min || 0 : +i.value; if (i.min !== '') v = Math.max(+i.min, v); if (i.max !== '') v = Math.min(+i.max, v);
+        i.value = v; changed();
+      });
+      i.addEventListener('input', ends); ends();
+    });
+  }
+
   // ---------- switch & device tile ----------
   function initToggles(root) {
     $$(root, '.calm-switch__track').forEach(function (t) {
@@ -225,7 +276,8 @@
 
   // ---------- popovers: menus & tooltips (anchored by JS for wide support) ----------
   function place(pop, anchor, where) {
-    var a = anchor.getBoundingClientRect(), p = pop.getBoundingClientRect(), gap = 6;
+    // offset sizes, because the popover is still scaled down while it opens
+    var a = anchor.getBoundingClientRect(), p = { width: pop.offsetWidth, height: pop.offsetHeight }, gap = 6;
     if (where === 'right') {
       pop.style.setProperty('--_top', (a.top + a.height / 2 - p.height / 2) + 'px');
       pop.style.setProperty('--_left', (a.right + 10 + p.width / 2) + 'px');
@@ -250,10 +302,10 @@
     var room = { below: vh - a.bottom - gap - m, above: a.top - gap - m };
     var body = pop.querySelector('.calm-menu__body');
     pop.style.setProperty('--_maxh', Math.max(room.below, room.above) + 'px');
-    var h = pop.getBoundingClientRect().height, w = pop.getBoundingClientRect().width;
+    var h = pop.offsetHeight, w = pop.offsetWidth; // not the rect: the menu is still scaled down while it opens
     var up = h > room.below && room.above > room.below;
     if (body) body.style.setProperty('--_maxh', (up ? room.above : room.below) + 'px');
-    h = pop.getBoundingClientRect().height;
+    h = pop.offsetHeight;
     var cx = a.left + a.width / 2, left = Math.min(Math.max(cx - w / 2, m), vw - w - m);
     pop.setAttribute('data-side', up ? 'top' : 'bottom');
     pop.style.setProperty('--_top', (up ? a.top - gap - h : a.bottom + gap) + 'px');
@@ -447,7 +499,9 @@
     $$(root, '.calm-table').forEach(function (tbl) {
       if (!once(tbl, 'table')) return;
       [].slice.call(tbl.querySelectorAll('th[data-sort]')).forEach(function (th) {
-        if (!th.querySelector('.calm-icon')) th.insertAdjacentHTML('beforeend', ' ' + icon('arrow-up'));
+        // A real button, so the keyboard, screen readers and voice can sort too. Its click reaches the header below.
+        if (!th.querySelector('button')) { var b = doc.createElement('button'); b.type = 'button'; b.className = 'calm-table__sort'; while (th.firstChild) b.appendChild(th.firstChild); th.appendChild(b); }
+        if (!th.querySelector('.calm-icon')) th.querySelector('button').insertAdjacentHTML('beforeend', icon('arrow-up'));
         th.addEventListener('click', function () {
           var dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
           [].slice.call(tbl.querySelectorAll('th')).forEach(function (x) { x.removeAttribute('aria-sort'); });
@@ -526,7 +580,30 @@
     if (app && app !== 'calm' && global.console) console.warn('[calm] data-accent is ignored inside data-app="' + app + '"; each app keeps its own accent.');
     el.setAttribute('data-accent', a);
   }
-
+  /** Background patterns, as [name, label], for a settings screen. 'wash' is the soft glow alone; every pattern has it too. */
+  var PATTERNS = [['wash', 'Glow only'], ['contours', 'Contours'], ['waves', 'Waves'], ['ribbon', 'Silk ribbon'], ['ridges', 'Mountain ridges'], ['seigaiha', 'Seigaiha'], ['startrails', 'Star trails'], ['dots', 'Dot wave']];
+  var patternList = []; PATTERNS.forEach(function (p) { patternList.push({ name: p[0], label: p[1] }); });
+  // Any app can use any pattern: it is painted with that app's accent. Nothing is remembered here; the app saves the choice.
+  function setPattern(name, el) {
+    el = el || doc.documentElement;
+    if (PATTERNS.some(function (p) { return p[0] === name; })) { el.setAttribute('data-pattern', name); return; }
+    if (name && name !== 'none' && global.console) console.warn('[calm] no pattern called "' + name + '". Use one of: ' + PATTERNS.map(function (p) { return p[0]; }).join(', ') + '.');
+    el.removeAttribute('data-pattern');
+  }
+  /** Slow drift on or off. On by default; people who ask their device for less motion never see it. */
+  function setPatternMotion(on, el) {
+    el = el || doc.documentElement;
+    if (on === false) el.setAttribute('data-pattern-motion', 'off'); else el.removeAttribute('data-pattern-motion');
+  }
+  /** How fast patterns drift: 1 is the normal speed, 2 twice as fast, 0.5 half. The picture carries on from where it is. */
+  function setPatternSpeed(speed, el) {
+    el = el || doc.documentElement; speed = Math.min(10, Math.max(0.1, +speed || 1));
+    var running = doc.getAnimations ? doc.getAnimations().filter(function (a) { return /^calm-pattern/.test(a.animationName) && a.effect.target === el; }) : [];
+    var at = running.map(function (a) { return a.currentTime / a.effect.getTiming().duration; });
+    if (speed === 1) el.style.removeProperty('--calm-pattern-pace'); else el.style.setProperty('--calm-pattern-pace', String(1 / speed));
+    getComputedStyle(el, '::after').animationDuration; // apply the new timing before putting each one back in place
+    running.forEach(function (a, i) { a.currentTime = at[i] * a.effect.getTiming().duration; });
+  }
 
   // ---------- date picker ----------
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -783,12 +860,12 @@
   function init(root) {
     root = root || doc;
     plugins.forEach(function (fn) { fn(root); });
-    initIcons(root); initSeg(root); initTabs(root); initToggles(root); initInView(root);
+    initIcons(root); initSeg(root); initTabs(root); initToggles(root); initFields(root); initInView(root);
     initCarousels(root); initDialogs(root); initPopovers(root); initTables(root); initChrome(root); initDates(root); applyPrivacy(root);
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '@@VERSION@@' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, setPattern: setPattern, setPatternMotion: setPatternMotion, setPatternSpeed: setPatternSpeed, patterns: patternList, privacy: privacy, version: '@@VERSION@@' };
   global.Calm = Calm;
 
   if (doc) {

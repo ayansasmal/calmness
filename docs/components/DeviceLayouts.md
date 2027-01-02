@@ -3,9 +3,15 @@
 # DeviceLayouts
 The same design on a phone, an iPad and a desktop. Nothing is redrawn per device: each piece measures the space it's given and rearranges itself.
 
+```html
+<main class="calm-content" data-width="wide">
+  <div class="calm-board"> <!-- cards: one column on a phone, more as the space grows --> </div>
+</main>
+```
+
 | | Phone (under 640px) | iPad (640 to 1599px) | Desktop (1600px and up) |
 | --- | --- | --- | --- |
-| **[Header](Header.md)** | Ask field on its own line under Home and All | One line | One line |
+| **[Header](Header.md)** | Ask field and Hide amounts on one line (`data-lean`); Home and All are in the bottom bar | One line | One line |
 | **[All](AllMenu.md)** | Bubble under the All button | Bubble upright; folded sidebar on its side | Sidebar: app icon, search, pins; folds to icons with names |
 | **[Board](Board.md)** | One column; sized cards in pairs or full width | Two or three; sized cards on 4 columns | Three to six, and the tiles grow; sized cards on 6 or 8 |
 | **[Mic](TalkButton.md)** | Middle of the bottom bar | In the bar upright; floating beside a sidebar | In the ask box |

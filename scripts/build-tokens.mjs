@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SCALES, ON } from './scales.mjs';
+import { PATTERNS } from './patterns.mjs';
 
 const [repo, ds] = process.argv.slice(2);
 const P = 'calm-';
@@ -52,10 +53,11 @@ const sem = [
   ['line-subtle', 'slate-4', 'slate-4', 'Dividers inside cards.'],
   ['line', 'slate-6', 'slate-6', 'Default 1px borders on cards and controls.'],
   ['line-strong', 'slate-7', 'slate-7', 'Hovered control borders.'],
+  ['line-control', 'slate-9', 'slate-10', 'Borders of fields and search boxes: at least 3:1 on page and cards, so you can see where to type.'],
   ['ink', 'slate-12', 'slate-12', 'Primary text and icons on page / surface-*.'],
   ['ink-muted', 'slate-11', 'slate-11', 'Secondary text on page / surface-* (≥4.5:1).'],
-  ['ink-faint', 'slate-9', 'slate-9', 'Placeholders and disabled labels only — below 4.5:1 by design.'],
-  ['focus', 'accent-8', 'accent-8', 'Keyboard focus ring.'],
+  ['ink-faint', '#696c76', '#9397a0', 'The quietest text: placeholders, section labels, hints (≥4.5:1 on page / surface-*).'],
+  ['focus', 'accent-11', 'accent-11', 'Keyboard focus ring and focused field borders (≥3:1).'],
   ['success', 'green-9', 'green-9', 'Success fills (on-green for text on it).'],
   ['success-soft', 'green-3', 'green-3', 'Success tint behind success-ink.'],
   ['success-ink', 'green-11', 'green-11', 'Success text on page, surfaces and success-soft.'],
@@ -102,6 +104,13 @@ const shadow = [
   ['shadow-2', '0 4px 12px rgba(17, 17, 19, 0.08), 0 1px 3px rgba(17, 17, 19, 0.06)', '0 6px 16px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04)', 'Hovered cards, popovers, toasts.'],
   ['shadow-3', '0 16px 40px rgba(17, 17, 19, 0.14), 0 4px 10px rgba(17, 17, 19, 0.06)', '0 20px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05)', 'Dialogs and sheets.'],
 ].map(([k, l, d, u]) => ({ name: P + k, value: { light: l, dark: d }, usage: u }));
+// Patterns are masks: --calm-pattern-<name> is the shape, -size how it is laid out, -strength how visible it is.
+const pattern = PATTERNS.map(([k, label, image, size, light, dark, u]) => ({ key: k, name: `${P}pattern-${k}`, label, image, size, light, dark, usage: u }));
+const glass = [
+  ['glass-fill', '62%', '68%', 'How solid a data-glass surface is. Lower shows more of the pattern.'],
+  ['glass-line', '30%', '30%', 'How much accent is in the border of a data-glass surface.'],
+].map(([k, l, d, u]) => ({ name: P + k, value: { light: l, dark: d }, usage: u }));
+const modal = (mode, pad) => [...pattern.map((t) => `${pad}--${t.name}-strength: ${t[mode]};\n`), ...glass.map((t) => `${pad}--${t.name}: ${t.value[mode]};\n`)].join('');
 const duration = [
   ['instant', '90ms', 'Hover and press feedback.'], ['fast', '150ms', 'Toggles, switches, tab indicator.'],
   ['base', '220ms', 'Popovers, accordions, toasts in.'], ['slow', '360ms', 'Dialogs, sheets, carousel slides.'],
@@ -155,6 +164,8 @@ const dsTokens = {
   shadow: { tokens: shadow },
   duration: { note: 'Motion timings. Under prefers-reduced-motion every one collapses to 0.01ms in calmness.css.', tokens: duration },
   easing: { note: 'Motion curves.', tokens: easing },
+  pattern: { note: 'How visible each background pattern is. The shapes are in tokens.css (--calm-pattern-<name>).', tokens: pattern.map((t) => ({ name: `${t.name}-strength`, value: { light: String(t.light), dark: String(t.dark) }, usage: `${t.label}. ${t.usage}` })) },
+  glass: { note: 'For data-glass surfaces.', tokens: glass },
 };
 fs.mkdirSync(ds, { recursive: true });
 fs.writeFileSync(path.join(ds, 'tokens.json'), JSON.stringify(dsTokens, null, 2) + '\n');
@@ -178,6 +189,15 @@ for (const r of radius) dtcg.radius[r.name.slice(P.length + 7)] = { $type: 'dime
 for (const s of shadow) dtcg.shadow[s.name.slice(P.length + 7)] = { $type: 'shadow', $value: s.value.light, $description: s.usage, $extensions: { 'calmness.modes': { dark: s.value.dark } } };
 for (const d of duration) dtcg.duration[d.name.slice(P.length + 4)] = { $type: 'duration', $value: d.value, $description: d.usage };
 for (const e of easing) dtcg.easing[e.name.slice(P.length + 5)] = { $type: 'cubicBezier', $value: e.value.match(/[\d.]+/g).map(Number), $description: e.usage };
+dtcg.pattern = { $description: 'Background patterns (data-pattern). Each shape is a mask, painted with the current accent.' };
+for (const t of pattern) dtcg.pattern[t.key] = {
+  image: { $type: 'string', $value: t.image, $description: `${t.label}. ${t.usage}` },
+  size: { $type: 'string', $value: t.size, $description: 'mask-size for the shape.' },
+  strength: { $type: 'number', $value: t.light, $description: 'Opacity of the pattern.', $extensions: { 'calmness.modes': { dark: t.dark } } },
+};
+dtcg.pattern.pace = { $type: 'number', $value: 1, $description: 'How slowly patterns drift: 2 is half the speed.' };
+dtcg.glass = {};
+for (const g of glass) dtcg.glass[g.name.slice(P.length + 6)] = { $type: 'string', $value: g.value.light, $description: g.usage, $extensions: { 'calmness.modes': { dark: g.value.dark } } };
 dtcg.font.sans = { $type: 'fontFamily', $value: FAMILY.split(', ').map((f) => f.replace(/"/g, '')) };
 dtcg.font.mono = { $type: 'fontFamily', $value: MONO.split(', ').map((f) => f.replace(/"/g, '')) };
 dtcg.typography = {};
@@ -192,16 +212,21 @@ let css = `/* CALMness tokens — generated from packages/tokens/tokens.json. Do
 css += `:root, [data-theme="light"] {\n  color-scheme: light;\n`;
 for (const c of colors) css += `  --${c.name}: ${cssVal(c.light)};\n`;
 for (const s of shadow) css += `  --${s.name}: ${s.value.light};\n`;
+css += modal('light', '  ');
 css += `}\n[data-theme="dark"] {\n  color-scheme: dark;\n`;
 for (const c of colors) if (c.dark !== c.light || c.light.startsWith('{')) css += `  --${c.name}: ${cssVal(c.dark)};\n`;
 for (const s of shadow) css += `  --${s.name}: ${s.value.dark};\n`;
+css += modal('dark', '  ');
 css += `}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n    color-scheme: dark;\n`;
 for (const c of colors) if (c.dark !== c.light || c.light.startsWith('{')) css += `    --${c.name}: ${cssVal(c.dark)};\n`;
 for (const s of shadow) css += `    --${s.name}: ${s.value.dark};\n`;
+css += modal('dark', '    ');
 css += `  }\n}\n:root {\n`;
 // Space and type grow a little on wide screens: --calm-wide is 1 normally, about 1.06 past 2000px and 1.12 past 2600px (calmness.css).
 const wide = (px) => `calc(${px} * var(--${P}wide, 1))`;
 for (const t of space) css += `  --${t.name}: ${wide(t.value)};\n`;
+css += `  --${P}pattern-pace: 1;\n`; // 2 = half the speed
+for (const t of pattern) css += `  --${t.name}: ${t.image};\n  --${t.name}-size: ${t.size};\n`;
 for (const t of [...radius, ...duration, ...easing]) css += `  --${t.name}: ${t.value};\n`;
 css += `  --${P}font-sans: ${FAMILY};\n  --${P}font-mono: ${MONO};\n`;
 for (const [n, fs, lh, fw, ls] of styles) css += `  --${P}${n}: ${fw} ${wide(fs + 'px')}/${wide(lh + 'px')} var(--${P}font-sans);\n  --${P}${n}-tracking: ${ls};\n`;
@@ -216,8 +241,10 @@ ts += `export const space = ${JSON.stringify(Object.fromEntries(space.map((s) =>
 ts += `export const radius = ${JSON.stringify(Object.fromEntries(radius.map((s) => [s.name.slice(P.length + 7), s.value])), null, 2)} as const;\n`;
 ts += `export const duration = ${JSON.stringify(Object.fromEntries(duration.map((s) => [s.name.slice(P.length + 4), s.value])), null, 2)} as const;\n`;
 ts += `export const easing = ${JSON.stringify(Object.fromEntries(easing.map((s) => [s.name.slice(P.length + 5), s.value])), null, 2)} as const;\n`;
+ts += `/** Background patterns: mask image, mask size and strength (opacity) per theme. */\nexport const pattern = ${JSON.stringify(Object.fromEntries(pattern.map((t) => [t.key, { label: t.label, image: t.image, size: t.size, strength: { light: t.light, dark: t.dark } }])), null, 2)} as const;\n`;
+ts += `export const glass = ${JSON.stringify(Object.fromEntries(glass.map((g) => [g.name.slice(P.length + 6), g.value])), null, 2)} as const;\n`;
 ts += `export const fontFamily = { sans: ${JSON.stringify(FAMILY)}, mono: ${JSON.stringify(MONO)} } as const;\n`;
-ts += `export type CalmColor = keyof typeof color;\n`;
+ts += `export type CalmColor = keyof typeof color;\nexport type CalmPatternName = keyof typeof pattern;\n`;
 fs.writeFileSync(path.join(tokDir, 'dist/tokens.ts'), ts);
 
 console.log('colors', colors.length, 'css bytes', css.length);

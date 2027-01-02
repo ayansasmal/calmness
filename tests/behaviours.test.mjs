@@ -1301,7 +1301,7 @@ test('talk: removed mid-hold or while listening, it says so before going quiet',
 
 test('talk: in a top bar it is as tall as the field beside it, and never under 44px for a finger', async () => {
   const bar = '<header style="display:flex;gap:8px;padding:10px"><input class="calm-input" id="f"><button class="calm-btn" id="b">Go</button><div class="calm-talk" data-placement="top" id="t"></div></header>';
-  for (const [mobile, density, want] of [[false, 'compact', 34], [false, 'comfortable', 44], [false, 'kiosk', 56], [true, 'compact', 44], [true, null, 44], [true, 'kiosk', 56]]) {
+  for (const [mobile, density, want] of [[false, 'compact', 34], [false, 'comfortable', 44], [false, 'kiosk', 72], [true, 'compact', 44], [true, null, 44], [true, 'kiosk', 72]]) {
     const page = await open(bar, { mobile });
     const r = await page.evaluate((d) => {
       if (d) document.documentElement.setAttribute('data-density', d);
@@ -1450,4 +1450,215 @@ test('wide screens: type and spacing grow a little past 2000px and 2600px, and c
   assert.equal(await factor(2200), '1.0625');
   assert.equal(await factor(3440), '1.125');
   assert.equal(await factor(3440, 'data-calm-wide="off"'), '1');
+});
+
+// ---------- patterns, glass and contrast ----------
+const PATTERN_NAMES = ['wash', 'contours', 'waves', 'ribbon', 'ridges', 'seigaiha', 'startrails', 'dots'];
+/** In the page: the luminance of any CSS colour, and the contrast of two. */
+const COLOUR = `window.lum = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); const v = [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+window.ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+window.ink = (name, el) => { const s = document.createElement('i'); s.style.color = 'var(--calm-' + name + ')'; (el || document.body).append(s); const c = getComputedStyle(s).color; s.remove(); return lum(c); };`;
+
+test('patterns: the list, the attribute and a wrong name', async () => {
+  const page = await open('<p>Hi</p>');
+  const r = await page.evaluate(() => {
+    const html = document.documentElement, out = { names: Calm.patterns.map((p) => p.name), labels: Calm.patterns.every((p) => p.label) };
+    const shape = (n) => { Calm.setPattern(n); return getComputedStyle(html, '::after'); };
+    out.painted = Calm.patterns.filter((p) => p.name !== 'wash').every((p) => shape(p.name).maskImage.includes('data:image/svg+xml') && +getComputedStyle(html, '::after').opacity > 0);
+    out.fixed = getComputedStyle(html, '::before').position;
+    Calm.setPattern('tartan'); out.wrong = html.hasAttribute('data-pattern');
+    Calm.setPattern('waves'); Calm.setPattern(null); out.off = html.hasAttribute('data-pattern') || getComputedStyle(html, '::before').content !== 'none';
+    return out;
+  });
+  assert.deepEqual(r.names, PATTERN_NAMES);
+  assert.ok(r.labels && r.painted);
+  assert.equal(r.fixed, 'fixed');
+  assert.equal(r.wrong, false);
+  assert.equal(r.off, false);
+  await done(page);
+});
+
+test('patterns: muted text holds 4.5:1 on the page and on glass, for every pattern, app and theme', async () => {
+  const page = await open('<div style="height:380px"></div><div class="calm-card" data-glass style="height:420px;width:60%"></div>');
+  await page.evaluate(COLOUR);
+  const worst = [];
+  for (const theme of ['light', 'dark']) for (const app of ['calm', 'fintuition', 'sous', 'pip']) for (const name of PATTERN_NAMES) {
+    await page.evaluate(([t, a, n]) => { const h = document.documentElement; h.dataset.theme = t; h.dataset.app = a; Calm.setPattern(n); }, [theme, app, name]);
+    const shot = (await page.screenshot()).toString('base64');
+    worst.push([await page.evaluate(async (b64) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data, L = (n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; };
+      let lo = 1, hi = 0; for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * L(d[i]) + 0.7152 * L(d[i + 1]) + 0.0722 * L(d[i + 2]); if (l < lo) lo = l; if (l > hi) hi = l; }
+      const m = ink('ink-muted');
+      return ratio(m, m < 0.3 ? lo : hi);
+    }, shot), `${name} ${app} ${theme}`]);
+  }
+  const bad = worst.filter(([m]) => m < 4.5);
+  assert.deepEqual(bad, []);
+  await done(page);
+});
+
+test('fields have a 3:1 border and quiet text is 4.5:1, in both themes', async () => {
+  const page = await open('<label class="calm-field"><span class="calm-field__control"><input aria-label="Name"></span></label><div class="calm-search" data-standalone></div>');
+  await page.evaluate(COLOUR);
+  for (const theme of ['light', 'dark']) {
+    const r = await page.evaluate((t) => {
+      document.documentElement.dataset.theme = t;
+      document.querySelectorAll('.calm-field__control, .calm-search').forEach((e) => { e.style.transition = 'none'; });
+      const on = ['page', 'surface-1'].map((n) => ink(n));
+      const line = [...document.querySelectorAll('.calm-field__control, .calm-search')].flatMap((e) => on.map((b) => ratio(lum(getComputedStyle(e).borderTopColor), b)));
+      return { line: Math.min(...line), faint: Math.min(...[...on, ink('surface-2')].map((b) => ratio(ink('ink-faint'), b))) };
+    }, theme);
+    assert.ok(r.line >= 3, `${theme} field border ${r.line}`);
+    assert.ok(r.faint >= 4.5, `${theme} faint text ${r.faint}`);
+    for (const app of ['calm', 'fintuition', 'sous', 'pip']) {
+      const s = await page.evaluate((a) => { document.documentElement.dataset.app = a; return Math.min(...['focus', 'danger-ink'].flatMap((n) => ['page', 'surface-1', 'surface-2'].map((b) => ratio(ink(n), ink(b))))); }, app);
+      assert.ok(s >= 3, `${theme} ${app} focus or error ${s}`);
+    }
+  }
+  await done(page);
+});
+
+test('glass needs a pattern, and turns solid when people ask for more contrast', async () => {
+  const page = await open('<div class="calm-card" data-glass>1</div><div class="calm-card">2</div>');
+  const alpha = () => page.evaluate(() => [...document.querySelectorAll('.calm-card')].map((c) => { const m = getComputedStyle(c).backgroundColor.match(/\/ ([\d.]+)\)|rgba\(.*, ([\d.]+)\)/); return m ? +(m[1] || m[2]) : 1; }));
+  assert.deepEqual(await alpha(), [1, 1]);
+  await page.evaluate(() => Calm.setPattern('waves'));
+  const [glass, solid] = await alpha();
+  assert.ok(glass < 0.9 && glass > 0.4, `glass ${glass}`);
+  assert.equal(solid, 1);
+  await page.emulateMedia({ contrast: 'more' });
+  assert.deepEqual(await alpha(), [1, 1]);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement, '::after').content), 'none');
+  await done(page);
+});
+
+test('cards on the Pi have a clearer edge', async () => {
+  const page = await open('<div class="calm-card">1</div><div data-density="kiosk"><div class="calm-card">2</div></div>', { html: 'data-theme="dark"' });
+  await page.evaluate(COLOUR);
+  const [normal, pi] = await page.evaluate(() => [...document.querySelectorAll('.calm-card')].map((c) => ratio(lum(getComputedStyle(c).borderTopColor), ink('page'))));
+  assert.ok(pi > 2.5 && pi > normal * 1.5, `pi ${pi}, elsewhere ${normal}`);
+  await done(page);
+});
+
+test('patterns drift, can be switched off, and never move with Reduce Motion', async () => {
+  const page = await open('<p>Hi</p>');
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => /^calm-pattern/.test(a.animationName) && a.playState === 'running').length);
+  const r = await page.evaluate(() => Calm.patterns.map((p) => {
+    Calm.setPattern(p.name);
+    const a = document.getAnimations().filter((x) => /^calm-pattern/.test(x.animationName));
+    // only what the compositor can move, and slowly
+    return [p.name, a.length, a.every((x) => x.effect.getKeyframes().every((k) => Object.keys(k).every((n) => ['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(n)))), Math.min(...a.map((x) => x.effect.getTiming().duration)) >= 8000, document.documentElement.scrollWidth <= innerWidth];
+  }));
+  for (const [name, count, cheap, slow, fits] of r) { assert.equal(count, name === 'wash' ? 1 : 2, name); assert.ok(cheap && slow && fits, name); }
+  await page.evaluate(() => Calm.setPatternMotion(false));
+  assert.equal(await moving(), 0);
+  await page.evaluate(() => Calm.setPatternMotion(true));
+  assert.equal(await moving(), 2);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await moving(), 0);
+  await done(page);
+});
+
+test('a sliding pattern starts again without a jump', async () => {
+  const page = await open('<p></p>');
+  for (const name of ['waves', 'seigaiha', 'dots']) {
+    const at = async (share) => { await page.evaluate(([n, s]) => { Calm.setPattern(n); document.getAnimations().forEach((a) => { a.pause(); a.currentTime = /slide/.test(a.animationName) ? a.effect.getTiming().duration * s : 0; }); }, [name, share]); return (await page.screenshot()).toString('base64'); };
+    const [a, mid, z] = [await at(0), await at(0.37), await at(0.999999)];
+    const diff = (x, y) => page.evaluate(async ([p, q]) => { const g = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const t = c.getContext('2d'); t.drawImage(i, 0, 0); return t.getImageData(0, 0, c.width, c.height).data; }; const [m, n] = [await g(p), await g(q)]; let s = 0; for (let i = 0; i < m.length; i += 4) s += Math.abs(m[i] - n[i]); return s / (m.length / 4); }, [x, y]);
+    const seam = await diff(a, z), moved = await diff(a, mid);
+    assert.ok(moved > 0.3, `${name} moves (${moved})`);
+    assert.ok(seam < moved / 8, `${name} seam ${seam}, moved ${moved}`);
+  }
+  await done(page);
+});
+
+test('pattern speed changes without a jump', async () => {
+  const page = await open('<p>Hi</p>');
+  const r = await page.evaluate(async () => {
+    Calm.setPattern('waves');
+    const slide = () => document.getAnimations().find((a) => a.animationName === 'calm-pattern-slide'), read = () => { const a = slide(), d = a.effect.getTiming().duration; return [d, (a.currentTime % d) / d]; };
+    slide().currentTime = 15000; const before = read(); Calm.setPatternSpeed(3); const fast = read(); Calm.setPatternSpeed(1); const back = read();
+    return { before, fast, back };
+  });
+  assert.equal(Math.round(r.before[0] / r.fast[0]), 3);
+  assert.ok(Math.abs(r.fast[1] - r.before[1]) < 0.01, 'same place when it speeds up');
+  assert.equal(r.back[0], r.before[0]);
+  await done(page);
+});
+
+// ---------- 0.15 basics ----------
+test('fields: the label is the name, the hint and error describe it, and an error marks it invalid', async () => {
+  const page = await open('<label class="calm-field" id="f"><span class="calm-field__label">Due date</span><span class="calm-field__control"><input id="i"></span><span class="calm-field__hint">Day first.</span></label>');
+  const read = () => page.evaluate(() => { const i = document.getElementById('i'), t = (a) => (i.getAttribute(a) || '').split(' ').filter(Boolean).map((x) => document.getElementById(x).textContent).join(' '); return [t('aria-labelledby'), t('aria-describedby'), i.getAttribute('aria-invalid')]; });
+  assert.deepEqual(await read(), ['Due date', 'Day first.', null]);
+  await page.evaluate(() => { const f = document.getElementById('f'); f.setAttribute('data-invalid', ''); f.insertAdjacentHTML('beforeend', '<span class="calm-field__error">February has 28 days.</span>'); });
+  await page.waitForFunction(() => document.getElementById('i').getAttribute('aria-invalid') === 'true');
+  assert.deepEqual(await read(), ['Due date', 'Day first. February has 28 days.', 'true']);
+  assert.equal(await page.evaluate(() => document.querySelector('.calm-field__error').getAttribute('role')), 'alert');
+  await page.evaluate(() => { const f = document.getElementById('f'); f.removeAttribute('data-invalid'); f.querySelector('.calm-field__error').remove(); });
+  await page.waitForFunction(() => !document.getElementById('i').hasAttribute('aria-invalid'));
+  assert.deepEqual(await read(), ['Due date', 'Day first.', null]);
+  await done(page);
+});
+
+test('stepper: buttons, limits, typing and voice', async () => {
+  const page = await open('<div class="calm-stepper" id="s"><input type="number" aria-label="Eggs" min="0" max="3" value="2"></div>');
+  await page.evaluate(() => { window.seen = []; document.getElementById('s').addEventListener('calm:change', (e) => seen.push(e.detail.value)); });
+  const more = page.getByRole('button', { name: 'More Eggs' }), less = page.getByRole('button', { name: 'Less Eggs' });
+  await more.click(); assert.ok(await more.isDisabled());
+  await less.click(); assert.ok(await more.isEnabled());
+  await page.getByLabel('Eggs', { exact: true }).fill('99'); await page.keyboard.press('Tab');
+  assert.equal(await page.getByLabel('Eggs', { exact: true }).inputValue(), '3');
+  await page.evaluate(() => Calm.voice.run('less eggs'));
+  assert.deepEqual(await page.evaluate(() => seen), [3, 2, 3, 2]);
+  await done(page);
+});
+
+test('slider prints its value with the unit; a checkbox ticks by voice', async () => {
+  const page = await open('<div class="calm-slider" data-suffix="%"><div class="calm-slider__head"><label for="d">Dimmer</label><span class="calm-slider__value"></span></div><input id="d" type="range" min="0" max="200" value="50"></div><label class="calm-check"><input type="checkbox" id="m">Milk</label>');
+  const r = () => page.evaluate(() => { const i = document.getElementById('d'); return [document.querySelector('.calm-slider__value').textContent, i.getAttribute('aria-valuetext'), i.style.getPropertyValue('--_p')]; });
+  assert.deepEqual(await r(), ['50%', '50%', '25%']);
+  await page.focus('#d'); await page.keyboard.press('End');
+  assert.deepEqual(await r(), ['200%', '200%', '100%']);
+  await page.evaluate(() => Calm.voice.run('milk'));
+  assert.ok(await page.isChecked('#m'));
+  await done(page);
+});
+
+test('table: sorts from the keyboard, once per press', async () => {
+  const page = await open('<table class="calm-table"><thead><tr><th data-sort="text">Name</th><th data-sort="number">Cost</th></tr></thead><tbody><tr><td>B</td><td>1</td></tr><tr><td>A</td><td>2</td></tr></tbody></table>');
+  await page.evaluate(() => { window.n = 0; document.querySelector('table').addEventListener('calm:sort', () => n++); });
+  await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('td').textContent, document.querySelector('th').getAttribute('aria-sort'), n, document.activeElement.textContent.trim()]), ['A', 'ascending', 1, 'Name']);
+  await done(page);
+});
+
+test('the All menu stays on screen at every phone width', async () => {
+  for (const width of [360, 390, 430, 720]) {
+    const page = await open('<div style="display:flex;justify-content:flex-end;padding:8px"><button class="calm-btn" popovertarget="m">All</button></div><div class="calm-menu" id="m" popover role="menu" data-pointed><a class="calm-menu__item" href="#a">A fairly long place name</a></div>');
+    await page.setViewportSize({ width, height: 800 });
+    await page.click('button'); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const b = document.getElementById('m').getBoundingClientRect(); return [b.left, innerWidth - b.right]; });
+    assert.ok(r[0] >= 7.5 && r[1] >= 7.5, `${width}: ${r}`);
+    await done(page);
+  }
+});
+
+test('a switch that is off, and a good fall, can be read', async () => {
+  const page = await open('<label class="calm-switch"><button class="calm-switch__track" aria-checked="false" aria-label="A"></button></label><span class="calm-stat__delta" data-dir="down" data-good="down">-8%</span>');
+  await page.evaluate(COLOUR);
+  for (const theme of ['light', 'dark']) {
+    const r = await page.evaluate((t) => { document.documentElement.dataset.theme = t; const s = document.querySelector('.calm-switch__track'); return [ratio(ink('line-control'), ink('surface-1')), getComputedStyle(s).boxShadow.includes('inset'), lum(getComputedStyle(document.querySelector('.calm-stat__delta')).color) === ink('gain')]; }, theme);
+    assert.ok(r[0] >= 3 && r[1] && r[2], `${theme} ${r}`);
+  }
+  await done(page);
+});
+
+test('on the Pi nothing is under 18px and controls are finger sized', async () => {
+  const page = await open('<button class="calm-btn">Go</button><span class="calm-caption">a</span><span class="calm-label">b</span><div class="calm-tile"><span class="calm-tile__state">Off</span></div><nav class="calm-bottomnav"><button class="calm-bottomnav__item">Home</button></nav>', { html: 'data-density="kiosk"' });
+  const r = await page.evaluate(() => [Math.min(...[...document.querySelectorAll('body *')].filter((e) => e.textContent.trim() && e.tagName !== 'SCRIPT').map((e) => parseFloat(getComputedStyle(e).fontSize))), document.querySelector('.calm-btn').offsetHeight, document.querySelector('.calm-bottomnav__item').offsetHeight]);
+  assert.ok(r[0] >= 18 && r[1] >= 72 && r[2] >= 72, String(r));
+  await done(page);
 });

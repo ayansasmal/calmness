@@ -13,12 +13,13 @@ Source: `github.com/ayansasmal/calmness`, with packages `@calmness/tokens` and `
 These are the tie-breakers. When two good options compete, the higher principle wins.
 
 1. **Calm before clever.** One accent per screen, grey everywhere else. A screen has at most one primary button. If something needs a second colour to stand out, it probably needs less around it instead.
-2. **Readable from across the room.** Atkinson Hyperlegible Next, 16px body minimum (18px on the Pi), tabular numbers for money, every text pair at 4.5:1 or better in both themes. Off-black on off-white, never pure black on pure white. **Nothing important needs a tap:** on a phone, the numbers in a chart are printed; the tooltip only adds detail.
+2. **Readable from across the room.** Atkinson Hyperlegible Next, 16px body minimum (20px on the Pi, where nothing is under 18px), tabular numbers for money, every text pair at 4.5:1 or better in both themes. Off-black on off-white, never pure black on pure white. **Nothing important needs a tap:** on a phone, the numbers in a chart are printed; the tooltip only adds detail.
 3. **One system, four screens.** Devices change *density*, not design. The same component gets taller targets and more padding on touch and the Pi. It is never redrawn per device.
 4. **Native first, nothing to install.** Built on `<dialog>`, `popover`, `<details>`, scroll-snap, `@starting-style` and View Transitions. The behaviours script has no dependencies, so the same files work in React, plain HTML and the Pi kiosk.
-5. **Motion explains, never decorates.** Animate only to show where something came from or went. Things enter slower than they leave. Only `transform`/`opacity`-type properties move, so the Pi stays at 60fps. Everything respects Reduce Motion.
+5. **Motion explains, never decorates** (the one exception is the slow drift of a background pattern, which people can turn off). Animate only to show where something came from or went. Things enter slower than they leave. Only `transform`/`opacity`-type properties move, so the Pi stays at 60fps. Everything respects Reduce Motion.
 6. **Words are interface.** Verb-first buttons in sentence case ("Cancel subscription", never "OK"), Australian English, and numbers that state their sign (+$120, −$84.12).
-7. **Earn a place in the system.** A pattern joins CALMness when two apps need it. One-off screens stay in their app until then.
+7. **One hero per screen.** The number the screen is about is bigger, and it is the only glass card. Everything else is equal and quiet.
+8. **Earn a place in the system.** A pattern joins CALMness when two apps need it. One-off screens stay in their app until then.
 
 Where these came from: principles as tie-breakers (EightShapes, Smashing), "decide what belongs in the system" (GitHub Primer), content as a first-class layer (Shopify Polaris), tokens as a shared language and exits faster than entrances (Atlassian), multi-brand from one core (as large multi-brand design systems do), 12-step colour roles (Radix).
 
@@ -43,7 +44,7 @@ Every colour comes from a 12-step scale, and each step has one job (adapted from
 | 9–10 | Solid fills: normal, hover |
 | 11–12 | Text: secondary, primary |
 
-**Neutrals** are cool slate (`calm-slate-1…12`). **Semantic aliases** are what components use: `calm-page`, `calm-surface-1` (cards), `calm-surface-2` (popovers, dialogs), `calm-surface-sunken` (wells, tracks), `calm-ink`, `calm-ink-muted`, `calm-ink-faint` (placeholders only), `calm-line-subtle`, `calm-line`, `calm-line-strong`, `calm-focus`.
+**Neutrals** are cool slate (`calm-slate-1…12`). **Semantic aliases** are what components use: `calm-page`, `calm-surface-1` (cards), `calm-surface-2` (popovers, dialogs), `calm-surface-sunken` (wells, tracks), `calm-ink`, `calm-ink-muted`, `calm-ink-faint` (the quietest text: placeholders, section labels), `calm-line-subtle`, `calm-line`, `calm-line-control` (fields, 3:1), `calm-line-strong`, `calm-focus`.
 
 **App accents.** Components only ever read `calm-accent-1…12` and `calm-on-accent`. Set `data-app` on `<html>` (or any container) to re-point them:
 
@@ -56,7 +57,9 @@ Every colour comes from a 12-step scale, and each step has one job (adapted from
 
 **Accent themes (default only).** Two extra themes re-tint the CALMness default, for shared tools that are not one of the apps: **purple** (`calm-iris-*`) and **orange** (`calm-tangerine-*`). Set `data-accent="purple" | "orange"` where there is no `data-app` or `data-app="calm"`, or call `Calm.setAccent('purple')`; `Calm.setAccent(null)` removes it. Inside an app (`fintuition`, `sous`, `pip`) `data-accent` is ignored, so every app keeps exactly one accent. Both pass the same contrast checks. Orange takes dark text on its solid fill in both themes.
 
-**Status**: `calm-success*` (green), `calm-warning*` (amber), `calm-danger*` (red), each as a solid fill, a `-soft` tint and an `-ink` text colour. **Money**: `calm-gain` and `calm-loss`, always paired with ▲/▼ or +/−, so colour is never the only signal.
+**Patterns.** `data-pattern` on `<html>` adds a soft glow and a pattern behind the page, in the app's accent: `contours`, `waves`, `ribbon`, `ridges`, `seigaiha`, `startrails`, `dots`, or `wash` for the glow alone. Off by default, and any app can use any of them: `Calm.setPattern('ridges')`. They drift slowly; `Calm.setPatternMotion(false)` stops them, and so does Reduce Motion. Each is a token (`--calm-pattern-ridges`, `-size`, `-strength`). `data-glass` lets a summary card or the docked menu show it; charts, tables and forms stay solid. See Patterns.
+
+**Status**: `calm-success*` (green), `calm-warning*` (amber), `calm-danger*` (red), each as a solid fill, a `-soft` tint and an `-ink` text colour. **Money**: `calm-gain` and `calm-loss`, always paired with ▲/▼ or +/−, so colour is never the only signal. Colour follows the meaning, the arrow follows the direction: spending that falls is a down arrow in gain (`data-good="down"` on a [Stat](components/Stat.md)).
 
 **Chart palette.** For categories (Fintuition's spending split) use `calm-chart-1…7`, in order: blue, teal, mint, violet, purple, magenta, and slate for "Other". Every pair stays distinct (CIEDE2000 ≥ 10.8) under protanopia, deuteranopia and tritanopia simulation in both themes; every colour is at least 3:1 against `calm-surface-1`; and none sits near the warning amber or the gain/loss colours, so a category never reads as a status. Colour is still never the only signal: label each series, and pair it with its category icon.
 
@@ -125,7 +128,7 @@ CALMness uses one typeface everywhere: **Atkinson Hyperlegible Next**, made by t
 | `calm-caption` | 13 / 18 | metadata, hints |
 | `calm-numeral` | 32 / 36, 600 | money and KPIs (tabular) |
 
-Every style is a CSS shorthand token (`font: var(--calm-title-2)`), with letter-spacing in `--calm-title-2-tracking`. The Pi kiosk density raises body text to 18px and controls to 56px, for reading across a room.
+Every style is a CSS shorthand token (`font: var(--calm-title-2)`), with letter-spacing in `--calm-title-2-tracking`. The Pi kiosk density raises body text to 20px, labels and captions to 18px, and controls to 72px, for reading across a room.
 
 ### Rules
 
@@ -147,7 +150,7 @@ Every style is a CSS shorthand token (`font: var(--calm-title-2)`), with letter-
 |---|---|---|---|---|---|
 | `compact` (default) | 16" MacBook | 34px | 28px | 40px | 15px |
 | `comfortable` (automatic on touch screens) | iPhone, 12.9" iPad | 44px | 44px | 52px | 16px |
-| `kiosk` | 7" Pi, 720×1280 portrait | 56px | 56px | 64px | 18px |
+| `kiosk` | 7" Pi, 720×1280 portrait | 72px | 72px | 80px | 20px |
 
 Add `data-kiosk` on the Pi to hide the cursor, disable text selection and tap highlights, and stop overscroll bounce. `data-night` dims and warms the whole screen.
 
@@ -197,7 +200,7 @@ What moves, and how:
 
 ## Charts
 
-Charts are part of CALMness, not a library on the side: SVG drawn by `calmness.js` (about 30 KB, no dependencies), styled only with tokens, so they follow light/dark and the app accent without re-rendering.
+Charts are part of CALMness, not a library on the side: SVG drawn by `calmness.js` (no dependencies), styled only with tokens, so they follow light/dark and the app accent without re-rendering.
 
 | Type | Use it for |
 |---|---|
@@ -269,7 +272,7 @@ Voice in CALMness is built on accessibility, not beside it. Every visible button
 
 ## Iconography
 
-Lucide (ISC licence), outline, 1.75 stroke, sized at 1.25em by default so icons follow the text size. Write `<i data-icon="train-front"></i>` and the behaviours script swaps in the SVG, or call `Calm.icon('wallet')` for a string. The 50 icons bundled (including finance categories: `shopping-cart`, `utensils`, `car`, `bus`, `credit-card`, `landmark`, `repeat`, `plane`, `camera`, `zap`, `wifi`, `shield`, `gift`, `banknote`) are listed in `Calm.icons`; add more from lucide.dev into `scripts/icons.json`. Icons inherit `currentColor`.
+Lucide (ISC licence), outline, 1.75 stroke, sized at 1.25em by default so icons follow the text size. Write `<i data-icon="train-front"></i>` and the behaviours script swaps in the SVG, or call `Calm.icon('wallet')` for a string. The icons bundled (including finance categories: `shopping-cart`, `utensils`, `car`, `bus`, `credit-card`, `landmark`, `repeat`, `plane`, `camera`, `zap`, `wifi`, `shield`, `gift`, `banknote`) are listed in `Calm.icons`; add more from lucide.dev into `scripts/icons.json`. Icons inherit `currentColor`.
 
 ## Using CALMness
 
@@ -295,7 +298,7 @@ There are two ways in. Both are self-contained: nothing else defines a `--calm-*
 `@calmness/tokens/tokens.css` is the variables alone (no fonts); pair it with `@calmness/css/fonts.css` if you build your own components.
 
 - Components are classes (`calm-btn`, `calm-card`…) plus data attributes for variants (`data-variant`, `data-tone`, `data-size`).
-- The script wires everything on load and watches for new nodes. Its API: `Calm.init(root)`, `Calm.toast({title, body, tone, duration})`, `Calm.transition(fn)`, `Calm.setTheme('light'|'dark'|'auto')`, `Calm.setApp(name)`, `Calm.setAccent('purple'|'orange'|null)`, `Calm.setDensity(name)`, `Calm.icon(name)`.
+- The script wires everything on load and watches for new nodes. Its API: `Calm.init(root)`, `Calm.toast({title, body, tone, duration})`, `Calm.transition(fn)`, `Calm.setTheme('light'|'dark'|'auto')`, `Calm.setApp(name)`, `Calm.setAccent('purple'|'orange'|null)`, `Calm.setPattern(name|null)`, `Calm.setPatternMotion(on)`, `Calm.setPatternSpeed(1)`, `Calm.setDensity(name)`, `Calm.icon(name)`.
 - Components report changes as DOM events: `calm:change`, `calm:select`, `calm:sort`.
 - **React and other renderers.** `calmness.js` changes the DOM: it swaps `<i data-icon>` for SVG and sets `aria-pressed`, `aria-selected` and `aria-checked` on segmented controls, tabs and switches. React would then fight it. So the planned `@calmness/react` wrappers own their state and render icons themselves (`<Icon name="wallet"/>` from the same `icons.json`), and wrap their root in `data-calm-managed`. Anything inside `[data-calm-managed]` is skipped by `calmness.js` entirely, including nodes added later. Outside it (plain HTML, htmx) the script behaves as before.
 - Tooltips (`data-calm-tip`) appear **below** their component and flip above near the bottom of the screen; in the collapsed side nav they appear to the right.
@@ -305,7 +308,7 @@ There are two ways in. Both are self-contained: nothing else defines a `--calm-*
 
 ### Core and candidates
 
-Principle 7 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. The navigation pieces for finding things (other names, not-opened dots, docked All, Suggestions, toast routes) are candidates too: they ship in the core files because they extend the All menu and toasts, but only Fintuition uses them so far, and the [pattern page](https://github.com/ayansasmal/calmness/blob/main/docs/patterns/finding-things.md) says so. **Carousel** stays in the core: Sous's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
+Principle 8 says a pattern joins the system once two apps need it. **Hero, Footer and MediaCard** are website patterns no app uses yet, so they are **candidates**: documented and previewed, but shipped in `calmness.candidates.css`, outside the core stylesheet. Promote one by moving its CSS into the core when a second app adopts it. The navigation pieces for finding things (other names, not-opened dots, docked All, Suggestions, toast routes) are candidates too: they ship in the core files because they extend the All menu and toasts, but only Fintuition uses them so far, and the [pattern page](https://github.com/ayansasmal/calmness/blob/main/docs/patterns/finding-things.md) says so. **Carousel** stays in the core: Sous's tips and Pip's ambient screen both use it, and AmbientPanel depends on it.
 
 ## Scope and what's next
 

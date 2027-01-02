@@ -25,6 +25,7 @@ const MARKERS = {
   pins: ['Calm.pins = {', 'data-pin-copy', 'calm-menu__offer', 'calm-pin__menu', "'pinhome'"],
   sidebar: ['Calm.__sideMenu = ', 'calm-menu__find', 'calm-menu__edge', "'calm:fold'", 'Calm.fold = ', 'calm-menu__grip'],
   board: ['Calm.board = board', 'calm-board__tools', 'calm-board__pick', "'layout'", 'data-board-arrange', "=== 'fill'"],
+  patterns: ['setPattern: setPattern', "'seigaiha'", 'setPatternMotion: setPatternMotion', 'setPatternSpeed: setPatternSpeed', 'patterns: patternList'],
   version: ["version: '" + pkg.version + "'"],
 };
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');

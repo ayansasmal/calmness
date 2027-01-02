@@ -229,7 +229,7 @@
     function arrange(want) {
       if (want === undefined) return on; want = !!want; if (want === on) return on;
       if (held && stop) stop({ type: 'pointercancel' }); var inside = el.contains(doc.activeElement); on = want; el.toggleAttribute('data-arranging', on);
-      if (on) { tools(); if (!learnt && !hint) { hint = doc.createElement('p'); hint.className = 'calm-board__hint'; hint.textContent = 'Drag a card to move it. Press its size to change it.'; el.insertAdjacentElement('beforebegin', hint); lay(); } }
+      if (on) { tools(); if (!learnt && !hint) { hint = doc.createElement('p'); hint.className = 'calm-board__hint'; hint.textContent = el.clientWidth < 640 ? 'Drag the handle to move a card.' : 'Drag a card to move it. Press its size to change it.'; /* sizes are hidden on a narrow board */ el.insertAdjacentElement('beforebegin', hint); lay(); } }
       else { shut(); choose(null); if (hint) { hint.remove(); hint = null; } cards().forEach(function (c) { c.inert = false; if (c.__tool) { c.__tool.remove(); c.__tool = null; } }); if (inside) { var b = [].filter.call(doc.querySelectorAll('[data-board-arrange]'), function (x) { return target(x.getAttribute('data-board-arrange')) === el; })[0]; if (b) b.focus(); } }
       buttons(); emit(el, 'arrange', { on: on }); say(on ? 'Arranging cards' : 'Done arranging'); return on;
     }

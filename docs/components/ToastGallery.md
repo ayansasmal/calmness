@@ -3,6 +3,10 @@
 # ToastGallery
 Every kind of toast at once, drawn in place so they can be compared. In an app they come from `Calm.toast()` (see Toast) and stack at the bottom of the screen.
 
+```js
+Calm.toast({ title: 'Saved 3 purchases', tone: 'success', undo: function () { /* put them back */ } });
+```
+
 | Kind | Tone | Stays? | Actions |
 |---|---|---|---|
 | Confirm | success | 6 s with Undo | Undo |

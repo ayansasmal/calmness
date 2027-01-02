@@ -31,6 +31,7 @@
   .calm-board[data-sizes] .calm-card__head .calm-icon { width: 16px; height: 16px; flex: none; color: var(--calm-ink-faint); }
   .calm-board__figure { display: flex; flex-direction: column; min-width: 0; } .calm-board__figure > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .calm-board__figure > :first-child { font: var(--calm-title-1); font-weight: 700; font-variant-numeric: tabular-nums; } .calm-board__figure > :nth-child(n+2) { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-card[data-hero] .calm-board__figure > :first-child { font: var(--calm-display); font-size: clamp(40px, 5cqi, 56px); line-height: 1.1; font-weight: 700; letter-spacing: var(--calm-display-tracking); font-variant-numeric: tabular-nums; } /* the one number the screen is about */
   .calm-board__chart { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-top: 6px; } .calm-board__chart[hidden], .calm-board [data-when][hidden] { display: none; }
   .calm-board[data-sizes] > [data-size="1x1"] .calm-board__chart { flex: 0 1 40px; margin-top: auto; }
   [data-board-reset][hidden] { display: none; }
@@ -86,6 +87,11 @@
     backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
     border-bottom: 1px solid transparent; transition: border-color var(--calm-dur-base) linear, box-shadow var(--calm-dur-base) linear;
   }
+  /* On a pattern the bar is clear until the page scrolls under it, so the picture has no edge at the top. */
+  [data-pattern] .calm-header:not([data-scrolled]) { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* A whole screen: the bottom bar sits at the bottom even when there is little on the page. */
+  .calm-screen { display: flex; flex-direction: column; min-height: 100dvh; }
+  .calm-screen > main { flex: 1; width: 100%; box-sizing: border-box; }
   .calm-header[data-scrolled] { border-bottom-color: var(--calm-line-subtle); }
   .calm-header .calm-nav { min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
   .calm-header .calm-nav::-webkit-scrollbar { display: none; }
@@ -99,6 +105,7 @@
   @media (max-width: 640px) {
     .calm-header:has(> .calm-header__ask) { height: auto; flex-wrap: wrap; gap: var(--calm-space-2); padding-block: var(--calm-space-2); }
     .calm-header > .calm-header__ask { order: 9; flex: 1 0 100%; max-width: none; }
+    .calm-header[data-lean] > .calm-header__ask { order: 0; flex: 1 1 0; } /* Home and All are in the bottom bar, so the field shares one line with what is left */
   }
 
   /* Top nav (horizontal links with sliding underline) ------------------- */
@@ -195,6 +202,9 @@
   .calm-table tbody tr[aria-selected="true"] { background: var(--calm-accent-2); }
   .calm-table [data-num] { text-align: right; font-variant-numeric: tabular-nums; }
   .calm-table th[data-sort] { cursor: pointer; user-select: none; }
+  .calm-table__sort { display: inline-flex; align-items: center; gap: var(--calm-space-1); height: 100%; min-height: var(--calm-tap); padding: 0; border: 0; border-radius: var(--calm-radius-xs); background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .calm-table__sort:focus-visible .calm-icon { opacity: 1; }
+  @media (hover: none) { .calm-table th[data-sort] .calm-icon { opacity: 0.55; } .calm-table th[aria-sort] .calm-icon { opacity: 1; } }
   .calm-table th[data-sort] .calm-icon { width: 14px; height: 14px; vertical-align: -2px; opacity: 0; transition: opacity var(--calm-dur-fast) linear, rotate var(--calm-dur-base) var(--calm-ease-out); }
   .calm-table th[data-sort]:hover .calm-icon, .calm-table th[aria-sort] .calm-icon { opacity: 1; }
   .calm-table th[aria-sort="descending"] .calm-icon { rotate: 180deg; }
@@ -259,10 +269,10 @@
      words appear in the box live, and the end button switches between voice and keyboard. */
   .calm-search {
     display: flex; align-items: center; gap: var(--calm-space-2); min-height: var(--calm-control-h); padding: 0 var(--calm-space-1) 0 var(--calm-space-3);
-    border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); color: var(--calm-ink);
+    border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); color: var(--calm-ink);
     transition: border-color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-fast) linear;
   }
-  .calm-search:focus-within, .calm-search[data-listening] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-search:focus-within, .calm-search[data-listening] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
   .calm-search > .calm-icon:first-child { width: 18px; height: 18px; flex: none; color: var(--calm-ink-faint); }
   .calm-search__input { flex: 1; min-width: 0; height: 100%; min-height: calc(var(--calm-control-h) - 2px); border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }
   .calm-search__input::placeholder { color: var(--calm-ink-faint); }
@@ -328,7 +338,7 @@
   .calm-combo__lead .calm-icon { width: 18px; height: 18px; color: var(--calm-ink-muted); }
   .calm-combo__toggle { display: grid; place-items: center; border: 0; background: none; padding: 0; color: var(--calm-ink-muted); cursor: pointer; }
   .calm-combo__toggle .calm-icon { width: 16px; height: 16px; transition: rotate var(--calm-dur-base) var(--calm-ease-out); }
-  .calm-combo[data-open] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-combo[data-open] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
   .calm-combo[data-open] .calm-combo__toggle .calm-icon { rotate: 180deg; }
   .calm-combo[data-sheet-mode] { cursor: pointer; }
   .calm-combo__pop {

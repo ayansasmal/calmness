@@ -3,6 +3,11 @@
 # ChartPalette
 Seven colours for categories in charts: Fintuition's spending split, budgets by category, anything where series are named rather than ranked.
 
+```html
+<span class="calm-meter__dot" style="--_c: var(--calm-chart-1)"></span> Groceries
+<span class="calm-meter__dot" style="--_c: var(--calm-chart-2)"></span> Transport
+```
+
 | Token | Light | Dark | Name |
 |---|---|---|---|
 | `calm-chart-1` | #6593cc | #a4ceff | blue |

@@ -14,16 +14,18 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 
 | Path | What |
 |---|---|
-| `packages/tokens/tokens.json` | **Source of truth** — W3C DTCG tokens: 175 colours (incl. the 7-colour chart palette) (light + dark), spacing, radius, shadow, duration, easing, type |
+| `packages/tokens/tokens.json` | **Source of truth** — W3C DTCG tokens: colours in light and dark (with the 7-colour chart palette), background patterns, glass, spacing, radius, shadow, duration, easing, type |
 | `packages/tokens/dist/` | Generated `tokens.css` (CSS variables, `--calm-*`) and `tokens.ts` |
-| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`) and pins (`calmness-pins.js`), joined into `dist/calmness.js` |
+| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`, `calmness-pattern.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`) and pins (`calmness-pins.js`), joined into `dist/calmness.js` |
 | `packages/css/dist/` | `calmness.css` (fonts + tokens + core components, self-contained), `calmness.candidates.css` (Hero, Footer, MediaCard), `calmness.components.css` (components only), `fonts.css`, `calmness.js` |
 | `packages/css/fonts/` | Atkinson Hyperlegible Next, Source Sans 3, Nunito (all SIL OFL 1.1) |
-| `demo/index.html` | Every component, with live app / theme / density switches |
+| `demo/index.html` | Every component, with live app / accent / pattern / theme / density switches |
+| `demo/wide.html` | Fintuition's dashboard: one hero, a pattern, a folding sidebar, cards you can arrange |
 | `demo/mockups.html` | Fintuition (MacBook), Sous (iPhone), Home (iPad) and Pip (Pi) mockups |
 | `demo/pip-kiosk.html` | The Pi kiosk screen at 720×1280 |
+| `docs/getting-started.md` | A whole page to copy |
 | `docs/README-design-system.md` | The brand book: principles, voice, colour, type, density, motion |
-| `docs/components/*.md` | Guidelines for each of the 45 components (42 core incl. 7 charts and foundations, 3 candidates) |
+| `docs/components/*.md` | Every component: when to use it, markup to copy, behaviour |
 | `docs/reference.md` | The research, standards and judgement calls behind the design |
 | `scripts/` | Colour scale generator (OKLCH), token builder, build |
 
@@ -36,14 +38,15 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 <script src="packages/css/dist/calmness.js"></script> <!-- no dependencies, auto-initialises -->
 ```
 
-Three attributes do the heavy lifting, on `<html>` or any container:
+These attributes do the heavy lifting, on `<html>` or any container:
 
 - `data-app` — re-points `--calm-accent-1…12` (indigo, tide, sage, ember)
 - `data-accent` — `purple` or `orange`; re-tints the CALMness default only (ignored inside an app, so each app keeps one accent)
+- `data-pattern` — a background pattern in the app's accent (`waves`, `ridges`, `contours`, `ribbon`, `seigaiha`, `startrails`, `dots`, or `wash`); off by default. See [Patterns](docs/components/Patterns.md)
 - `data-density` — `compact` (MacBook, default), `comfortable` (iPhone/iPad, automatic on touch), `kiosk` (Pi)
 - `data-theme` — `light` / `dark`; omit to follow the OS. Add `data-kiosk` on the Pi to hide the cursor.
 
-JS API (`window.Calm`): `init(root)`, `toast({title, body, tone, duration})`, `transition(fn)`, `setTheme()`, `setApp()`, `setAccent()`, `setDensity()`, `icon(name)`. Components emit `calm:change`, `calm:select`, `calm:sort`.
+JS API (`window.Calm`): `init(root)`, `toast({title, body, tone, duration})`, `transition(fn)`, `setTheme()`, `setApp()`, `setAccent()`, `setPattern()`, `setPatternMotion()`, `setPatternSpeed()`, `setDensity()`, `icon(name)`. Components emit `calm:change`, `calm:select`, `calm:sort`.
 
 Charts: `Calm.chart(el, { type, data, options })` draws line, area, bar (grouped, stacked, combo, horizontal), donut, pie, sparkline, gauge, heatmap and scatter charts in SVG, with tooltips, legend toggles, keyboard scrubbing and live `push()`. Colours: `--calm-chart-1…7` (colour-blind safe, 3:1 on cards, clear of warning and gain/loss). See the Charts section of `docs/README-design-system.md`.
 
@@ -71,7 +74,8 @@ npm test           # behaviour tests in Chrome
 4. Native first, nothing to install — dialog, popover, details, scroll-snap, View Transitions.
 5. Motion explains, never decorates — enter slower than you leave; honour Reduce Motion.
 6. Words are interface — verbs first, sentence case, signed numbers.
-7. Earn a place in the system — a pattern joins when two apps need it.
+7. One hero per screen.
+8. Earn a place in the system — a pattern joins when two apps need it.
 
 Full detail in `docs/README-design-system.md`.
 

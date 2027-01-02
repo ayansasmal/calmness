@@ -74,13 +74,23 @@
     --calm-body-size: 16px;
   }
   [data-density="kiosk"] {                   /* Pi 7" portrait, read from across a room */
-    --calm-control-h: 56px;
-    --calm-control-px: 20px;
-    --calm-tap: 56px;
-    --calm-row-h: 64px;
+    --calm-control-h: 72px;
+    --calm-control-px: 24px;
+    --calm-tap: 72px;
+    --calm-row-h: 80px;
     --calm-gap: var(--calm-space-5);
     --calm-card-pad: var(--calm-space-6);
-    --calm-body-size: 18px;
+    --calm-body-size: 20px;
+    /* A 7" 720 x 1280 screen has about 210 pixels to the inch, so the small styles grow most: nothing below 18px. */
+    --calm-label: 600 18px/22px var(--calm-font-sans);
+    --calm-caption: 400 18px/24px var(--calm-font-sans);
+    --calm-callout: 400 19px/26px var(--calm-font-sans);
+    --calm-body: 400 20px/30px var(--calm-font-sans);
+    --calm-body-strong: 600 20px/30px var(--calm-font-sans);
+    --calm-title-3: 600 24px/30px var(--calm-font-sans);
+    --calm-title-2: 600 30px/36px var(--calm-font-sans);
+    --calm-title-1: 600 38px/44px var(--calm-font-sans);
+    --calm-numeral: 600 44px/48px var(--calm-font-sans);
   }
   @media (pointer: coarse) {
     :root:not([data-density]) {
@@ -140,36 +150,92 @@
   .calm-field__control {
     display: flex; align-items: center; gap: var(--calm-space-2);
     height: var(--calm-control-h); padding: 0 var(--calm-control-px);
-    background: var(--calm-surface-1); border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm);
+    background: var(--calm-surface-1); border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm);
     transition: border-color var(--calm-dur-instant) linear, box-shadow var(--calm-dur-fast) var(--calm-ease-out);
   }
-  .calm-field__control:hover { border-color: var(--calm-line-strong); }
-  .calm-field__control:focus-within { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
-  .calm-field[data-invalid] .calm-field__control { border-color: var(--calm-red-8); }
+  .calm-field__control:hover { border-color: var(--calm-ink-muted); }
+  .calm-field__control:focus-within { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-field[data-invalid] .calm-field__control { border-color: var(--calm-danger-ink); }
   .calm-field__control > input, .calm-field__control > select {
     flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--calm-body-size);
   }
   .calm-field__control > input::placeholder { color: var(--calm-ink-faint); }
   .calm-field__control > select { appearance: none; cursor: pointer; }
   .calm-field__affix { color: var(--calm-ink-muted); display: inline-flex; }
+  /* Long text: the same box, as tall as its text. */
+  .calm-field__control:has(> textarea) { height: auto; align-items: flex-start; padding: 0; }
+  .calm-field__control > textarea {
+    flex: 1; min-width: 0; min-height: calc(var(--calm-control-h) * 2.4); max-height: 50vh; padding: var(--calm-space-2) var(--calm-control-px); resize: vertical; field-sizing: content;
+    border: 0; outline: 0; background: transparent; font-size: var(--calm-body-size); line-height: 1.5;
+  }
+  .calm-field__control > textarea::placeholder { color: var(--calm-ink-faint); }
+
+  /* Checkbox & radio: native inputs, drawn in the accent. The whole row is the target. */
+  .calm-check { display: inline-flex; align-items: center; gap: var(--calm-space-3); min-height: var(--calm-tap); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .calm-check > input {
+    --_s: max(20px, calc(var(--calm-control-h) * 0.5)); appearance: none; flex: none; display: grid; place-items: center; width: var(--_s); height: var(--_s); margin: 0; cursor: inherit;
+    border: 1.5px solid var(--calm-line-control); border-radius: var(--calm-radius-xs); background: var(--calm-surface-1);
+    transition: background-color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear;
+  }
+  .calm-check > input[type="radio"] { border-radius: var(--calm-radius-full); }
+  .calm-check:hover > input:not(:disabled) { border-color: var(--calm-ink-muted); }
+  .calm-check > input::after {
+    content: ""; width: 72%; height: 72%; background: var(--calm-on-accent); scale: 0; transition: scale var(--calm-dur-fast) var(--calm-ease-out);
+    clip-path: polygon(14% 50%, 4% 62%, 38% 94%, 98% 20%, 86% 10%, 37% 70%);
+  }
+  .calm-check > input[type="radio"]::after { width: 42%; height: 42%; clip-path: circle(50%); }
+  .calm-check > input:indeterminate::after { clip-path: inset(42% 12% round 2px); }
+  .calm-check > input:checked, .calm-check > input[type="checkbox"]:indeterminate { background: var(--calm-accent-9); border-color: var(--calm-accent-9); }
+  .calm-check > input:checked::after, .calm-check > input[type="checkbox"]:indeterminate::after { scale: 1; }
+  .calm-check[data-done]:has(> input:checked) { color: var(--calm-ink-muted); text-decoration: line-through; }
+  .calm-checks { display: flex; flex-direction: column; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .calm-checks > legend { padding: 0; margin-bottom: var(--calm-space-1); font: var(--calm-label); letter-spacing: var(--calm-label-tracking); }
+
+  /* Slider: a native range. --_p is how full it is, kept up to date by the script. */
+  .calm-slider { display: flex; flex-direction: column; min-width: 0; }
+  .calm-slider__head { display: flex; justify-content: space-between; gap: var(--calm-space-3); font: var(--calm-label); }
+  .calm-slider__value { font-variant-numeric: tabular-nums; color: var(--calm-ink-muted); }
+  .calm-slider input[type="range"] {
+    --_k: max(20px, calc(var(--calm-control-h) * 0.55)); appearance: none; width: 100%; height: max(var(--calm-control-h), 28px); margin: 0; background: transparent; cursor: pointer; border-radius: var(--calm-radius-sm);
+  }
+  .calm-slider input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--calm-accent-9) var(--_p, 50%), var(--calm-line-control) var(--_p, 50%)); }
+  .calm-slider input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--calm-line-control); }
+  .calm-slider input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--calm-accent-9); }
+  .calm-slider input::-webkit-slider-thumb { appearance: none; width: var(--_k); height: var(--_k); margin-top: calc((8px - var(--_k)) / 2); border: 2px solid var(--calm-surface-2); border-radius: 50%; background: var(--calm-accent-9); box-shadow: var(--calm-shadow-2); }
+  .calm-slider input::-moz-range-thumb { box-sizing: border-box; width: var(--_k); height: var(--_k); border: 2px solid var(--calm-surface-2); border-radius: 50%; background: var(--calm-accent-9); box-shadow: var(--calm-shadow-2); }
+
+  /* Stepper: minus, a number you can also type, plus. */
+  .calm-stepper { display: inline-flex; align-self: flex-start; align-items: stretch; height: max(var(--calm-control-h), var(--calm-tap)); border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); }
+  .calm-stepper:focus-within { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-stepper > button { display: grid; place-items: center; width: max(var(--calm-control-h), var(--calm-tap)); padding: 0; border: 0; border-radius: inherit; background: none; color: var(--calm-accent-11); cursor: pointer; }
+  .calm-stepper > button:hover:not(:disabled) { background: var(--calm-fill-hover); }
+  .calm-stepper > input { width: 3.2em; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; text-align: center; font-size: var(--calm-body-size); font-weight: 600; font-variant-numeric: tabular-nums; appearance: textfield; }
+  .calm-stepper > input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+  /* Anything switched off by the app looks it, the same way everywhere. */
+  :is(.calm-field__control, .calm-search):has(> :is(input, select, textarea):disabled), .calm-stepper:has(> input:disabled) { opacity: 0.55; background: var(--calm-surface-sunken); cursor: not-allowed; }
+  .calm-field__control > :is(input, select, textarea):disabled { cursor: not-allowed; }
+  :is(.calm-check, .calm-switch, .calm-slider):has(> :disabled) { opacity: 0.55; cursor: not-allowed; }
+  :is(.calm-switch__track, .calm-seg__opt, .calm-tile, .calm-stepper > button, .calm-slider input):disabled { cursor: not-allowed; }
+  :is(.calm-seg__opt, .calm-tile, .calm-stepper > button):disabled { opacity: 0.55; }
 
   /* Switch -------------------------------------------------------------- */
   .calm-switch { display: inline-flex; align-items: center; gap: var(--calm-space-3); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .calm-switch__track {
     --_w: calc(var(--calm-control-h) * 1.3); --_h: calc(var(--calm-control-h) * 0.7);
     position: relative; width: var(--_w); height: var(--_h); flex: none; padding: 0;
-    border: 0; border-radius: var(--calm-radius-full); background: var(--calm-slate-6); cursor: pointer;
-    transition: background-color var(--calm-dur-fast) linear;
+    border: 0; border-radius: var(--calm-radius-full); background: var(--calm-surface-sunken); box-shadow: inset 0 0 0 1.5px var(--calm-line-control); cursor: pointer;
+    transition: background-color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-fast) linear;
   }
   .calm-switch__track::after {
     content: ""; position: absolute; top: 3px; left: 3px;
     width: calc(var(--_h) - 6px); height: calc(var(--_h) - 6px); border-radius: var(--calm-radius-full);
-    background: #ffffff; box-shadow: var(--calm-shadow-1);
-    transition: translate var(--calm-dur-base) var(--calm-ease-spring), width var(--calm-dur-fast) var(--calm-ease-out);
+    background: var(--calm-line-control);
+    transition: background-color var(--calm-dur-fast) linear, translate var(--calm-dur-base) var(--calm-ease-spring), width var(--calm-dur-fast) var(--calm-ease-out);
   }
   .calm-switch__track:active::after { width: calc(var(--_h) + 2px); }
-  .calm-switch__track[aria-checked="true"] { background: var(--calm-accent-9); }
-  .calm-switch__track[aria-checked="true"]::after { translate: calc(var(--_w) - var(--_h)) 0; }
+  .calm-switch__track[aria-checked="true"] { background: var(--calm-accent-9); box-shadow: none; }
+  .calm-switch__track[aria-checked="true"]::after { background: var(--calm-on-accent); translate: calc(var(--_w) - var(--_h)) 0; }
   .calm-switch__track[aria-checked="true"]:active::after { translate: calc(var(--_w) - var(--_h) - 8px) 0; }
 
   /* Segmented control & tabs share a sliding indicator ------------------ */
@@ -236,10 +302,16 @@
   .calm-stat { display: flex; flex-direction: column; gap: var(--calm-space-1); min-width: 0; container-type: inline-size; }
   .calm-stat__label { font: var(--calm-label); color: var(--calm-ink-muted); letter-spacing: var(--calm-label-tracking); }
   .calm-stat__value { font: var(--calm-numeral); font-size: clamp(22px, 15cqi, 32px); letter-spacing: var(--calm-numeral-tracking); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* The one number the screen is about. */
+  .calm-stat[data-size="lg"] .calm-stat__value { font: var(--calm-display); font-size: clamp(40px, 18cqi, 64px); line-height: 1.05; letter-spacing: var(--calm-display-tracking); font-variant-numeric: tabular-nums; }
   .calm-stat[data-size="sm"] .calm-stat__value { font: var(--calm-title-2); font-variant-numeric: tabular-nums; }
   .calm-stat__delta { display: inline-flex; align-items: center; gap: 2px; font: var(--calm-label); font-variant-numeric: tabular-nums; }
   .calm-stat__delta[data-dir="up"] { color: var(--calm-gain); }
   .calm-stat__delta[data-dir="down"] { color: var(--calm-loss); }
+  /* data-good says which way is good news. The arrow shows the direction, the colour shows the meaning. */
+  .calm-stat__delta[data-good="down"][data-dir="down"] { color: var(--calm-gain); }
+  .calm-stat__delta[data-good="down"][data-dir="up"] { color: var(--calm-loss); }
+  .calm-stat__delta[data-good="none"] { color: var(--calm-ink-muted); }
   .calm-stat__delta[data-dir="flat"] { color: var(--calm-ink-muted); }
   .calm-stat__delta .calm-icon { width: 14px; height: 14px; stroke-width: 2.25; }
 
@@ -467,7 +539,7 @@
   .calm-calendar__foot { display: flex; justify-content: space-between; padding-top: var(--calm-space-1); border-top: 1px solid var(--calm-line-subtle); }
   .calm-field__control:has(input[data-calm-date]) { cursor: pointer; }
   .calm-field__control:has(input[data-calm-date]) input { cursor: pointer; }
-  .calm-field__control[data-open] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
+  .calm-field__control[data-open] { border-color: var(--calm-focus); box-shadow: 0 0 0 3px var(--calm-accent-4); }
 
   /* Toast ----------------------------------------------------------------- */
   .calm-toaster {

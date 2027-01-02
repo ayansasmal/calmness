@@ -15,7 +15,10 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 
 | Component | What it is |
 | --- | --- |
-| [TextField](TextField.md) | Label above, control, then a hint or an error: the same stack for text inputs and native selects. |
+| [TextField](TextField.md) | Label above, control, then a hint or an error: the same stack for text inputs, long text and native selects. |
+| [Checkbox](Checkbox.md) | Tick one or more things, or pick exactly one with radios. |
+| [Slider](Slider.md) | A value on a range where close is good enough, with the number always printed. |
+| [Stepper](Stepper.md) | A small whole number with minus and plus, which can also be typed. |
 | [Switch](Switch.md) | An instant on/off setting. |
 | [SegmentedControl](SegmentedControl.md) | Two to five mutually exclusive views or modes, with a thumb that glides between them (calm-dur-base, calm-ease-in-out). |
 | [DatePicker](DatePicker.md) | A calendar that opens from a TextField (<input data-calm-date>), or sits inline (<div class="calm-calendar" data-inline>). |
@@ -105,6 +108,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | Component | What it is |
 | --- | --- |
 | [AppAccents](AppAccents.md) | Every app shares the same components and swaps one accent: set data-app on <html> (or any container) and --calm-accent-1…12 plus --calm-on-accent re-point. |
+| [Patterns](Patterns.md) | Backgrounds in the app's accent: data-pattern on <html>, and data-glass for a card that shows them. |
 | [ChartPalette](ChartPalette.md) | Seven colours for categories in charts: Fintuition's spending split, budgets by category, anything where series are named rather than ranked. |
 | [Density](Density.md) | One attribute per device changes control heights, tap targets, row heights, card padding and body size together. |
 
