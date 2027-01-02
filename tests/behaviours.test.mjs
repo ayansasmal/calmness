@@ -807,7 +807,7 @@ const SIDE = (attr = '', pins = 'tx groceries recurring') => PINS(`data-dock-at=
   m.addEventListener('calm:fold', (e) => folds.push(e.detail.folded));
   m.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); went.push(a.getAttribute('href')); m.querySelectorAll('[aria-current]').forEach((x) => x.removeAttribute('aria-current')); const it = m.querySelector('.calm-menu__item[href="' + a.getAttribute('href') + '"]:not([data-pin-copy])'); if (it) it.setAttribute('aria-current', 'page'); }); });</script>`;
 const menuState = (page) => page.evaluate(() => { const m = document.getElementById('all'); return [m.hasAttribute('data-folded'), m.hasAttribute('data-over'), m.offsetWidth, parseFloat(getComputedStyle(document.body).paddingLeft)]; });
-const spots = (page) => page.evaluate(() => [...document.querySelectorAll('#all .calm-menu__spots .calm-menu__place')].map((p) => p.textContent.trim() + (p.hasAttribute('aria-current') ? '*' : '')));
+const spots = (page) => page.evaluate(() => [...document.querySelectorAll('#all .calm-menu__body > .calm-menu__item')].filter((p) => p.offsetParent && (p.hasAttribute('data-pin-copy') || p.hasAttribute('data-here'))).map((p) => (p.querySelector('.calm-menu__at') || p.querySelector('.calm-menu__label')).textContent.trim() + (p.hasAttribute('aria-current') || p.hasAttribute('data-here') ? '*' : '')));
 const isState = (page, folded, over = false) => page.waitForFunction(([f, o]) => { const m = document.getElementById('all'); return m.hasAttribute('data-folded') === f && m.hasAttribute('data-over') === o && !document.documentElement.hasAttribute('data-calm-folding'); }, [folded, over]);
 
 test('sidebar: the app icon and name go Home; the arrow folds and opens it and says so once', async () => {
@@ -816,9 +816,9 @@ test('sidebar: the app icon and name go Home; the arrow folds and opens it and s
   assert.equal(await page.locator('#all .calm-menu__brand').innerText(), 'L\nLedger');
   await page.getByRole('link', { name: 'Ledger, Home' }).click(); assert.deepEqual(await page.evaluate(() => went), ['#home']);
   await page.getByRole('button', { name: 'Fold sidebar' }).click(); await isState(page, true);
-  assert.deepEqual(await menuState(page), [true, false, 88, 88]); assert.equal(await page.locator('#all').getAttribute('data-fold'), 'folded');
+  assert.deepEqual(await menuState(page), [true, false, 80, 80]); assert.equal(await page.locator('#all').getAttribute('data-fold'), 'folded');
   assert.equal(await page.evaluate(() => document.activeElement.className), 'calm-menu__edge');
-  const edge = await page.locator('.calm-menu__edge').boundingBox(); assert.ok(Math.abs(edge.y + 14 - 450) < 2 && Math.abs(edge.x + 14 - 88) < 2, 'halfway down the edge');
+  const edge = await page.locator('.calm-menu__edge').boundingBox(); assert.ok(Math.abs(edge.y + 14 - 450) < 2 && Math.abs(edge.x + 14 - 80) < 2, 'halfway down the edge');
   await page.keyboard.press('Enter'); await isState(page, false);
   const arrow = await page.getByRole('button', { name: 'Fold sidebar' }).boundingBox(); assert.ok(arrow.y < 20, 'at the top when open');
   assert.deepEqual(await page.evaluate(() => folds), [true, false]);
@@ -838,16 +838,25 @@ test('sidebar: left alone it is folded below data-open-at and open above; a choi
   await done(page);
 });
 
-test('sidebar: folded, the strip shows pins with names and the page you are on; a place opens once', async () => {
+test('sidebar: folded, every icon keeps its place and its name; a place opens once; the All row names where you are', async () => {
   const page = await open(SIDE('data-fold="folded"').replace('data-pin-id="tx">', 'data-pin-id="tx"><i data-icon="receipt"></i>'));
   assert.deepEqual(await spots(page), ['Transactions', 'Groceries', 'Recurring']);
-  assert.equal(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = Calm.icon('receipt'); return document.querySelector('#all .calm-menu__place[href="#tx"] svg').innerHTML === d.firstChild.innerHTML; }), true, 'its own icon, not the pin');
-  await page.locator('.calm-menu__place', { hasText: 'Groceries' }).click(); await page.waitForTimeout(40);
+const icons = () => page.evaluate(() => [...document.querySelectorAll('#all .calm-menu__home > :first-child, #all .calm-menu__body > .calm-menu__item > svg:first-child')].filter((i) => i.getBoundingClientRect().width).map((i) => { const r = i.getBoundingClientRect(); return [Math.round((r.left + r.width / 2) * 10) / 10, Math.round((r.top + r.height / 2) * 10) / 10]; }));
+  const search = () => page.evaluate(() => { const r = [...document.querySelectorAll('#all .calm-menu__find svg, #all .calm-search > svg')].find((i) => getComputedStyle(i).visibility !== 'hidden' && i.getBoundingClientRect().width).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  for (const size of ['compact', 'comfortable']) {
+    await page.evaluate((d) => { document.documentElement.dataset.density = d; Calm.fold('#all', true); }, size); const shut = [await icons(), await search()];
+    await page.evaluate(() => Calm.fold('#all', false)); assert.deepEqual([await icons(), await search()], shut, size); assert.ok(shut[0].length > 3 && shut[0].every((p) => p[0] === 40), 'one line of icons');
+    await page.evaluate(() => Calm.fold('#all', true));
+  }
+  assert.equal(await page.locator('#all [data-pin-copy][href="#tx"]').getAttribute('title'), 'Transactions'); assert.equal(await page.getByRole('button', { name: 'All 6 categories' }).count(), 1, 'the dots keep their full name');
+  await page.locator('#all [data-pin-copy][href="#groceries"]').click(); await page.waitForTimeout(40);
   assert.deepEqual(await page.evaluate(() => went), ['#groceries']); assert.deepEqual(await spots(page), ['Transactions', 'Groceries*', 'Recurring']);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Groceries', 'focus stays');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')), '#groceries', 'focus stays');
   await page.evaluate(() => { const m = document.getElementById('all'); m.querySelectorAll('[aria-current]').forEach((x) => x.removeAttribute('aria-current')); m.querySelector('[href="#gifts"]').setAttribute('aria-current', 'page'); }); await page.waitForTimeout(40);
   assert.deepEqual(await spots(page), ['Transactions', 'Groceries', 'Recurring', 'Gifts*']);
-  await page.evaluate(() => Calm.pins.set(['gifts'])); assert.deepEqual(await spots(page), ['Gifts*']);
+  await page.locator('#all .calm-menu__more[data-here]').click(); await isState(page, false, true); assert.notEqual(await page.locator('#all').getAttribute('data-level'), null, 'slides out at that section');
+  await page.keyboard.press('Escape'); if (await page.evaluate(() => document.getElementById('all').hasAttribute('data-over'))) await page.keyboard.press('Escape'); await isState(page, true);
+  await page.locator('#all [data-pin-copy][href="#tx"]').focus(); await page.keyboard.type('cof'); await isState(page, false, true); assert.equal(await page.inputValue('#all .calm-search__input'), 'cof', 'typing searches');
   await done(page);
 });
 
@@ -857,7 +866,7 @@ test('sidebar: search while folded slides over, the page does not move, and it f
   const find = page.locator('.calm-menu__find'); await find.click(); await isState(page, false, true);
   assert.equal(await left(), at); assert.equal(await find.getAttribute('aria-expanded'), 'true');
   await page.keyboard.type('cof'); await page.keyboard.press('Enter'); await isState(page, true);
-  assert.deepEqual(await page.evaluate(() => went), ['#coffee']); assert.deepEqual((await spots(page)).at(-1), 'Coffee*'); assert.equal(await page.inputValue('#all .calm-search__input'), '');
+  assert.deepEqual(await page.evaluate(() => went), ['#coffee']); assert.equal(await page.locator('#all .calm-menu__item[href="#coffee"]:visible').getAttribute('aria-current'), 'page'); assert.equal(await page.inputValue('#all .calm-search__input'), '');
   await find.click(); await page.keyboard.press('Escape'); await isState(page, true); assert.equal(await page.evaluate(() => document.activeElement.classList.contains('calm-menu__find')), true);
   await find.click(); await page.mouse.click(700, 500); await isState(page, true);
   assert.deepEqual(await page.evaluate(() => folds), [], 'looking something up is not a choice to remember');
@@ -877,7 +886,7 @@ test('sidebar: it returns to the first level after a place opens, and the All ro
   await done(page);
 });
 
-const dragBy = async (page, loc, rows) => { const b = await loc.boundingBox(); const x = b.x + Math.min(60, b.width / 2), y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 8); await page.mouse.move(x, y + rows * b.height, { steps: 8 }); await page.waitForTimeout(50); await page.mouse.up(); await page.waitForTimeout(260); };
+const dragBy = async (page, loc, rows) => { const b = await loc.boundingBox(); const x = b.x + Math.min(60, b.width / 2), y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 8); await page.mouse.move(x, y + rows * 44, { steps: 8 }); await page.waitForTimeout(50); await page.mouse.up(); await page.waitForTimeout(260); };
 
 test('pins: a mouse drags a pin to a new place, it does not open, and Undo puts it back', async () => {
   const page = await open(SIDE('data-fold')); await recordPins(page);

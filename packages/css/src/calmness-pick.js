@@ -170,6 +170,10 @@
     it.insertBefore(l, texts[0]); texts.forEach(function (n) { n.remove(); });
     return l;
   }
+  /** An "All…" row. The dots and "More" only show in a sidebar that folds. */
+  Calm.__moreRow = function (row, text) {
+    row.innerHTML = '<svg class="calm-menu__dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="calm-menu__label">' + esc(text) + '</span><span class="calm-menu__short" data-calm-short="More" aria-hidden="true"></span>' + Calm.icon('chevron-right');
+  };
   function initNavMenu(m) {
     if (!once(m, 'nav')) return;
     var body = m.querySelector(':scope > .calm-menu__body');
@@ -202,7 +206,7 @@
       var more = doc.createElement('button'); more.type = 'button';
       more.className = 'calm-menu__item calm-menu__more'; more.setAttribute('role', 'menuitem'); more.setAttribute('data-keep-open', '');
       more.setAttribute('aria-haspopup', 'menu');
-      more.innerHTML = '<span class="calm-menu__label">' + esc(s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase())) + '</span>' + Calm.icon('chevron-right');
+      Calm.__moreRow(more, s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase()));
       more.addEventListener('click', function () { openLevel(s); });
       s.items[s.items.length - 1].insertAdjacentElement('afterend', more);
       more.setAttribute('data-section', id);
@@ -312,7 +316,7 @@
     });
     m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
     // Pinned section: data-pins (calmness-pins.js)
-    var nav = { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition, field: field, top: toTop, changed: null, opened: null };
+    var nav = { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition, field: field, head: head, top: toTop, changed: null, opened: null };
     if (m.hasAttribute('data-pins') && Calm.__pinMenu) Calm.__pinMenu(m, nav);
     /** Back to the first level with an empty search: where the menu rests. */
     function toTop() {

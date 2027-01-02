@@ -77,7 +77,7 @@
       section.items = list.map(find).filter(Boolean).map(copy);
       var cut = section.items.length > max + 1 ? max : Infinity; // hiding just one isn't worth a level
       section.items.forEach(function (it, i) { if (i >= cut) it.setAttribute('data-overflow', ''); if (deep) it.setAttribute('data-in-level', ''); body.insertBefore(it, more); });
-      more.innerHTML = '<span class="calm-menu__label">All ' + section.items.length + ' pins</span>' + Calm.icon('chevron-right');
+      Calm.__moreRow(more, 'All ' + section.items.length + ' pins');
       more.hidden = cut === Infinity; title.hidden = !section.items.length; hint.hidden = !!section.items.length;
       var it = offered && !has(offered) ? find(offered) : null;
       offer.hidden = !it; if (it) { offer.firstChild.innerHTML = 'You open <b>' + esc(it.__label) + '</b> often'; offer.children[1].setAttribute('aria-label', 'Pin ' + it.__label); }
@@ -121,7 +121,7 @@
       if (c.__tools || !has(idOf(c))) return;
       var t = c.__tools = doc.createElement('div'); t.className = 'calm-menu__sort'; t.__row = c;
       t.innerHTML = '<div><button type="button" class="calm-menu__grip" aria-label="Move ' + esc(c.__label) + '" title="Drag to move, or press for arrows">' + GRIP + '</button></div>';
-      t.firstChild.style.height = c.offsetHeight ? c.offsetHeight + 'px' : ''; c.setAttribute('data-sortable', ''); c.insertAdjacentElement('afterend', t);
+      if (!el.hasAttribute('data-docked') || !el.hasAttribute('data-fold')) t.firstChild.style.height = c.offsetHeight ? c.offsetHeight + 'px' : ''; c.setAttribute('data-sortable', ''); c.insertAdjacentElement('afterend', t);
     }
     function dropTools() { chosen = null; section.items.forEach(function (c) { if (c.__tools) c.__tools.remove(); c.__tools = null; c.removeAttribute('data-sortable'); c.removeAttribute('data-chosen'); }); }
     function shown() { return section.items.filter(function (c) { return has(idOf(c)) && c.offsetParent; }); }
@@ -180,13 +180,13 @@
       // Without the handle only a mouse drags: on touch that movement is a scroll.
       if (!c || held || e.button || (!t && (e.pointerType !== 'mouse' || e.target.closest('.calm-menu__pinbtn'))) || !has(idOf(c))) return;
       var all = shown(), from = all.indexOf(c), to = from, h = c.offsetHeight, k = c.getBoundingClientRect().height / h || 1, y0 = e.clientY, y = y0, tick = 0, parts = function (r) { return r.__tools ? [r, r.__tools] : [r]; };
-      var tops = all.map(function (r) { return r.offsetTop; });
+      var tops = all.map(function (r) { return r.offsetTop; }), step = all.length > 1 ? tops[1] - tops[0] : h; // rows can have a gap between them
       function start() { held = c; arrows(null); el.setAttribute('data-sorting', ''); parts(c).forEach(function (n) { n.setAttribute('data-lift', ''); }); }
       function paint() {
         tick = 0; var d = Math.max(tops[0] - tops[from], Math.min(tops[all.length - 1] - tops[from], (y - y0) / k)), mid = tops[from] + d;
-        to = 0; all.forEach(function (r, i) { if (mid > tops[i] - h / 2) to = i; });
+        to = 0; all.forEach(function (r, i) { if (mid > tops[i] - step / 2) to = i; });
         parts(c).forEach(function (n) { n.style.transform = 'translateY(' + d + 'px)'; });
-        all.forEach(function (r, i) { if (r === c) return; var s = i > from && i <= to ? -h : i < from && i >= to ? h : 0; parts(r).forEach(function (n) { n.style.transform = s ? 'translateY(' + s + 'px)' : ''; }); });
+        all.forEach(function (r, i) { if (r === c) return; var s = i > from && i <= to ? -step : i < from && i >= to ? step : 0; parts(r).forEach(function (n) { n.style.transform = s ? 'translateY(' + s + 'px)' : ''; }); });
       }
       function mv(ev) { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; if (!held) { if (Math.abs(y - y0) < 5) return; start(); } if (!tick) tick = global.requestAnimationFrame(paint); }
       function end(ev) {

@@ -125,7 +125,7 @@
 @layer calm.components {
   .calm-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .calm-voice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
-  .calm-voice-num { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center;
+  .calm-voice-num { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--calm-radius-full); display: grid; place-items: center;
     background: var(--calm-ink); color: var(--calm-page); font: 700 12px/1 var(--calm-font-sans); box-shadow: 0 0 0 2px var(--calm-page), var(--calm-shadow-2);
     animation: calm-pop var(--calm-dur-base) var(--calm-ease-spring) both; }
 }

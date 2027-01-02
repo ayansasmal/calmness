@@ -201,7 +201,7 @@
      words appear in the box live, and the end button switches between voice and keyboard. */
   .calm-search {
     display: flex; align-items: center; gap: var(--calm-space-2); min-height: var(--calm-control-h); padding: 0 var(--calm-space-1) 0 var(--calm-space-3);
-    border: 1px solid var(--calm-line); border-radius: var(--calm-radius-full); background: var(--calm-surface-1); color: var(--calm-ink);
+    border: 1px solid var(--calm-line); border-radius: var(--calm-radius-sm); background: var(--calm-surface-1); color: var(--calm-ink);
     transition: border-color var(--calm-dur-fast) linear, box-shadow var(--calm-dur-fast) linear;
   }
   .calm-search:focus-within, .calm-search[data-listening] { border-color: var(--calm-accent-8); box-shadow: 0 0 0 3px var(--calm-accent-4); }
@@ -424,7 +424,7 @@
   /* Docked All: data-dock-at="1600" ---------------------------------------- */
   /* The same menu as a sidebar on wide windows. The page moves over; fixed bars can use --calm-dock-w too. */
   html[data-calm-docked] { --calm-dock-w: calc(272px * var(--calm-wide, 1)); }
-  html[data-calm-docked][data-calm-folded] { --calm-dock-w: calc(88px * var(--calm-wide, 1)); }
+  html[data-calm-docked][data-calm-folded] { --calm-dock-w: calc(80px * var(--calm-wide, 1)); }
   html[data-calm-docked] body { padding-inline-start: var(--calm-dock-w); }
   [data-calm-docked-invoker] { display: none !important; }
   .calm-menu[data-docked] {
@@ -438,39 +438,70 @@
   .calm-menu[data-docked] .calm-menu__head { background: var(--calm-surface-1); }
 
   /* The app's icon and name, and the arrow (calmness-side.js). Only a sidebar shows them. */
-  .calm-menu :is(.calm-menu__brand, .calm-menu__strip, .calm-menu__edge) { display: none; }
-  .calm-menu[data-docked] > .calm-menu__brand { display: flex; align-items: center; gap: var(--calm-space-1); flex: none; height: max(calc(var(--calm-control-h) + 22px), 44px); padding: 0 var(--calm-space-2) 0 var(--calm-space-3); }
+  .calm-menu :is(.calm-menu__brand, .calm-menu__edge, .calm-menu__find, .calm-menu__dots, .calm-menu__short) { display: none; }
+  .calm-menu[data-docked] > .calm-menu__brand { --_h: max(calc(var(--calm-control-h) + 22px), 44px); display: flex; align-items: center; flex: none; height: var(--_h); padding: 0 var(--calm-space-5) 0 calc(40px * var(--calm-wide, 1) - 28px); }
   .calm-menu[data-docked] > .calm-menu__brand ~ .calm-menu__body { padding-top: 2px; }
-  .calm-menu__home { display: flex; align-items: center; gap: var(--calm-space-3); min-width: 0; min-height: 44px; margin-inline-end: auto; padding: 0 var(--calm-space-2) 0 var(--calm-space-1); border-radius: var(--calm-radius-md); color: var(--calm-ink); font: var(--calm-title-3); text-decoration: none; }
+  .calm-menu__home { display: flex; align-items: center; gap: var(--calm-space-3); min-width: 0; min-height: 44px; padding: 0 12px; border-radius: var(--calm-radius-md); color: var(--calm-ink); font: var(--calm-title-3); text-decoration: none; }
   .calm-menu__home :is(img, .calm-header__mark) { display: grid; width: 32px; height: 32px; flex: none; border-radius: var(--calm-radius-sm); } .calm-menu__home .calm-header__mark .calm-icon { width: 18px; height: 18px; }
   .calm-menu__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .calm-menu__fold { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--calm-radius-md); background: none; color: var(--calm-ink-muted); cursor: pointer; }
-  .calm-menu__fold .calm-icon { width: 20px; height: 20px; }
-  @media (hover: hover) { :is(.calm-menu__home, .calm-menu__fold, .calm-menu__place):hover { background: var(--calm-fill-hover); } }
-  :is(.calm-menu__home, .calm-menu__fold, .calm-menu__place, .calm-menu__grip, .calm-menu__step):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--calm-focus); }
+  @media (hover: hover) { .calm-menu__home:hover { background: var(--calm-fill-hover); } }
+  :is(.calm-menu__home, .calm-menu__find, .calm-menu__grip, .calm-menu__step):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--calm-focus); }
 
-  /* Folded: a strip of pins with their names. The arrow is halfway down the edge, where nothing else can be pressed by mistake. */
-  .calm-menu[data-docked][data-folded] { width: calc(88px * var(--calm-wide, 1)); overflow: visible; }
-  .calm-menu[data-docked][data-folded] > :is(.calm-menu__brand, .calm-menu__body) { display: none; }
-  .calm-menu[data-docked][data-folded] > .calm-menu__strip { display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; box-sizing: border-box; padding: 0 6px var(--calm-space-3); overflow: hidden auto; scrollbar-width: none; }
-  .calm-menu__strip::-webkit-scrollbar { display: none; }
-  .calm-menu__strip .calm-menu__home { flex: none; justify-content: center; height: max(calc(var(--calm-control-h) + 22px), 52px); margin: 0; padding: 0 10px; }
-  .calm-menu__spots { display: contents; } .calm-menu__strip hr { flex: none; width: 48px; margin: 6px 0; border: 0; border-top: 1px solid var(--calm-line-subtle); }
-  .calm-menu__place { position: relative; display: grid; place-items: center; align-content: center; gap: 5px; flex: none; width: 100%; max-width: 88px; min-height: 58px; padding: 6px 2px; border: 0; border-radius: var(--calm-radius-md); background: none; color: var(--calm-ink-muted); font: var(--calm-caption); font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer; }
-  .calm-menu__place .calm-icon { width: 20px; height: 20px; } .calm-menu__place > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; overflow: hidden; }
-  .calm-menu__place[aria-current="page"] { background: var(--calm-accent-3); color: var(--calm-accent-12); } .calm-menu__place[aria-current="page"] .calm-icon { color: var(--calm-accent-11); }
-  .calm-menu__place[data-new]::after { content: ""; position: absolute; top: 6px; right: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--calm-accent-9); }
-  .calm-menu[data-docked][data-folded] > .calm-menu__edge { display: grid; }
-  .calm-menu__edge { position: absolute; z-index: 2; top: calc(50% - 14px); inset-inline-end: -14px; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--calm-line-strong); border-radius: 50%; background: var(--calm-surface-2); color: var(--calm-ink-muted); box-shadow: var(--calm-shadow-1); cursor: pointer; transition: color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear; }
-  .calm-menu__edge::before { content: ""; position: absolute; inset-block: -8px; inset-inline: 0 -16px; } /* 44px to touch, reaching away from the pins */ .calm-menu__edge .calm-icon { width: 16px; height: 16px; }
-  @media (hover: hover) { .calm-menu__edge:hover { color: var(--calm-accent-11); border-color: var(--calm-accent-8); } } .calm-menu__edge:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+  /* The arrow is on the edge: level with the app's name when open, halfway down when folded. */
+  .calm-menu[data-docked][data-fold] { z-index: 60; overflow: visible; }
+  .calm-menu[data-docked] > .calm-menu__edge { display: grid; }
+  .calm-menu__edge { position: absolute; z-index: 2; top: calc(max(calc(var(--calm-control-h) + 22px), 44px) / 2 - 14px); inset-inline-end: -14px; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--calm-line-strong); border-radius: var(--calm-radius-sm); background: var(--calm-surface-2); color: var(--calm-ink-muted); box-shadow: var(--calm-shadow-1); cursor: pointer; transition: color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear; }
+  .calm-menu[data-folded] > .calm-menu__edge { top: calc(50% - 14px); }
+  .calm-menu__edge::before { content: ""; position: absolute; inset-block: -8px; inset-inline: 0 -16px; } /* 44px to touch, reaching away from the places */
+  .calm-menu__edge .calm-icon { width: 16px; height: 16px; } .calm-menu[data-folded] > .calm-menu__edge .calm-icon { rotate: 180deg; }
+  @media (hover: hover) { .calm-menu__edge:hover { color: var(--calm-accent-11); border-color: var(--calm-accent-8); } }
+  .calm-menu__edge:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--calm-page), 0 0 0 4px var(--calm-focus); }
+
+  /* One list in both states. Every row is 44px from the next: a 32px row with its name beside the icon, or, folded, with its name under it.
+     The icons are on one line, 40px in, and nothing is laid out again when it folds: the list keeps its full width and is cut off at the edge. */
+  .calm-menu[data-docked][data-fold] { --_w: calc(272px * var(--calm-wide, 1)); }
+  .calm-menu[data-docked][data-fold] > .calm-menu__body { width: calc(var(--_w) - 1px); box-sizing: border-box; padding-inline: var(--calm-space-2); overflow: hidden auto; scrollbar-width: thin; }
+  .calm-menu[data-docked][data-fold] .calm-menu__item { position: relative; box-sizing: border-box; flex: none; height: 32px; min-height: 32px; margin-bottom: 12px; padding-block: 0; padding-inline-start: calc(32px * var(--calm-wide, 1) - 9px); gap: var(--calm-space-3); border-radius: var(--calm-radius-md); }
+  .calm-menu[data-docked][data-fold] .calm-menu__item::before { content: ""; position: absolute; inset: -6px 0; } /* the gaps can be pressed too */
+  .calm-menu[data-docked][data-fold] .calm-menu__item > * { position: relative; }
+  .calm-menu[data-docked][data-fold] :is(.calm-menu__sep:not(:empty), .calm-menu__pinhead) { margin: 2px var(--calm-space-2) 0; padding: 0 14px; min-height: 32px; line-height: 32px; white-space: nowrap; flex: none; }
+  .calm-menu[data-docked][data-fold] .calm-menu__sep:empty { margin: 2px var(--calm-space-2) 10px; flex: none; }
+  .calm-menu[data-docked][data-fold] .calm-menu__dots { display: block; flex: none; width: 18px; height: 18px; color: var(--calm-ink-muted); }
+  .calm-menu[data-docked][data-fold] .calm-menu__head { padding-bottom: 14px; } .calm-menu[data-docked][data-fold] .calm-search { padding-inline-start: calc(24px * var(--calm-wide, 1) - 10px); }
+  .calm-menu[data-docked][data-fold] .calm-menu__sort > div { bottom: 6px; height: 44px; }
+
+  .calm-menu[data-docked][data-folded] { width: calc(80px * var(--calm-wide, 1)); }
+  .calm-menu[data-docked][data-folded] > .calm-menu__body { clip-path: inset(0 calc(var(--_w) - 80px * var(--calm-wide, 1)) 0 0); scrollbar-width: none; }
+  .calm-menu[data-folded] .calm-menu__name { display: none; } .calm-menu[data-docked][data-folded] > .calm-menu__brand { padding-inline-end: 0; }
+  .calm-menu[data-docked][data-folded] .calm-menu__item { width: calc(80px * var(--calm-wide, 1) - 16px); height: 44px; margin-bottom: 0; padding-block: 0 12px; padding-inline-end: 0; }
+  .calm-menu[data-docked][data-folded] .calm-menu__item::before { inset: 0; }
+  .calm-menu[data-docked][data-folded] .calm-menu__item > :not(.calm-icon:first-child, .calm-menu__dots, .calm-menu__label, .calm-menu__short, .calm-menu__at) { display: none !important; }
+  .calm-menu[data-docked][data-folded] .calm-menu__item > :is(.calm-menu__label, .calm-menu__short, .calm-menu__at), .calm-menu__find > span {
+    position: absolute; top: 27px; left: -4px; right: -4px; max-width: none; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+    font: var(--calm-caption); font-size: 11px; font-weight: 600; line-height: 14px; color: var(--calm-ink-muted);
+  }
+  .calm-menu[data-docked][data-folded] .calm-menu__item[aria-current="page"] > .calm-menu__label { color: var(--calm-accent-12); }
+  .calm-menu[data-docked][data-folded] .calm-menu__more > .calm-menu__label { clip-path: inset(50%); } /* still its name for a screen reader */
+  .calm-menu__short::before { content: attr(data-calm-short); } .calm-menu[data-docked][data-folded] .calm-menu__short { display: block; } .calm-menu[data-docked][data-folded] .calm-menu__more[data-here] > .calm-menu__short { display: none; }
+  /* Not opened yet: the dot sits at the icon's top corner. */
+  .calm-menu[data-docked][data-folded] .calm-menu__item > .calm-menu__label::after { display: none; }
+  .calm-menu[data-docked][data-folded] :is(.calm-menu__item[data-calm-new], .calm-menu__more[data-has-new])::after { content: ""; position: absolute; top: 5px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: var(--calm-radius-full); background: var(--calm-accent-9); }
+  .calm-menu[data-docked][data-folded] :is(.calm-menu__sep, .calm-menu__pinhead) { width: calc(80px * var(--calm-wide, 1) - 32px); box-sizing: border-box; color: transparent; overflow: hidden; padding: 0; margin-inline: var(--calm-space-4); }
+  .calm-menu[data-docked][data-folded] :is(.calm-menu__sep:not(:empty), .calm-menu__pinhead) { border-color: transparent; background: linear-gradient(var(--calm-line), var(--calm-line)) 0 50% / 100% 1px no-repeat; } /* the line, midway between the two groups */
+  .calm-menu[data-docked][data-folded] .calm-menu__sep:empty { translate: 0 6px; }
+  .calm-menu[data-docked][data-folded] :is(.calm-menu__pinhead > *, .calm-menu__offer, .calm-menu__pinhint) { visibility: hidden; }
+  .calm-menu[data-docked][data-folded] .calm-menu__head :is(.calm-search, .calm-search__note) { visibility: hidden; }
+  .calm-menu[data-docked][data-folded] .calm-menu__find { display: block; }
+  .calm-menu__find { position: absolute; left: 0; top: var(--calm-space-2); width: calc(80px * var(--calm-wide, 1) - 16px); height: calc(var(--calm-control-h) / 2 + 27px); padding: 0; border: 0; border-radius: var(--calm-radius-md); background: none; cursor: pointer; }
+  .calm-menu__find .calm-icon { position: absolute; left: calc(32px * var(--calm-wide, 1) - 9px); top: calc(var(--calm-control-h) / 2 - 9px); width: 18px; height: 18px; color: var(--calm-ink-muted); } .calm-menu__find > span { top: calc(var(--calm-control-h) / 2 + 11px); }
+  @media (hover: hover) { .calm-menu__find:hover { background: var(--calm-fill-hover); } }
+
   /* Search while folded: over the page, above any bar of the app's own. */
   .calm-menu[data-docked][data-over] { z-index: 120; width: calc(272px * var(--calm-wide, 1)); box-shadow: var(--calm-shadow-3); will-change: clip-path; }
-  .calm-menu[data-docked][data-folded] { z-index: 60; }
 
   /* The page you are on, one level down. */
   .calm-menu__at { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--calm-caption); font-weight: 700; color: var(--calm-accent-11); }
-  .calm-menu__more[data-here] { background: var(--calm-accent-3); } .calm-menu__more[data-here] > .calm-menu__label { flex: none; } .calm-menu__more[data-here] > .calm-icon { margin-left: 0; }
+  .calm-menu__more[data-here] { background: var(--calm-accent-3); } .calm-menu__more[data-here] > .calm-menu__label { flex: none; } .calm-menu__more[data-here] > .calm-icon:last-child { margin-left: 0; }
 
   /* A narrow menu cuts the extra words short, never the place's own name. */
   .calm-menu[data-docked][data-searching] .calm-menu__label { flex: 0 0 auto; max-width: 68%; } .calm-menu[data-docked] .calm-menu__why ~ .calm-menu__in { display: none; } .calm-menu[data-docked] :is(.calm-menu__why, .calm-menu__from) { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -517,12 +548,16 @@
   /* Folding: the page is laid out once at its new width, then glides into place beside the sidebar's edge, so charts are never resized on the way.
      The old picture moves with it and fades on top; the new one is solid underneath, so nothing dims or flashes. --_fold is how far the page moves. */
   html[data-calm-folding] .calm-menu[data-docked] { view-transition-name: calm-side; }
+  html[data-calm-folding] .calm-menu__edge { view-transition-name: calm-edge; }
+  html[data-calm-folding]::view-transition-group(calm-edge) { z-index: 3; animation: none; } /* fades in where it now is, rather than travelling there */
+  html[data-calm-folding]::view-transition-old(calm-edge) { display: none; animation: none; } html[data-calm-folding]::view-transition-new(calm-edge) { animation: var(--calm-dur-slow) linear both calm-fold-in; }
   html[data-calm-folding]::view-transition-group(calm-side) { z-index: 2; animation-duration: var(--calm-dur-slow); animation-timing-function: var(--calm-ease-out); overflow: clip; background: var(--calm-surface-1); }
   html[data-calm-folding]::view-transition-old(calm-side) { width: auto; height: 100%; object-fit: none; object-position: left top; z-index: 1; mix-blend-mode: normal; animation: 140ms linear both calm-fold-out; }
   html[data-calm-folding]::view-transition-new(calm-side) { width: auto; height: 100%; object-fit: none; object-position: left top; mix-blend-mode: normal; animation: none; }
   html[data-calm-folding]::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: var(--calm-dur-slow) var(--calm-ease-out) both calm-fold-away, 140ms linear both calm-fold-out; }
   html[data-calm-folding]::view-transition-new(root) { mix-blend-mode: normal; animation: var(--calm-dur-slow) var(--calm-ease-out) both calm-fold-glide; }
   @keyframes calm-fold-out { to { opacity: 0; } }
+  @keyframes calm-fold-in { from { opacity: 0; } }
   @keyframes calm-fold-glide { from { transform: translateX(var(--_fold, 0)); } }
   @keyframes calm-fold-away { to { transform: translateX(calc(-1 * var(--_fold, 0px))); } }
   @keyframes calm-ping { from { box-shadow: 0 0 0 0 var(--calm-accent-6); } to { box-shadow: 0 0 0 12px transparent; } }

@@ -6,6 +6,25 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
+## [0.13.1] - 2027-01-02
+
+Build `1798876906-2d3b`
+
+The sidebar keeps still when it folds.
+
+### Changed
+- **Icons don't move.** Open or folded, every icon is in the same place. Folded (now 80px wide, was 88px) it is the same list with each name under its icon, so every place is there, not only the pins.
+- **"All…" rows when folded** are three dots with "More", or the name of the page you are on. Pressing one slides the sidebar out at that section. So does typing a letter, straight into Search.
+- **One arrow**, always on the edge: level with the app's name when open, halfway down when folded. It fades in where it now is, rather than travelling.
+- **Rows are 44px apart** in both states, pins included.
+- **Corners match.** The menu's search box has the same corners as other text boxes, and every corner is a `--calm-radius-*` token.
+
+### Fixed
+- Dragging a pin works out its place from the distance between rows, so gaps between them don't throw it off.
+
+### Removed
+- `.calm-menu__strip`, `.calm-menu__spots`, `.calm-menu__place` and `.calm-menu__fold`, drawn by CALMness in 0.13.0. Apps change nothing unless they style those.
+
 ## [0.13.0] - 2027-01-02
 
 Build `1798866219-9804`

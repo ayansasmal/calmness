@@ -22,7 +22,7 @@
 
   /* the rail: where to swipe */
   .calm-talk__rail {
-    position: absolute; left: 50%; bottom: calc(100% + 58px); width: 48px; height: 92px; margin-left: -24px; box-sizing: border-box; border-radius: 24px; padding: 12px 0;
+    position: absolute; left: 50%; bottom: calc(100% + 58px); width: 48px; height: 92px; margin-left: -24px; box-sizing: border-box; border-radius: var(--calm-radius-xl); padding: 12px 0;
     display: none; justify-items: center; align-content: space-between; pointer-events: none;
     background: var(--calm-surface-1); border: 1px solid var(--calm-line-strong); box-shadow: var(--calm-shadow-2); color: var(--calm-ink-muted);
   }
@@ -69,7 +69,7 @@
   .calm-talk[data-placement="top"][data-state="starting"] .calm-talk__button { background: var(--calm-accent-3); outline: 2px dashed var(--calm-accent-8); outline-offset: 2px; }
   .calm-talk[data-placement="top"][data-state="listening"] .calm-talk__button { background: var(--calm-accent-9); color: var(--calm-on-accent); }
   .calm-talk[data-placement="top"] .calm-talk__button:focus-visible { outline: 3px solid var(--calm-focus); outline-offset: 2px; box-shadow: none; }
-  .calm-talk[data-placement="top"] .calm-talk__note, .calm-talk[data-placement="top"][data-rail] .calm-talk__note { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); translate: none; border-radius: 16px; text-align: left; }
+  .calm-talk[data-placement="top"] .calm-talk__note, .calm-talk[data-placement="top"][data-rail] .calm-talk__note { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); translate: none; border-radius: var(--calm-radius-lg); text-align: left; }
   .calm-talk[data-placement="top"][data-rail] .calm-talk__note { top: calc(100% + 34px); right: calc(100% + 10px); }
   .calm-talk[data-placement="top"][data-rail][data-lock="off"] .calm-talk__note { right: 0; }
   @media (pointer: coarse) { .calm-talk[data-placement="top"] { --_h: max(var(--calm-control-h), 44px); } }

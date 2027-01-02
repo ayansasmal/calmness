@@ -1,4 +1,4 @@
-/*! CALMness v0.13.0 — Common App Language & Motion · github.com/ayansasmal/calmness */
+/*! CALMness v0.13.1 — Common App Language & Motion · github.com/ayansasmal/calmness */
 /* CALMness behaviours — dependency-free, framework-agnostic.
    Everything is driven by classes and data attributes, so plain HTML, the Pi kiosk
    and React all share it. Auto-initialises on DOMContentLoaded and watches for new nodes.
@@ -789,7 +789,7 @@
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });
 
-  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.13.0' };
+  var Calm = { init: init, use: use, managed: managed, reduced: reduced, icon: icon, icons: Object.keys(ICONS), toast: toast, transition: transition, setTheme: setTheme, setApp: setApp, setDensity: setDensity, setAccent: setAccent, privacy: privacy, version: '0.13.1' };
   global.Calm = Calm;
 
   if (doc) {
@@ -2188,7 +2188,7 @@
       section.items = list.map(find).filter(Boolean).map(copy);
       var cut = section.items.length > max + 1 ? max : Infinity; // hiding just one isn't worth a level
       section.items.forEach(function (it, i) { if (i >= cut) it.setAttribute('data-overflow', ''); if (deep) it.setAttribute('data-in-level', ''); body.insertBefore(it, more); });
-      more.innerHTML = '<span class="calm-menu__label">All ' + section.items.length + ' pins</span>' + Calm.icon('chevron-right');
+      Calm.__moreRow(more, 'All ' + section.items.length + ' pins');
       more.hidden = cut === Infinity; title.hidden = !section.items.length; hint.hidden = !!section.items.length;
       var it = offered && !has(offered) ? find(offered) : null;
       offer.hidden = !it; if (it) { offer.firstChild.innerHTML = 'You open <b>' + esc(it.__label) + '</b> often'; offer.children[1].setAttribute('aria-label', 'Pin ' + it.__label); }
@@ -2232,7 +2232,7 @@
       if (c.__tools || !has(idOf(c))) return;
       var t = c.__tools = doc.createElement('div'); t.className = 'calm-menu__sort'; t.__row = c;
       t.innerHTML = '<div><button type="button" class="calm-menu__grip" aria-label="Move ' + esc(c.__label) + '" title="Drag to move, or press for arrows">' + GRIP + '</button></div>';
-      t.firstChild.style.height = c.offsetHeight ? c.offsetHeight + 'px' : ''; c.setAttribute('data-sortable', ''); c.insertAdjacentElement('afterend', t);
+      if (!el.hasAttribute('data-docked') || !el.hasAttribute('data-fold')) t.firstChild.style.height = c.offsetHeight ? c.offsetHeight + 'px' : ''; c.setAttribute('data-sortable', ''); c.insertAdjacentElement('afterend', t);
     }
     function dropTools() { chosen = null; section.items.forEach(function (c) { if (c.__tools) c.__tools.remove(); c.__tools = null; c.removeAttribute('data-sortable'); c.removeAttribute('data-chosen'); }); }
     function shown() { return section.items.filter(function (c) { return has(idOf(c)) && c.offsetParent; }); }
@@ -2291,13 +2291,13 @@
       // Without the handle only a mouse drags: on touch that movement is a scroll.
       if (!c || held || e.button || (!t && (e.pointerType !== 'mouse' || e.target.closest('.calm-menu__pinbtn'))) || !has(idOf(c))) return;
       var all = shown(), from = all.indexOf(c), to = from, h = c.offsetHeight, k = c.getBoundingClientRect().height / h || 1, y0 = e.clientY, y = y0, tick = 0, parts = function (r) { return r.__tools ? [r, r.__tools] : [r]; };
-      var tops = all.map(function (r) { return r.offsetTop; });
+      var tops = all.map(function (r) { return r.offsetTop; }), step = all.length > 1 ? tops[1] - tops[0] : h; // rows can have a gap between them
       function start() { held = c; arrows(null); el.setAttribute('data-sorting', ''); parts(c).forEach(function (n) { n.setAttribute('data-lift', ''); }); }
       function paint() {
         tick = 0; var d = Math.max(tops[0] - tops[from], Math.min(tops[all.length - 1] - tops[from], (y - y0) / k)), mid = tops[from] + d;
-        to = 0; all.forEach(function (r, i) { if (mid > tops[i] - h / 2) to = i; });
+        to = 0; all.forEach(function (r, i) { if (mid > tops[i] - step / 2) to = i; });
         parts(c).forEach(function (n) { n.style.transform = 'translateY(' + d + 'px)'; });
-        all.forEach(function (r, i) { if (r === c) return; var s = i > from && i <= to ? -h : i < from && i >= to ? h : 0; parts(r).forEach(function (n) { n.style.transform = s ? 'translateY(' + s + 'px)' : ''; }); });
+        all.forEach(function (r, i) { if (r === c) return; var s = i > from && i <= to ? -step : i < from && i >= to ? step : 0; parts(r).forEach(function (n) { n.style.transform = s ? 'translateY(' + s + 'px)' : ''; }); });
       }
       function mv(ev) { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; if (!held) { if (Math.abs(y - y0) < 5) return; start(); } if (!tick) tick = global.requestAnimationFrame(paint); }
       function end(ev) {
@@ -2398,13 +2398,13 @@
   });
 })(typeof window !== 'undefined' ? window : this);
 
-/* CALMness sidebar: the docked All menu with the app's icon and name, folded to a strip of pins when there is less room.
+/* CALMness sidebar: the docked All menu with the app's icon and name, folded to icons with names when there is less room.
    - data-brand="Fintuition" data-brand-icon="/icon.svg" data-brand-href="/"   the app icon and name at the top; they go Home
    - data-fold                 adds the arrow. Empty: folded below data-open-at pixels, open above. "open" or "folded": what the person chose
    - calm:fold { folded }      the person folded or opened it: save it, and give it back in data-fold (CALMness stores nothing)
    - Calm.fold(menu, folded)   fold or open from your own code
-   Folded, a strip shows the app icon, Search, the pins with their names, and the page you are on when it is not pinned.
-   Search slides the whole sidebar over the page, so nothing behind it moves. */
+   Folded, it is the same list, cut off at 80px: every icon stays exactly where it was, with its name under it instead of beside it.
+   Search and the "All…" rows slide the whole sidebar over the page, so nothing behind it moves. */
 (function (global) {
   'use strict';
   var doc = global.document, Calm = global.Calm;
@@ -2419,58 +2419,19 @@
     var name = m.getAttribute('data-brand'), folds = m.hasAttribute('data-fold');
     if (!name && !folds) return;
     var body = nav.body, openAt = +m.getAttribute('data-open-at') || 0, wide = openAt && global.matchMedia ? global.matchMedia('(min-width: ' + openAt + 'px)') : null, anim = null;
-    var brand = make('div', 'calm-menu__brand'), strip = make('div', 'calm-menu__strip'), edge = null, foldBtn = null, findBtn = null;
-
-    function home(short) {
+    var brand = make('div', 'calm-menu__brand'), edge = null, findBtn = null;
+    if (name) {
       var src = m.getAttribute('data-brand-icon'), a = make('a', 'calm-menu__home');
-      a.href = m.getAttribute('data-brand-href') || '/';
-      a.innerHTML = (src && /[./:]/.test(src) ? '<img src="' + esc(src) + '" alt="">' : '<span class="calm-header__mark" aria-hidden="true">' + (src ? Calm.icon(src) : esc(name.charAt(0))) + '</span>') + (short ? '' : '<span class="calm-menu__name">' + esc(name) + '</span>');
-      a.setAttribute('aria-label', name + ', Home');
-      if (short) a.setAttribute('title', 'Home');
-      return a;
-    }
-    if (name) brand.appendChild(home(false));
-    if (folds) {
-      foldBtn = make('button', 'calm-menu__fold', Calm.icon('chevron-left')); foldBtn.setAttribute('aria-label', 'Fold sidebar'); foldBtn.setAttribute('title', 'Fold sidebar'); foldBtn.setAttribute('aria-expanded', 'true');
-      brand.appendChild(foldBtn);
-      edge = make('button', 'calm-menu__edge', Calm.icon('chevron-right')); edge.setAttribute('aria-label', 'Open sidebar'); edge.setAttribute('title', 'Open sidebar'); edge.setAttribute('aria-expanded', 'false');
-      m.appendChild(edge); m.appendChild(strip);
-      if (name) strip.appendChild(home(true));
-      if (nav.field) { findBtn = make('button', 'calm-menu__place calm-menu__find', Calm.icon('search') + '<span>Search</span>'); findBtn.setAttribute('aria-expanded', 'false'); strip.appendChild(findBtn); }
+      a.href = m.getAttribute('data-brand-href') || '/'; a.setAttribute('aria-label', name + ', Home'); a.setAttribute('title', 'Home');
+      a.innerHTML = (src && /[./:]/.test(src) ? '<img src="' + esc(src) + '" alt="">' : '<span class="calm-header__mark" aria-hidden="true">' + (src ? Calm.icon(src) : esc(name.charAt(0))) + '</span>') + '<span class="calm-menu__name">' + esc(name) + '</span>';
+      brand.appendChild(a);
     }
     m.insertBefore(brand, m.firstChild);
     if (!folds) return;
-    var spots = make('div', 'calm-menu__spots'); strip.appendChild(spots);
-
-    // ---------- the strip: pins (or the first places when the menu has no pins), then the page you are on ----------
-    function idOf(it) { return it.getAttribute('data-pin-id') || it.getAttribute('href') || it.id || it.__label; }
-    /** The place's own icon, drawn or still waiting to be; not its pin. */
-    function icon(it) { var i = it.querySelector(':scope > .calm-icon, :scope > [data-icon]'); return !i ? Calm.icon('tag') : i.classList.contains('calm-icon') ? i.outerHTML : Calm.icon(i.getAttribute('data-icon')); }
-    function draw() {
-      var all = nav.items(), here = all.filter(function (it) { return it.hasAttribute('aria-current'); })[0];
-      var show = m.hasAttribute('data-pins') ? [].slice.call(body.querySelectorAll('[data-pin-copy]')).map(function (c) { return c.__of; }) : all.filter(function (it) { return !it.hasAttribute('data-overflow'); }).slice(0, 5);
-      var was = spots.contains(doc.activeElement) ? doc.activeElement.__id : null, key = [];
-      var rows = show.slice(); if (here && show.indexOf(here) < 0) rows.push(here);
-      rows.forEach(function (it) { key.push(idOf(it), it.__label, it.getAttribute('href'), it === here, it.hasAttribute('data-calm-new')); });
-      key = JSON.stringify([key, show.length]); if (key === spots.__key) return; spots.__key = key;
-      spots.textContent = '';
-      rows.forEach(function (it, i) {
-        if (!i || i === show.length) spots.appendChild(make('hr', ''));
-        var link = it.tagName === 'A' && it.getAttribute('href'), p = make(link ? 'a' : 'button', 'calm-menu__place'), ic = icon(it);
-        if (link) p.setAttribute('href', it.getAttribute('href'));
-        p.innerHTML = ic + '<span' + (it.hasAttribute('data-calm-sensitive') ? ' data-calm-sensitive' : '') + '>' + esc(it.__label) + '</span>';
-        if (it === here) p.setAttribute('aria-current', 'page');
-        p.toggleAttribute('data-new', it.hasAttribute('data-calm-new'));
-        p.__id = idOf(it); p.__of = it; spots.appendChild(p);
-        if (p.__id === was) p.focus({ preventScroll: true });
-      });
-    }
-    spots.addEventListener('click', function (e) {
-      var p = e.target.closest('.calm-menu__place'); if (!p) return;
-      e.stopPropagation(); // the real place is clicked instead, so whatever the app attached to it runs, once
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault(); p.__of.click();
-    });
+    edge = make('button', 'calm-menu__edge', Calm.icon('chevron-left')); brand.insertAdjacentElement('afterend', edge);
+    if (nav.field) { findBtn = make('button', 'calm-menu__find', Calm.icon('search') + '<span>Search</span>'); findBtn.setAttribute('aria-expanded', 'false'); nav.head.appendChild(findBtn); }
+    /** Folded names can be cut short: the whole one is there on hover. Amounts stay out of it, so hiding them works. */
+    function titles() { [].forEach.call(body.querySelectorAll('.calm-menu__item:not(.calm-menu__more):not([title])'), function (it) { var t = it.__label || ''; if (t && !/[$€£¥₹]/.test(t) && !it.hasAttribute('data-calm-sensitive')) it.setAttribute('title', t); }); }
 
     // ---------- folding ----------
     function wants() { var v = m.getAttribute('data-fold'); return v === 'folded' || (v !== 'open' && !!wide && !wide.matches); }
@@ -2480,11 +2441,12 @@
       endOver(); if (on && !m.hasAttribute('data-folded')) tidy();
       m.toggleAttribute('data-folded', on);
       if (m.hasAttribute('data-dock-at')) html.toggleAttribute('data-calm-folded', on);
-      draw();
+      say(on); titles();
     }
+    function say(on) { var w = on ? 'Open sidebar' : 'Fold sidebar'; edge.setAttribute('aria-label', w); edge.setAttribute('title', w); edge.setAttribute('aria-expanded', String(!on)); }
     /** The person's choice. The page is laid out once, at its new width, and the browser blends the two pictures: nothing is resized on the way. */
     function choose(on) {
-      var run = function () { m.setAttribute('data-fold', on ? 'folded' : 'open'); apply(); (on ? edge : foldBtn).focus({ preventScroll: true }); };
+      var run = function () { m.setAttribute('data-fold', on ? 'folded' : 'open'); apply(); };
       if (m.hasAttribute('data-dock-at') && doc.startViewTransition && !Calm.reduced.matches) {
         var was = m.offsetWidth;
         html.setAttribute('data-calm-folding', '');
@@ -2492,36 +2454,44 @@
       } else run();
       m.dispatchEvent(new CustomEvent('calm:fold', { bubbles: true, detail: { folded: on } }));
     }
-    foldBtn.addEventListener('click', function () { if (m.hasAttribute('data-over')) closeOver(findBtn); else choose(true); });
-    edge.addEventListener('click', function () { choose(false); });
+    edge.addEventListener('click', function () { if (m.hasAttribute('data-over')) closeOver(findBtn); else choose(!m.hasAttribute('data-folded')); });
     if (wide) wide.addEventListener('change', function () { if (m.isConnected) apply(); });
     m.addEventListener('calm:dock', apply);
     if (global.MutationObserver) new MutationObserver(function () { if (wants() !== m.hasAttribute('data-folded')) apply(); }).observe(m, { attributes: true, attributeFilter: ['data-fold'] });
 
     // ---------- search while folded: the sidebar slides over the page, and away again ----------
-    var NARROW = function () { return 'inset(0 ' + Math.max(0, m.offsetWidth - 88) + 'px 0 0)'; }, FULL = 'inset(0 -60px 0 0)';
+    var NARROW = function () { return 'inset(0 ' + Math.max(0, m.offsetWidth - 80) + 'px 0 0)'; }, FULL = 'inset(0 -60px 0 0)';
     function endOver() { if (anim) { anim.cancel(); anim = null; } m.removeAttribute('data-over'); m.removeAttribute('data-closing'); findBtn && findBtn.setAttribute('aria-expanded', 'false'); }
-    function openOver() {
-      endOver(); m.setAttribute('data-over', ''); m.removeAttribute('data-folded'); findBtn.setAttribute('aria-expanded', 'true');
+    function openOver(quiet) {
+      endOver(); say(false); m.setAttribute('data-over', ''); m.removeAttribute('data-folded'); if (findBtn) findBtn.setAttribute('aria-expanded', 'true');
       if (!Calm.reduced.matches && m.animate) { anim = m.animate([{ clipPath: NARROW() }, { clipPath: FULL }], { duration: token(m, '--calm-dur-slow', 320), easing: 'cubic-bezier(.2, .8, .2, 1)' }); anim.onfinish = function () { anim = null; }; }
+      if (quiet === true || !nav.field) return;
       if (nav.field.mode === 'voice') nav.field.listen(); else nav.field.input.focus({ preventScroll: true });
     }
     function closeOver(focus) {
       if (!m.hasAttribute('data-over') || m.hasAttribute('data-closing')) return;
-      var done = function () { anim = null; endOver(); nav.top(); m.toggleAttribute('data-folded', m.hasAttribute('data-docked') && wants()); draw(); if (focus) focus.focus({ preventScroll: true }); };
+      var done = function () { anim = null; endOver(); nav.top(); var on = m.hasAttribute('data-docked') && wants(); m.toggleAttribute('data-folded', on); say(on); if (focus) focus.focus({ preventScroll: true }); };
       if (Calm.reduced.matches || !m.animate) return done();
       if (anim) anim.cancel(); m.setAttribute('data-closing', '');
       anim = m.animate([{ clipPath: FULL }, { clipPath: NARROW() }], { duration: token(m, '--calm-dur-base', 220), easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' });
       anim.onfinish = function () { var a = anim; done(); a.cancel(); };
     }
     if (findBtn) findBtn.addEventListener('click', openOver);
+    // Folded, an "All…" row has no room for its places: the sidebar slides out at that section.
+    function level(e) { var r = m.hasAttribute('data-folded') && e.target.closest && e.target.closest('.calm-menu__more'); if (!r) return; e.preventDefault(); e.stopImmediatePropagation(); openOver(true); r.click(); }
+    m.addEventListener('click', level, true);
+    m.addEventListener('keydown', function (e) {
+      if (!m.hasAttribute('data-folded')) return;
+      if (e.key === 'ArrowRight') level(e);
+      else if (nav.field && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.stopImmediatePropagation(); openOver(true); nav.field.toKeyboard(true); } // the letter lands in the search box
+    }, true);
     nav.opened = function () { closeOver(null); };
     m.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.hasAttribute('data-over')) { e.preventDefault(); closeOver(findBtn); } });
     doc.addEventListener('pointerdown', function (e) { if (m.hasAttribute('data-over') && !m.contains(e.target)) closeOver(null); });
     m.addEventListener('focusout', function (e) { if (m.hasAttribute('data-over') && e.relatedTarget && !m.contains(e.relatedTarget)) closeOver(null); });
     m.addEventListener('calm:ask', function () { closeOver(null); });
 
-    nav.changed = draw;
+    nav.changed = titles;
     m.__fold = { set: function (on) { m.setAttribute('data-fold', on ? 'folded' : 'open'); apply(); }, get: function () { return m.hasAttribute('data-folded') || m.hasAttribute('data-over'); } };
     apply();
   };
@@ -2707,6 +2677,10 @@
     it.insertBefore(l, texts[0]); texts.forEach(function (n) { n.remove(); });
     return l;
   }
+  /** An "All…" row. The dots and "More" only show in a sidebar that folds. */
+  Calm.__moreRow = function (row, text) {
+    row.innerHTML = '<svg class="calm-menu__dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="calm-menu__label">' + esc(text) + '</span><span class="calm-menu__short" data-calm-short="More" aria-hidden="true"></span>' + Calm.icon('chevron-right');
+  };
   function initNavMenu(m) {
     if (!once(m, 'nav')) return;
     var body = m.querySelector(':scope > .calm-menu__body');
@@ -2739,7 +2713,7 @@
       var more = doc.createElement('button'); more.type = 'button';
       more.className = 'calm-menu__item calm-menu__more'; more.setAttribute('role', 'menuitem'); more.setAttribute('data-keep-open', '');
       more.setAttribute('aria-haspopup', 'menu');
-      more.innerHTML = '<span class="calm-menu__label">' + esc(s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase())) + '</span>' + Calm.icon('chevron-right');
+      Calm.__moreRow(more, s.more || ('All ' + s.items.length + ' ' + s.name.toLowerCase()));
       more.addEventListener('click', function () { openLevel(s); });
       s.items[s.items.length - 1].insertAdjacentElement('afterend', more);
       more.setAttribute('data-section', id);
@@ -2849,7 +2823,7 @@
     });
     m.addEventListener('beforetoggle', function (e) { if (e.newState === 'open' && field) field.reset(); });
     // Pinned section: data-pins (calmness-pins.js)
-    var nav = { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition, field: field, top: toTop, changed: null, opened: null };
+    var nav = { body: body, sections: sections, items: items, openLevel: openLevel, closeLevel: closeLevel, level: function () { return level; }, reposition: reposition, field: field, head: head, top: toTop, changed: null, opened: null };
     if (m.hasAttribute('data-pins') && Calm.__pinMenu) Calm.__pinMenu(m, nav);
     /** Back to the first level with an empty search: where the menu rests. */
     function toTop() {

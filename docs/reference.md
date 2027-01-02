@@ -62,7 +62,7 @@ Usability research by practitioners, not peer-reviewed.
 Change these when real use says otherwise:
 
 - Talk button: 60px to lock, 80px to cancel, 350ms for a tap, 4 seconds for the Listening message, 30 seconds for the longest hold.
-- Sidebar: 88px when folded, and the arrow halfway down the edge.
+- Sidebar: 80px when folded, every icon in the same place as when open, and the arrow halfway down the edge.
 - Dashboards: 4, 6 and 8 columns, cards up to 3 × 3, and 200ms for a card to glide into place.
 - Pins: five shown before "All pins"; a page is offered after five opens.
 - Suggestions: a dismissal hides one for 30 days, and three hide it for good.
