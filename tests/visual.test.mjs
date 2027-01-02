@@ -24,7 +24,7 @@ const SCENES = {
 };
 for (const p of ['clouds', 'ridges', 'money', 'meadow', 'waves', 'ribbon', 'contours', 'startrails', 'seigaiha', 'dots']) SCENES['pattern-' + p] = { pattern: p, html: '<div style="height:330px"><div class="calm-card" data-glass style="width:200px">Glass</div></div>' };
 let browser, tmp;
-before(async () => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'calm-look-')); fs.mkdirSync(shots, { recursive: true }); browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--force-color-profile=srgb'] }); });
+before(async () => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'calm-look-')); fs.mkdirSync(shots, { recursive: true }); browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--force-color-profile=srgb', '--disable-lcd-text', '--font-render-hinting=none'] }); });
 after(async () => { await browser?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 for (const [name, scene] of Object.entries(SCENES)) for (const theme of ['light', 'dark']) test(`looks the same: ${name}, ${theme}`, async () => {
