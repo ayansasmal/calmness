@@ -104,8 +104,8 @@ const shadow = [
   ['shadow-2', '0 4px 12px rgba(17, 17, 19, 0.08), 0 1px 3px rgba(17, 17, 19, 0.06)', '0 6px 16px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04)', 'Hovered cards, popovers, toasts.'],
   ['shadow-3', '0 16px 40px rgba(17, 17, 19, 0.14), 0 4px 10px rgba(17, 17, 19, 0.06)', '0 20px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05)', 'Dialogs and sheets.'],
 ].map(([k, l, d, u]) => ({ name: P + k, value: { light: l, dark: d }, usage: u }));
-// Patterns are masks: --calm-pattern-<name> is the shape, -size how it is laid out, -strength how visible it is.
-const pattern = PATTERNS.map(([k, label, image, size, light, dark, u]) => ({ key: k, name: `${P}pattern-${k}`, label, image, size, light, dark, usage: u }));
+// Patterns are masks: --calm-pattern-<name>-1, -2... are its layers, back to front, and -strength is how visible it is.
+const pattern = PATTERNS.map(([k, label, layers, light, dark, u]) => ({ key: k, name: `${P}pattern-${k}`, label, layers, light, dark, usage: u }));
 const glass = [
   ['glass-fill', '62%', '68%', 'How solid a data-glass surface is. Lower shows more of the pattern.'],
   ['glass-line', '30%', '30%', 'How much accent is in the border of a data-glass surface.'],
@@ -122,6 +122,12 @@ const easing = [
   ['in-out', 'cubic-bezier(0.65, 0, 0.35, 1)', 'Things moving across: carousel, tab indicator.'],
   ['spring', 'cubic-bezier(0.34, 1.32, 0.64, 1)', 'A gentle overshoot for toggles and success ticks only.'],
 ].map(([k, v, u]) => ({ name: `${P}ease-${k}`, value: v, usage: u }));
+
+const layer = [
+  ['raised', 20, 'A card while it is being dragged; the docked menu.'], ['bar', 50, 'Header, bottom bar, floating mic, save bar.'],
+  ['menu', 60, 'A docked menu that folds.'], ['drawer', 90, 'A side nav opened over the page.'], ['over', 120, 'The folded menu while it is slid out.'],
+  ['toast', 1000, 'Toasts and the skip link. Dialogs, sheets and popovers are in the browser\'s top layer, above all of these.'],
+].map(([k, v, u]) => ({ name: `${P}layer-${k}`, value: String(v), usage: u }));
 
 const FAMILY = '"Atkinson Hyperlegible Next", "Source Sans 3", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
@@ -164,8 +170,9 @@ const dsTokens = {
   shadow: { tokens: shadow },
   duration: { note: 'Motion timings. Under prefers-reduced-motion every one collapses to 0.01ms in calmness.css.', tokens: duration },
   easing: { note: 'Motion curves.', tokens: easing },
-  pattern: { note: 'How visible each background pattern is. The shapes are in tokens.css (--calm-pattern-<name>).', tokens: pattern.map((t) => ({ name: `${t.name}-strength`, value: { light: String(t.light), dark: String(t.dark) }, usage: `${t.label}. ${t.usage}` })) },
+  pattern: { note: 'How visible each background pattern is. The shapes are in tokens.css (--calm-pattern-<name>-1, -2...).', tokens: pattern.map((t) => ({ name: `${t.name}-strength`, value: { light: String(t.light), dark: String(t.dark) }, usage: `${t.label}. ${t.usage}` })) },
   glass: { note: 'For data-glass surfaces.', tokens: glass },
+  layer: { note: 'What sits on top of what (z-index).', tokens: layer },
 };
 fs.mkdirSync(ds, { recursive: true });
 fs.writeFileSync(path.join(ds, 'tokens.json'), JSON.stringify(dsTokens, null, 2) + '\n');
@@ -191,13 +198,13 @@ for (const d of duration) dtcg.duration[d.name.slice(P.length + 4)] = { $type: '
 for (const e of easing) dtcg.easing[e.name.slice(P.length + 5)] = { $type: 'cubicBezier', $value: e.value.match(/[\d.]+/g).map(Number), $description: e.usage };
 dtcg.pattern = { $description: 'Background patterns (data-pattern). Each shape is a mask, painted with the current accent.' };
 for (const t of pattern) dtcg.pattern[t.key] = {
-  image: { $type: 'string', $value: t.image, $description: `${t.label}. ${t.usage}` },
-  size: { $type: 'string', $value: t.size, $description: 'mask-size for the shape.' },
+  ...Object.fromEntries(t.layers.map((l, i) => [`layer-${i + 1}`, { $type: 'string', $value: l, $description: `${t.label}, layer ${i + 1} of ${t.layers.length}, back to front. ${t.usage}` }])),
   strength: { $type: 'number', $value: t.light, $description: 'Opacity of the pattern.', $extensions: { 'calmness.modes': { dark: t.dark } } },
 };
 dtcg.pattern.pace = { $type: 'number', $value: 1, $description: 'How slowly patterns drift: 2 is half the speed.' };
 dtcg.glass = {};
 for (const g of glass) dtcg.glass[g.name.slice(P.length + 6)] = { $type: 'string', $value: g.value.light, $description: g.usage, $extensions: { 'calmness.modes': { dark: g.value.dark } } };
+dtcg.layer = Object.fromEntries(layer.map((l) => [l.name.slice(P.length + 6), { $type: 'number', $value: +l.value, $description: l.usage }]));
 dtcg.font.sans = { $type: 'fontFamily', $value: FAMILY.split(', ').map((f) => f.replace(/"/g, '')) };
 dtcg.font.mono = { $type: 'fontFamily', $value: MONO.split(', ').map((f) => f.replace(/"/g, '')) };
 dtcg.typography = {};
@@ -226,8 +233,8 @@ css += `  }\n}\n:root {\n`;
 const wide = (px) => `calc(${px} * var(--${P}wide, 1))`;
 for (const t of space) css += `  --${t.name}: ${wide(t.value)};\n`;
 css += `  --${P}pattern-pace: 1;\n`; // 2 = half the speed
-for (const t of pattern) css += `  --${t.name}: ${t.image};\n  --${t.name}-size: ${t.size};\n`;
-for (const t of [...radius, ...duration, ...easing]) css += `  --${t.name}: ${t.value};\n`;
+for (const t of pattern) t.layers.forEach((l, i) => { css += `  --${t.name}-${i + 1}: ${l};\n`; });
+for (const t of [...radius, ...duration, ...easing, ...layer]) css += `  --${t.name}: ${t.value};\n`;
 css += `  --${P}font-sans: ${FAMILY};\n  --${P}font-mono: ${MONO};\n`;
 for (const [n, fs, lh, fw, ls] of styles) css += `  --${P}${n}: ${fw} ${wide(fs + 'px')}/${wide(lh + 'px')} var(--${P}font-sans);\n  --${P}${n}-tracking: ${ls};\n`;
 css += `}\n`;
@@ -241,8 +248,9 @@ ts += `export const space = ${JSON.stringify(Object.fromEntries(space.map((s) =>
 ts += `export const radius = ${JSON.stringify(Object.fromEntries(radius.map((s) => [s.name.slice(P.length + 7), s.value])), null, 2)} as const;\n`;
 ts += `export const duration = ${JSON.stringify(Object.fromEntries(duration.map((s) => [s.name.slice(P.length + 4), s.value])), null, 2)} as const;\n`;
 ts += `export const easing = ${JSON.stringify(Object.fromEntries(easing.map((s) => [s.name.slice(P.length + 5), s.value])), null, 2)} as const;\n`;
-ts += `/** Background patterns: mask image, mask size and strength (opacity) per theme. */\nexport const pattern = ${JSON.stringify(Object.fromEntries(pattern.map((t) => [t.key, { label: t.label, image: t.image, size: t.size, strength: { light: t.light, dark: t.dark } }])), null, 2)} as const;\n`;
+ts += `/** Background patterns: mask layers, back to front, and strength (opacity) per theme. */\nexport const pattern = ${JSON.stringify(Object.fromEntries(pattern.map((t) => [t.key, { label: t.label, layers: t.layers, strength: { light: t.light, dark: t.dark } }])), null, 2)} as const;\n`;
 ts += `export const glass = ${JSON.stringify(Object.fromEntries(glass.map((g) => [g.name.slice(P.length + 6), g.value])), null, 2)} as const;\n`;
+ts += `/** z-index, low to high. */\nexport const layer = ${JSON.stringify(Object.fromEntries(layer.map((l) => [l.name.slice(P.length + 6), +l.value])), null, 2)} as const;\n`;
 ts += `export const fontFamily = { sans: ${JSON.stringify(FAMILY)}, mono: ${JSON.stringify(MONO)} } as const;\n`;
 ts += `export type CalmColor = keyof typeof color;\nexport type CalmPatternName = keyof typeof pattern;\n`;
 fs.writeFileSync(path.join(tokDir, 'dist/tokens.ts'), ts);

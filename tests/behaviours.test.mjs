@@ -1453,7 +1453,7 @@ test('wide screens: type and spacing grow a little past 2000px and 2600px, and c
 });
 
 // ---------- patterns, glass and contrast ----------
-const PATTERN_NAMES = ['wash', 'contours', 'waves', 'ribbon', 'ridges', 'seigaiha', 'startrails', 'dots'];
+const PATTERN_NAMES = ['wash', 'clouds', 'ridges', 'money', 'meadow', 'waves', 'ribbon', 'contours', 'startrails', 'seigaiha', 'dots'];
 /** In the page: the luminance of any CSS colour, and the contrast of two. */
 const COLOUR = `window.lum = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); const v = [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 window.ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -1463,18 +1463,19 @@ test('patterns: the list, the attribute and a wrong name', async () => {
   const page = await open('<p>Hi</p>');
   const r = await page.evaluate(() => {
     const html = document.documentElement, out = { names: Calm.patterns.map((p) => p.name), labels: Calm.patterns.every((p) => p.label) };
-    const shape = (n) => { Calm.setPattern(n); return getComputedStyle(html, '::after'); };
-    out.painted = Calm.patterns.filter((p) => p.name !== 'wash').every((p) => shape(p.name).maskImage.includes('data:image/svg+xml') && +getComputedStyle(html, '::after').opacity > 0);
-    out.fixed = getComputedStyle(html, '::before').position;
-    Calm.setPattern('tartan'); out.wrong = html.hasAttribute('data-pattern');
-    Calm.setPattern('waves'); Calm.setPattern(null); out.off = html.hasAttribute('data-pattern') || getComputedStyle(html, '::before').content !== 'none';
+    const box = () => document.querySelector('body > .calm-backdrop');
+    out.painted = Calm.patterns.filter((p) => p.name !== 'wash').every((p) => { Calm.setPattern(p.name); return [...box().querySelectorAll('i, b, s')].some((e) => [null, '::before'].some((q) => { const c = getComputedStyle(e, q); return c.maskImage.includes('data:image/svg+xml') && +c.opacity > 0; })); });
+    out.fixed = getComputedStyle(box()).position; out.one = document.querySelectorAll('.calm-backdrop').length; out.hidden = box().getAttribute('aria-hidden');
+    Calm.setPattern('tartan'); out.wrong = html.hasAttribute('data-pattern') || !!box();
+    Calm.setPattern('waves'); Calm.setPattern(null); out.off = html.hasAttribute('data-pattern') || !!box();
     return out;
   });
   assert.deepEqual(r.names, PATTERN_NAMES);
   assert.ok(r.labels && r.painted);
-  assert.equal(r.fixed, 'fixed');
-  assert.equal(r.wrong, false);
-  assert.equal(r.off, false);
+  assert.deepEqual([r.fixed, r.one, r.hidden, r.wrong, r.off], ['fixed', 1, 'true', false, false]);
+  // written in the page, or changed by someone else's script
+  await page.evaluate(() => { document.documentElement.dataset.pattern = 'ridges'; document.body.insertAdjacentHTML('beforeend', '<div class="calm-card" data-pattern="clouds" id="c">Hi</div>'); });
+  await page.waitForFunction(() => document.querySelectorAll('body > .calm-backdrop > i').length === 4 && document.querySelectorAll('#c > .calm-backdrop > i').length === 3);
   await done(page);
 });
 
@@ -1530,7 +1531,7 @@ test('glass needs a pattern, and turns solid when people ask for more contrast',
   assert.equal(solid, 1);
   await page.emulateMedia({ contrast: 'more' });
   assert.deepEqual(await alpha(), [1, 1]);
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement, '::after').content), 'none');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.calm-backdrop')).display), 'none');
   await done(page);
 });
 
@@ -1542,34 +1543,42 @@ test('cards on the Pi have a clearer edge', async () => {
   await done(page);
 });
 
-test('patterns drift, can be switched off, and never move with Reduce Motion', async () => {
+const MOVING = "document.getAnimations().filter((a) => /^calm-pattern/.test(a.animationName) && a.playState === 'running').length";
+test('patterns move one way for ever, can be stopped in place, and never move with Reduce Motion', async () => {
   const page = await open('<p>Hi</p>');
-  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => /^calm-pattern/.test(a.animationName) && a.playState === 'running').length);
   const r = await page.evaluate(() => Calm.patterns.map((p) => {
     Calm.setPattern(p.name);
-    const a = document.getAnimations().filter((x) => /^calm-pattern/.test(x.animationName));
-    // only what the compositor can move, and slowly
-    return [p.name, a.length, a.every((x) => x.effect.getKeyframes().every((k) => Object.keys(k).every((n) => ['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(n)))), Math.min(...a.map((x) => x.effect.getTiming().duration)) >= 8000, document.documentElement.scrollWidth <= innerWidth];
+    const a = document.getAnimations().filter((x) => /^calm-pattern/.test(x.animationName)), t = a.map((x) => x.effect.getTiming());
+    return [p.name, a.length, a.every((x) => x.effect.getKeyframes().every((k) => Object.keys(k).every((n) => ['offset', 'computedOffset', 'easing', 'composite', 'transform'].includes(n)))),
+      t.every((x) => x.iterations === Infinity && x.direction === 'normal') && (a.every((x) => x.effect.getKeyframes().every((k) => k.easing === 'linear') || /bend|press|flutter/.test(x.animationName))), Math.min(...a.filter((x) => /drift|turn|fall|bend/.test(x.animationName)).map((x) => x.effect.getTiming().duration)) >= 7000, document.documentElement.scrollWidth <= innerWidth];
   }));
-  for (const [name, count, cheap, slow, fits] of r) { assert.equal(count, name === 'wash' ? 1 : 2, name); assert.ok(cheap && slow && fits, name); }
+  for (const [name, count, cheap, forever, slow, fits] of r) { assert.ok(count >= 1, name); assert.ok(cheap && forever && slow && fits, `${name} ${[cheap, forever, slow, fits]}`); }
+  await page.evaluate(() => Calm.setPattern('clouds'));
+  assert.equal(await page.evaluate(MOVING), 3);
+  const where = () => page.evaluate(() => getComputedStyle(document.querySelector('.calm-backdrop i')).transform);
   await page.evaluate(() => Calm.setPatternMotion(false));
-  assert.equal(await moving(), 0);
+  const a = await where(); await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(MOVING), 0); assert.equal(await where(), a); assert.notEqual(a, 'none');
   await page.evaluate(() => Calm.setPatternMotion(true));
-  assert.equal(await moving(), 2);
+  assert.equal(await page.evaluate(MOVING), 3);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(await moving(), 0);
+  assert.equal(await page.evaluate(MOVING), 0);
   await done(page);
 });
 
-test('a sliding pattern starts again without a jump', async () => {
+test('no pattern shows where it starts again', async () => {
   const page = await open('<p></p>');
-  for (const name of ['waves', 'seigaiha', 'dots']) {
-    const at = async (share) => { await page.evaluate(([n, s]) => { Calm.setPattern(n); document.getAnimations().forEach((a) => { a.pause(); a.currentTime = /slide/.test(a.animationName) ? a.effect.getTiming().duration * s : 0; }); }, [name, share]); return (await page.screenshot()).toString('base64'); };
-    const [a, mid, z] = [await at(0), await at(0.37), await at(0.999999)];
-    const diff = (x, y) => page.evaluate(async ([p, q]) => { const g = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const t = c.getContext('2d'); t.drawImage(i, 0, 0); return t.getImageData(0, 0, c.width, c.height).data; }; const [m, n] = [await g(p), await g(q)]; let s = 0; for (let i = 0; i < m.length; i += 4) s += Math.abs(m[i] - n[i]); return s / (m.length / 4); }, [x, y]);
-    const seam = await diff(a, z), moved = await diff(a, mid);
-    assert.ok(moved > 0.3, `${name} moves (${moved})`);
-    assert.ok(seam < moved / 8, `${name} seam ${seam}, moved ${moved}`);
+  for (const name of PATTERN_NAMES) {
+    const layers = await page.evaluate((n) => { Calm.setPattern(n); return document.getAnimations().filter((a) => /^calm-pattern/.test(a.animationName)).length; }, name);
+    const pieces = name === 'money' || name === 'meadow'; // many small ones: a few stand for all
+    for (let layer = 0; layer < (pieces ? 4 : layers); layer++) {
+      const at = async (share) => { await page.evaluate(([l, s]) => document.getAnimations().filter((a) => /^calm-pattern/.test(a.animationName)).forEach((a, i) => { a.pause(); const t = a.effect.getTiming(); a.currentTime = t.delay + t.duration * (1 + (i === l ? s : 0)); /* the second round: the first may begin before zero */ }), [layer, share]); return (await page.screenshot()).toString('base64'); };
+      const [a, mid, z] = [await at(0), await at(0.37), await at(0.9999999)];
+      const diff = (x, y) => page.evaluate(async ([p, q]) => { const g = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const t = c.getContext('2d'); t.drawImage(i, 0, 0); return t.getImageData(0, 0, c.width, c.height).data; }; const [m, n] = [await g(p), await g(q)]; let s = 0; for (let i = 0; i < m.length; i += 4) s += Math.abs(m[i] - n[i]); return s / (m.length / 4); }, [x, y]);
+      const seam = await diff(a, z), moved = await diff(a, mid);
+      if (!pieces) assert.ok(moved > 0.05, `${name} ${layer} moves (${moved})`);
+      assert.ok(seam < Math.max(moved / 8, 0.002), `${name} ${layer} seam ${seam}, moved ${moved}`);
+    }
   }
   await done(page);
 });
@@ -1578,7 +1587,7 @@ test('pattern speed changes without a jump', async () => {
   const page = await open('<p>Hi</p>');
   const r = await page.evaluate(async () => {
     Calm.setPattern('waves');
-    const slide = () => document.getAnimations().find((a) => a.animationName === 'calm-pattern-slide'), read = () => { const a = slide(), d = a.effect.getTiming().duration; return [d, (a.currentTime % d) / d]; };
+    const slide = () => document.getAnimations().find((a) => a.animationName === 'calm-pattern-drift'), read = () => { const a = slide(), d = a.effect.getTiming().duration; return [d, (a.currentTime % d) / d]; };
     slide().currentTime = 15000; const before = read(); Calm.setPatternSpeed(3); const fast = read(); Calm.setPatternSpeed(1); const back = read();
     return { before, fast, back };
   });
@@ -1660,5 +1669,71 @@ test('on the Pi nothing is under 18px and controls are finger sized', async () =
   const page = await open('<button class="calm-btn">Go</button><span class="calm-caption">a</span><span class="calm-label">b</span><div class="calm-tile"><span class="calm-tile__state">Off</span></div><nav class="calm-bottomnav"><button class="calm-bottomnav__item">Home</button></nav>', { html: 'data-density="kiosk"' });
   const r = await page.evaluate(() => [Math.min(...[...document.querySelectorAll('body *')].filter((e) => e.textContent.trim() && e.tagName !== 'SCRIPT').map((e) => parseFloat(getComputedStyle(e).fontSize))), document.querySelector('.calm-btn').offsetHeight, document.querySelector('.calm-bottomnav__item').offsetHeight]);
   assert.ok(r[0] >= 18 && r[1] >= 72 && r[2] >= 72, String(r));
+  await done(page);
+});
+
+// ---------- 0.16: notices, forms, password, upload ----------
+test('notice: an icon, a role, and it can be dismissed; the offline one follows the connection', async () => {
+  const page = await open('<div class="calm-notice" data-tone="danger" id="n"><div class="calm-notice__text">Sync failed</div><button class="calm-btn" data-calm-dismiss>Dismiss</button></div><div class="calm-notice" data-tone="warning" data-calm-offline hidden id="o"><div class="calm-notice__text">Offline</div></div>');
+  assert.deepEqual(await page.evaluate(() => [n.getAttribute('role'), !!n.querySelector('svg'), o.getAttribute('role'), o.hidden]), ['alert', true, 'status', true]);
+  await page.context().setOffline(true); await page.waitForFunction(() => !document.getElementById('o').hidden);
+  await page.context().setOffline(false); await page.waitForFunction(() => document.getElementById('o').hidden);
+  await page.click('[data-calm-dismiss]'); assert.ok(await page.evaluate(() => n.hidden));
+  await done(page);
+});
+
+const FORM = `<form class="calm-form" id="f">
+  <label class="calm-field"><span class="calm-field__label">Name</span><span class="calm-field__control"><input name="name" required></span></label>
+  <label class="calm-field"><span class="calm-field__label">Email <span class="calm-field__optional">(optional)</span></span><span class="calm-field__control"><input name="email" type="email"></span></label>
+  <fieldset class="calm-checks"><legend>Remind me</legend><label class="calm-check"><input type="radio" name="when" value="day" required>On the day</label><label class="calm-check"><input type="radio" name="when" value="before">The day before</label></fieldset>
+  <button class="calm-btn" id="go">Save</button><div class="calm-savebar"><span>Unsaved changes</span></div></form>`;
+test('form: says what to fix once, clears as it is fixed, then hands over the values', async () => {
+  const page = await open(FORM);
+  await page.evaluate(() => { window.got = []; f.addEventListener('calm:submit', (e) => got.push(e.detail.values)); });
+  assert.equal(await page.locator('[data-invalid]').count(), 0, 'nothing is wrong before the first try');
+  await page.fill('[name=email]', 'nope'); await page.click('#go');
+  assert.equal(await page.locator('.calm-form__summary strong').textContent(), '3 things to fix');
+  assert.deepEqual(await page.locator('.calm-form__summary li').allTextContents(), ['Name: Enter the name.', 'Email: Check the email address, for example name@example.com.', 'Remind me: Choose one.']);
+  assert.ok(await page.evaluate(() => document.activeElement.classList.contains('calm-form__summary')));
+  await page.click('.calm-form__summary li button'); assert.equal(await page.evaluate(() => document.activeElement.name), 'name');
+  await page.keyboard.type('Milk'); assert.equal(await page.locator('.calm-form__summary li').count(), 2);
+  await page.fill('[name=email]', 'a@b.co'); await page.check('[value=day]');
+  assert.equal(await page.locator('.calm-form__summary').count(), 0); assert.equal(await page.locator('.calm-field__error').count(), 0);
+  await page.click('#go');
+  assert.deepEqual(await page.evaluate(() => got), [{ name: 'Milk', email: 'a@b.co', when: 'day' }]);
+  await page.evaluate(() => Calm.form('#f').errors({ email: 'That address is already used.' }));
+  assert.equal(await page.locator('.calm-field__error').textContent(), 'That address is already used.');
+  assert.equal(await page.evaluate(() => document.activeElement.name), 'email');
+  await done(page);
+});
+test('form: unsaved changes show a bar, and saving or undoing them hides it', async () => {
+  const page = await open(FORM), bar = page.locator('.calm-savebar');
+  assert.ok(await bar.isHidden());
+  await page.fill('[name=name]', 'A'); assert.ok(await bar.isVisible());
+  await page.fill('[name=name]', ''); assert.ok(await bar.isHidden());
+  await page.fill('[name=name]', 'A'); await page.evaluate(() => Calm.form('#f').saved()); assert.ok(await bar.isHidden());
+  assert.equal(await page.evaluate(() => Calm.form('#f').dirty()), false);
+  await done(page);
+});
+test('password: shown on request, and hidden again when sent', async () => {
+  const page = await open('<form class="calm-form"><label class="calm-field"><span class="calm-field__label">Password</span><span class="calm-field__control"><input type="password" name="p" autocomplete="current-password" value="abc"></span></label><button class="calm-btn" id="go">Sign in</button></form>');
+  const type = () => page.evaluate(() => document.querySelector('[name=p]').type);
+  await page.getByRole('button', { name: 'Show password' }).click(); assert.equal(await type(), 'text');
+  await page.click('#go'); assert.equal(await type(), 'password');
+  assert.ok(await page.getByLabel('Password', { exact: true }).isVisible(), 'the button does not change the name of the field');
+  await done(page);
+});
+test('upload: takes, lists and removes files; refuses the wrong type and size in words', async () => {
+  const page = await open('<div class="calm-upload" id="u" data-max-mb="1"><label class="calm-upload__drop"><span class="calm-upload__title">Add receipts</span><input type="file" accept="image/*,.pdf" multiple></label></div>');
+  await page.evaluate(() => { window.got = []; u.addEventListener('calm:change', (e) => got.push(e.detail.files.map((f) => f.name))); });
+  const file = (name, mimeType, size = 2000) => ({ name, mimeType, buffer: Buffer.alloc(size) });
+  await page.setInputFiles('input', [file('a.png', 'image/png'), file('b.pdf', 'application/pdf')]);
+  assert.deepEqual(await page.locator('.calm-upload__name').allTextContents(), ['a.png', 'b.pdf']);
+  await page.setInputFiles('input', [file('c.zip', 'application/zip')]);
+  assert.match(await page.locator('.calm-field__error').textContent(), /c\.zip isn't a type this takes/);
+  await page.setInputFiles('input', [file('d.png', 'image/png', 2e6)]);
+  assert.match(await page.locator('.calm-field__error').textContent(), /d\.png is 2\.0 MB\. The limit is 1 MB/);
+  await page.getByRole('button', { name: 'Remove a.png' }).click();
+  assert.deepEqual(await page.evaluate(() => [got.at(-1), document.querySelector('input').files.length, document.activeElement.getAttribute('aria-label')]), [['b.pdf'], 1, 'Remove b.pdf']);
   await done(page);
 });

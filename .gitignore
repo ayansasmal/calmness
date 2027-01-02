@@ -3,3 +3,4 @@ node_modules/
 .DS_Store
 ct/
 .tmp/
+tests/pictures/*.new.png

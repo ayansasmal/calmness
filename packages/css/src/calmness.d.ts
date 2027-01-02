@@ -3,7 +3,7 @@
 export type CalmTone = 'info' | 'success' | 'warning' | 'danger';
 export type CalmApp = 'calm' | 'fintuition' | 'sous' | 'pip';
 /** Background pattern (data-pattern). 'wash' is the soft glow alone. */
-export type CalmPattern = 'wash' | 'contours' | 'waves' | 'ribbon' | 'ridges' | 'seigaiha' | 'startrails' | 'dots';
+export type CalmPattern = 'wash' | 'clouds' | 'money' | 'meadow' | 'contours' | 'waves' | 'ribbon' | 'ridges' | 'seigaiha' | 'startrails' | 'dots';
 export type CalmDensity = 'compact' | 'comfortable' | 'kiosk';
 export interface ToastAction { label: string; onClick?: (toast: CalmToast) => void | false; variant?: 'ghost' | 'soft' | 'primary' | 'danger'; }
 export interface ToastOptions {
@@ -402,6 +402,15 @@ export interface CalmTalkEvents {
   'calm:listenstop': CustomEvent<{ reason: CalmTalkReason | 'removed' }>;
   'calm:talkstate': CustomEvent<CalmTalkView>;
 }
+/** Fires calm:submit ({values, form}) when everything is valid and calm:dirty ({dirty}) as it changes. */
+export interface CalmForm {
+  /** Show errors from a server, by field name: { email: 'That address is already used.' } */
+  errors(byName: Record<string, string>): void;
+  /** Call after saving: what is there now is no longer a change. */
+  saved(): void;
+  /** Is anything different from when it was last saved? */
+  dirty(): boolean;
+}
 export interface CalmApi {
   /** Wire every CALMness component under root (idempotent). Runs automatically on load and for added nodes. */
   init(root?: ParentNode): void;
@@ -423,6 +432,8 @@ export interface CalmApi {
   setPatternMotion(on: boolean, el?: Element): void;
   /** How fast the pattern drifts: 1 is normal, 2 twice as fast, 0.5 half (0.1 to 10). Not remembered. */
   setPatternSpeed(speed: number, el?: Element): void;
+  /** A form that says what needs fixing. Every form.calm-form gets one by itself; this returns it. */
+  form(el: HTMLFormElement | string): CalmForm | null;
   /** Every pattern with its label, for a settings screen. */
   patterns: { name: CalmPattern; label: string }[];
   /** Draw (or update) a chart in an element. Declarative: <div data-calm-chart="line"><script type="application/json">{…}</script></div>. */

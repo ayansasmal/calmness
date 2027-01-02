@@ -580,28 +580,70 @@
     if (app && app !== 'calm' && global.console) console.warn('[calm] data-accent is ignored inside data-app="' + app + '"; each app keeps its own accent.');
     el.setAttribute('data-accent', a);
   }
-  /** Background patterns, as [name, label], for a settings screen. 'wash' is the soft glow alone; every pattern has it too. */
-  var PATTERNS = [['wash', 'Glow only'], ['contours', 'Contours'], ['waves', 'Waves'], ['ribbon', 'Silk ribbon'], ['ridges', 'Mountain ridges'], ['seigaiha', 'Seigaiha'], ['startrails', 'Star trails'], ['dots', 'Dot wave']];
+  // Scattered pieces: the same every time (a fixed sequence, not Math.random), so a page looks like itself after a reload.
+  function scatter(n, seed, style, inside) { var s = seed, out = ''; function r() { s = s * 16807 % 2147483647; return s / 2147483647; } for (var i = 0; i < n; i++) out += '<i ' + style(i, r) + '>' + (inside ? inside(i) : '') + '</i>'; return out; }
+  // near: 0 far, 1 close. Close things look bigger and pass faster by the same factor. Air holds a note up, so it takes about twice as long as a coin.
+  function fallingMoney() {
+    return scatter(20, 77, function (i, r) {
+      var paper = i % 3 === 2, near = (i * 0.37 + r() * 0.2) % 1, size = 26 + near * 32, time = (paper ? 1500 : 760) / size, x = (i * 0.618 + r() * 0.05) % 1;
+      return 'data-k="' + (paper ? 'note' : 'coin') + '" style="--_x:' + (x * 100).toFixed(1) + '%;--_s:' + size.toFixed(0) + 'px;--_time:' + time.toFixed(1) + 's;--_wait:' + (-r() * time).toFixed(1) + 's;--_o:' + (0.45 + near * 0.55).toFixed(2) +
+        (paper ? ';--_beat:' + (3.4 + r() * 1.4).toFixed(2) + 's;--_yaw:' + (r() * 360).toFixed(0) + 'deg;--_way:' + (r() < 0.5 ? -1 : 1) : ';--_beat:' + (1.5 + r() * 1.1).toFixed(2) + 's;--_axis:' + (r() * 180).toFixed(0) + 'deg') + '"';
+    }, function (i) { return i % 3 === 2 ? '<b><s></s></b>' : '<b><s></s><s></s></b>'; });
+  }
+  // The gust arrives from the left and reaches each plant a moment after the one before it. Tall plants bend further and answer more slowly.
+  function meadow() {
+    var wind = 3.6, kinds = ['herb', 'blade', 'wheat', 'dandelion', 'blade', 'wheat', 'herb', 'blade'];
+    return '<i data-k="seeds"></i>' + scatter(15, 19, function (i, r) {
+      var x = (i - 0.5) / 13; return 'data-k="tuft" style="--_x:' + (x * 100).toFixed(1) + '%;--_wait:' + (x * wind - 9 + r() * 0.2).toFixed(2) + 's;--_bend:' + (13 + r() * 5).toFixed(0) + ';--_o:0.7"';
+    }) + scatter(22, 31, function (i, r) {
+      var x = (i + 0.2 + r() * 0.6) / 22, tall = 0.62 + r() * 0.38, back = i % 3 === 1;
+      return 'data-k="' + kinds[i % 8] + '" style="--_x:' + (x * 100).toFixed(1) + '%;--_h:' + (tall * (back ? 1.15 : 1)).toFixed(2) + ';--_wait:' + (x * wind - 9 + r() * 0.25).toFixed(2) + 's;--_bend:' + (7 + tall * 7 + r() * 3).toFixed(1) + ';--_lean:' + (r() * 5 - 2).toFixed(1) + 'deg;--_o:' + (back ? 0.55 : 1) + '"';
+    }, function () { return '<b><b><b></b></b></b>'; });
+  }
+  /** Background patterns: [name, label, layers or what draws them]. 'wash' is the soft glow alone. Layers are drawn in calmness-pattern.css. */
+  var PATTERNS = [['wash', 'Glow only', 1], ['clouds', 'Clouds', 3], ['ridges', 'Mountain ridges', 4], ['money', 'Falling money', fallingMoney], ['meadow', 'Meadow', meadow], ['waves', 'Waves', 1], ['ribbon', 'Silk ribbon', 2], ['contours', 'Contours', 1], ['startrails', 'Star trails', 1], ['seigaiha', 'Seigaiha', 2], ['dots', 'Dot wave', 2]];
   var patternList = []; PATTERNS.forEach(function (p) { patternList.push({ name: p[0], label: p[1] }); });
+  function pageWide(el) { return el === doc.documentElement || el === doc.body; }
+  function backdropOf(el) { var host = pageWide(el) ? doc.body : el; return host && [].filter.call(host.children, function (c) { return c.classList.contains('calm-backdrop') && c.hasAttribute('data-page') === pageWide(el); })[0]; }
+  // Draws what data-pattern says: one layer per <i>, last in the element so nothing that counts children from the start notices.
+  function drawPattern(el) {
+    if (!doc.body) return;
+    var name = el.getAttribute('data-pattern'), known = PATTERNS.filter(function (p) { return p[0] === name; })[0], box = backdropOf(el);
+    if (!known) { if (box) box.remove(); return; }
+    if (box && box.getAttribute('data-name') === name) return;
+    if (!box) { box = doc.createElement('div'); box.className = 'calm-backdrop'; box.setAttribute('aria-hidden', 'true'); if (pageWide(el)) box.setAttribute('data-page', ''); (pageWide(el) ? doc.body : el).appendChild(box); }
+    box.setAttribute('data-name', name); box.innerHTML = typeof known[2] === 'function' ? known[2]() : new Array(known[2] + 1).join('<i></i>');
+  }
+  function initPatterns(root) {
+    if (root === doc || root === doc.documentElement || root === doc.body) {
+      if (doc.documentElement.hasAttribute('data-pattern')) drawPattern(doc.documentElement);
+      if (!initPatterns.watching && global.MutationObserver) {
+        initPatterns.watching = true;
+        new MutationObserver(function (ms) { ms.forEach(function (m) { drawPattern(m.target); }); }).observe(doc.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-pattern'] });
+      }
+    }
+    $$(root, '[data-pattern]').forEach(drawPattern);
+  }
   // Any app can use any pattern: it is painted with that app's accent. Nothing is remembered here; the app saves the choice.
   function setPattern(name, el) {
     el = el || doc.documentElement;
-    if (PATTERNS.some(function (p) { return p[0] === name; })) { el.setAttribute('data-pattern', name); return; }
-    if (name && name !== 'none' && global.console) console.warn('[calm] no pattern called "' + name + '". Use one of: ' + PATTERNS.map(function (p) { return p[0]; }).join(', ') + '.');
-    el.removeAttribute('data-pattern');
+    var ok = PATTERNS.some(function (p) { return p[0] === name; });
+    if (!ok && name && name !== 'none' && global.console) console.warn('[calm] no pattern called "' + name + '". Use one of: ' + PATTERNS.map(function (p) { return p[0]; }).join(', ') + '.');
+    if (ok) el.setAttribute('data-pattern', name); else el.removeAttribute('data-pattern');
+    drawPattern(el);
   }
-  /** Slow drift on or off. On by default; people who ask their device for less motion never see it. */
+  /** Movement on or off. On by default; people who ask their device for less motion never see it. */
   function setPatternMotion(on, el) {
     el = el || doc.documentElement;
     if (on === false) el.setAttribute('data-pattern-motion', 'off'); else el.removeAttribute('data-pattern-motion');
   }
-  /** How fast patterns drift: 1 is the normal speed, 2 twice as fast, 0.5 half. The picture carries on from where it is. */
+  /** How fast patterns move: 1 is the normal speed, 2 twice as fast, 0.5 half. The picture carries on from where it is. */
   function setPatternSpeed(speed, el) {
     el = el || doc.documentElement; speed = Math.min(10, Math.max(0.1, +speed || 1));
-    var running = doc.getAnimations ? doc.getAnimations().filter(function (a) { return /^calm-pattern/.test(a.animationName) && a.effect.target === el; }) : [];
+    var box = backdropOf(el), running = box && box.getAnimations ? box.getAnimations({ subtree: true }) : [];
     var at = running.map(function (a) { return a.currentTime / a.effect.getTiming().duration; });
     if (speed === 1) el.style.removeProperty('--calm-pattern-pace'); else el.style.setProperty('--calm-pattern-pace', String(1 / speed));
-    getComputedStyle(el, '::after').animationDuration; // apply the new timing before putting each one back in place
+    if (box) running.length && getComputedStyle(box.firstChild).animationDuration; // apply the new timing before putting each layer back in place
     running.forEach(function (a, i) { a.currentTime = at[i] * a.effect.getTiming().duration; });
   }
 
@@ -860,7 +902,7 @@
   function init(root) {
     root = root || doc;
     plugins.forEach(function (fn) { fn(root); });
-    initIcons(root); initSeg(root); initTabs(root); initToggles(root); initFields(root); initInView(root);
+    initIcons(root); initSeg(root); initTabs(root); initToggles(root); initFields(root); initPatterns(root); initInView(root);
     initCarousels(root); initDialogs(root); initPopovers(root); initTables(root); initChrome(root); initDates(root); applyPrivacy(root);
   }
   reduced.addEventListener && reduced.addEventListener('change', function () { listeners.forEach(function (f) { f(); }); });

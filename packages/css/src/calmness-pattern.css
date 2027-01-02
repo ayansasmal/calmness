@@ -1,55 +1,141 @@
 /* Background patterns and glass ------------------------------------------
-   <html data-pattern="waves">: a soft glow plus a pattern, both in the app's accent. On <html> or <body> it stays put while
-   the page scrolls; on any other element it fills that element. data-glass lets a card or a docked menu show it. */
+   <html data-pattern="clouds">: a pattern behind the page, in the app's accent. The script draws it as .calm-backdrop, one <i> per
+   layer. On <html> or <body> it stays put while the page scrolls; on any other element it fills that element. data-glass lets a
+   card or a docked menu show it. Every layer moves one way for ever: it slides by exactly one tile and starts again unseen, or
+   it turns, or it falls (only the meadow bends and straightens, as grass does). Only transform moves, so the browser slides finished pictures and never redraws them. */
 @layer calm.components {
-  :where([data-pattern]) { position: relative; isolation: isolate; }
+  :where([data-pattern]:not(html, body)) { position: relative; isolation: isolate; }
   /* Text that sits straight on the page crosses lines now, so the two quiet inks step up. */
   [data-pattern] { --calm-ink-muted: color-mix(in srgb, var(--calm-slate-11), var(--calm-slate-12)); --calm-ink-faint: var(--calm-slate-11); }
-  [data-pattern]::before, [data-pattern]::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-  :is(html, body)[data-pattern]::before, :is(html, body)[data-pattern]::after { position: fixed; }
-  [data-pattern]::before {
-    background: radial-gradient(56% 62% at 30% 6%, var(--calm-accent-5), transparent 74%), radial-gradient(46% 56% at 100% 92%, var(--calm-accent-3), transparent 74%);
+  .calm-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; border-radius: inherit; contain: strict; }
+  body > .calm-backdrop[data-page] { position: fixed; }
+  .calm-backdrop > i {
+    position: absolute; inset: 0 0 0 calc(-1 * var(--_tile)); background: var(--calm-accent-8); opacity: var(--_strength);
+    -webkit-mask: var(--_shape) 0 0 / var(--_size, var(--_tile) 760px) repeat-x; mask: var(--_shape) 0 0 / var(--_size, var(--_tile) 760px) repeat-x;
+    will-change: transform; animation: calm-pattern-drift calc(var(--_time) * var(--calm-pattern-pace)) linear infinite;
   }
-  [data-pattern]::after {
-    background: var(--calm-accent-8); opacity: var(--_strength);
-    -webkit-mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); -webkit-mask-composite: source-in;
-    mask: var(--_shape) var(--_from, 16%) 0 / var(--_size), linear-gradient(#000 35%, transparent 96%); mask-composite: intersect;
-  }
-  [data-pattern="wash"]::after { content: none; }
-  [data-pattern="contours"] { --_shape: var(--calm-pattern-contours); --_size: var(--calm-pattern-contours-size); --_strength: var(--calm-pattern-contours-strength); }
-  [data-pattern="waves"] { --_shape: var(--calm-pattern-waves); --_size: var(--calm-pattern-waves-size); --_strength: var(--calm-pattern-waves-strength); }
-  [data-pattern="ribbon"] { --_shape: var(--calm-pattern-ribbon); --_size: var(--calm-pattern-ribbon-size); --_strength: var(--calm-pattern-ribbon-strength); }
-  [data-pattern="ridges"] { --_shape: var(--calm-pattern-ridges); --_size: var(--calm-pattern-ridges-size); --_strength: var(--calm-pattern-ridges-strength); }
-  [data-pattern="seigaiha"] { --_shape: var(--calm-pattern-seigaiha); --_size: var(--calm-pattern-seigaiha-size); --_strength: var(--calm-pattern-seigaiha-strength); }
-  [data-pattern="startrails"] { --_shape: var(--calm-pattern-startrails); --_size: var(--calm-pattern-startrails-size); --_strength: var(--calm-pattern-startrails-strength); }
-  [data-pattern="dots"] { --_shape: var(--calm-pattern-dots); --_size: var(--calm-pattern-dots-size); --_strength: var(--calm-pattern-dots-strength); }
-  /* Ridges are filled, so they use the solid accent and run to the bottom edge. */
-  [data-pattern="ridges"]::after { background: var(--calm-accent-9); -webkit-mask: var(--_shape) 16% 0 / var(--_size); mask: var(--_shape) 16% 0 / var(--_size); opacity: var(--_strength); }
+  @keyframes calm-pattern-drift { to { transform: translate3d(var(--_tile), 0, 0); } }
+  @keyframes calm-pattern-turn { to { transform: rotate(1turn); } }
+  /* The soft glow, over the lines. */
+  .calm-backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(56% 62% at 30% 6%, color-mix(in srgb, var(--calm-accent-5) 88%, transparent), transparent 74%), radial-gradient(46% 56% at 100% 92%, color-mix(in srgb, var(--calm-accent-3) 88%, transparent), transparent 74%); }
 
-  /* Drift: slow, and only transform and opacity, so the browser moves one finished picture and never redraws it.
-     Repeating patterns slide by exactly one tile and start again unseen; the others sway there and back.
-     data-pattern-motion="off" stops it, and Reduce Motion always does. */
-  @media (prefers-reduced-motion: no-preference) {
-    [data-pattern]:not([data-pattern-motion="off"], html, body) { overflow: clip; }
-    [data-pattern]:not([data-pattern-motion="off"])::before { animation: calm-pattern-glow calc(14s * var(--calm-pattern-pace)) var(--calm-ease-in-out) infinite alternate; }
-    [data-pattern]:not([data-pattern-motion="off"])::after { will-change: transform; animation: var(--_drift) calc(var(--_time) * var(--calm-pattern-pace)) var(--_ease, linear) infinite var(--_turn, normal); }
-    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"]) { --_from: 0; --_drift: calm-pattern-slide; }
-    [data-pattern="waves"] { --_tile: 1080px; --_time: 60s; }
-    [data-pattern="seigaiha"] { --_tile: 80px; --_time: 8s; }
-    [data-pattern="dots"] { --_tile: 360px; --_time: 25s; }
-    [data-pattern]:is([data-pattern="waves"], [data-pattern="seigaiha"], [data-pattern="dots"]):not([data-pattern-motion="off"])::after { right: calc(-1 * var(--_tile)); }
-    :is([data-pattern="contours"], [data-pattern="ribbon"], [data-pattern="ridges"], [data-pattern="startrails"]) { --_ease: cubic-bezier(0.45, 0, 0.55, 1); --_turn: alternate; }
-    [data-pattern="contours"] { --_drift: calm-pattern-turn; --_time: 24s; }
-    [data-pattern="startrails"] { --_drift: calm-pattern-sky; --_time: 36s; }
-    :is([data-pattern="ribbon"], [data-pattern="ridges"]) { --_drift: calm-pattern-sway; --_time: 20s; }
-    :is([data-pattern="contours"], [data-pattern="startrails"]):not([data-pattern-motion="off"])::after { inset: -16%; transform-origin: 34% 20%; }
-    :is([data-pattern="ribbon"], [data-pattern="ridges"]):not([data-pattern-motion="off"])::after { left: -8%; right: -8%; }
+  /* Glow only: three pools of light, passing. */
+  .calm-backdrop[data-name="wash"]::after { content: none; }
+  .calm-backdrop[data-name="wash"] > i { --_tile: 1800px; --_time: 75s; opacity: 1; mask: none; -webkit-mask: none; background: radial-gradient(closest-side, var(--calm-accent-5), transparent) 100px -260px / 1800px 100% repeat-x, radial-gradient(closest-side, var(--calm-accent-4), transparent) 900px 240px / 1800px 100% repeat-x; }
+
+  /* Clouds: a sky, then three distances. */
+  .calm-backdrop[data-name="clouds"] { background: linear-gradient(var(--calm-accent-5), var(--calm-accent-3) 55%, var(--calm-accent-2)); --_strength: var(--calm-pattern-clouds-strength); }
+  .calm-backdrop[data-name="clouds"]::after { content: none; }
+  .calm-backdrop[data-name="clouds"] > i { background: light-dark(#ffffff, var(--calm-accent-7)); }
+  .calm-backdrop[data-name="clouds"] > i:nth-child(1) { --_shape: var(--calm-pattern-clouds-1); --_tile: 1300px; --_time: 130s; opacity: calc(var(--_strength) * 0.6); }
+  .calm-backdrop[data-name="clouds"] > i:nth-child(2) { --_shape: var(--calm-pattern-clouds-2); --_tile: 1500px; --_time: 90s; opacity: calc(var(--_strength) * 0.8); }
+  .calm-backdrop[data-name="clouds"] > i:nth-child(3) { --_shape: var(--calm-pattern-clouds-3); --_tile: 1900px; --_time: 65s; }
+
+  /* Ridges: far to near, each faster than the one behind it. */
+  .calm-backdrop[data-name="ridges"] { --_strength: var(--calm-pattern-ridges-strength); }
+  .calm-backdrop[data-name="ridges"] > i { --_size: var(--_tile) 100%; background: var(--calm-accent-9); }
+  .calm-backdrop[data-name="ridges"] > i:nth-child(1) { --_shape: var(--calm-pattern-ridges-1); --_tile: 1900px; --_time: 170s; opacity: calc(var(--_strength) * 0.55); }
+  .calm-backdrop[data-name="ridges"] > i:nth-child(2) { --_shape: var(--calm-pattern-ridges-2); --_tile: 1700px; --_time: 105s; opacity: calc(var(--_strength) * 0.7); }
+  .calm-backdrop[data-name="ridges"] > i:nth-child(3) { --_shape: var(--calm-pattern-ridges-3); --_tile: 1500px; --_time: 65s; opacity: calc(var(--_strength) * 0.85); }
+  .calm-backdrop[data-name="ridges"] > i:nth-child(4) { --_shape: var(--calm-pattern-ridges-4); --_tile: 1300px; --_time: 38s; }
+
+  /* Small pieces, each with its own motion. --_c is the line colour; opacity would flatten the coins, so it is in the colour. */
+  .calm-backdrop:is([data-name="money"], [data-name="meadow"]) { container-type: size; }
+  .calm-backdrop:is([data-name="money"], [data-name="meadow"]) > i { --_c: color-mix(in srgb, var(--calm-accent-8) calc(var(--_strength) * var(--_o, 1) * 100%), transparent); -webkit-mask: none; mask: none; background: none; opacity: 1; }
+
+  /* Falling money. Both fall at a steady speed (they have reached it long before they come into view) from above the top to below the bottom. */
+  .calm-backdrop[data-name="money"] { --_strength: var(--calm-pattern-money-strength); }
+  .calm-backdrop[data-name="money"] > i { inset: 0 auto auto var(--_x); width: var(--_s); height: var(--_s); animation: calm-pattern-fall calc(var(--_time) * var(--calm-pattern-pace)) linear calc(var(--_wait) * var(--calm-pattern-pace)) infinite; }
+  .calm-backdrop[data-name="money"] > i[data-k="note"] { width: calc(var(--_s) * 2.4); height: calc(var(--_s) * 1.2); }
+  .calm-backdrop[data-name="money"] :is(b, s) { position: absolute; inset: 0; }
+  @keyframes calm-pattern-fall { from { transform: translate3d(0, -180px, 0); } to { transform: translate3d(0, calc(100cqh + 60px), 0); } }
+  /* A coin is heavy: straight down, turning over at an even rate about one axis. Two faces a little apart give it a rim when it is side on. */
+  .calm-backdrop > i[data-k="coin"] > b { transform-style: preserve-3d; will-change: transform; animation: calm-pattern-flip calc(var(--_beat) * var(--calm-pattern-pace)) linear infinite; }
+  .calm-backdrop > i[data-k="coin"] s { background: var(--_c); -webkit-mask: var(--calm-pattern-money-1) center / contain no-repeat; mask: var(--calm-pattern-money-1) center / contain no-repeat; transform: translateZ(calc(var(--_s) * 0.04)); }
+  .calm-backdrop > i[data-k="coin"] s + s { -webkit-mask-image: var(--calm-pattern-money-2); mask-image: var(--calm-pattern-money-2); transform: translateZ(calc(var(--_s) * -0.04)); }
+  @keyframes calm-pattern-flip { from { transform: rotateZ(var(--_axis)) rotateX(0turn) rotateZ(calc(-1 * var(--_axis))); } to { transform: rotateZ(var(--_axis)) rotateX(1turn) rotateZ(calc(-1 * var(--_axis))); } }
+  /* A note is light and flat, so it flutters: it swings out, tips up and almost stops, then slides back the other way, quickest through the middle. */
+  .calm-backdrop > i[data-k="note"] > b { will-change: transform; animation: calm-pattern-flutter calc(var(--_beat) * var(--calm-pattern-pace)) infinite; }
+  .calm-backdrop > i[data-k="note"] s { background: var(--_c); -webkit-mask: var(--calm-pattern-money-3) center / contain no-repeat; mask: var(--calm-pattern-money-3) center / contain no-repeat; will-change: transform; animation: calm-pattern-yaw calc(var(--_beat) * 5 * var(--calm-pattern-pace)) linear infinite; }
+  @keyframes calm-pattern-flutter {
+    0%, 50%, 100% { animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1); } /* out to the end of the swing: slowing */
+    25%, 75% { animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715); } /* back to the middle: gathering speed */
+    0%, 50%, 100% { transform: translate3d(0, calc(var(--_s) * 0.28), 0) rotateZ(0deg) rotateX(62deg); }
+    25% { transform: translate3d(calc(var(--_s) * 1.5), calc(var(--_s) * -0.28), 0) rotateZ(-24deg) rotateX(52deg); }
+    75% { transform: translate3d(calc(var(--_s) * -1.5), calc(var(--_s) * -0.28), 0) rotateZ(24deg) rotateX(52deg); }
   }
-  @keyframes calm-pattern-glow { from { opacity: 1; } to { opacity: 0.72; } }
-  @keyframes calm-pattern-slide { to { transform: translate3d(calc(-1 * var(--_tile)), 0, 0); } }
-  @keyframes calm-pattern-sway { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
-  @keyframes calm-pattern-turn { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(5deg) scale(1.07); } }
-  @keyframes calm-pattern-sky { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes calm-pattern-yaw { from { transform: rotate(var(--_yaw)); } to { transform: rotate(calc(var(--_yaw) + var(--_way) * 1turn)); } }
+
+  /* Meadow. Each plant is three lengths of stem, one hinged on the next, so the bend grows towards the tip and the tip follows the root. */
+  .calm-backdrop[data-name="meadow"] { --_strength: var(--calm-pattern-meadow-strength); --_gust: calc(9s * var(--calm-pattern-pace)); }
+  .calm-backdrop[data-name="meadow"] > i { --_u: clamp(150px, 15cqw, 260px); inset: auto auto -2px var(--_x); animation: none; will-change: auto; }
+  .calm-backdrop > i[data-k="tuft"] { width: var(--_u); height: calc(var(--_u) * 0.667); margin-left: calc(var(--_u) * -0.5); background: var(--_c); -webkit-mask: var(--calm-pattern-meadow-5) bottom / 100% 100% no-repeat; mask: var(--calm-pattern-meadow-5) bottom / 100% 100% no-repeat;
+    transform-origin: 50% 100%; will-change: transform; animation: calm-pattern-press var(--_gust) ease-in-out calc(var(--_wait) * var(--calm-pattern-pace)) infinite; }
+  .calm-backdrop[data-name="meadow"] > i:has(> b) { --_l: calc(var(--_u) * 0.42 * var(--_h)); width: calc(var(--_l) * 0.75); height: var(--_l); margin-left: calc(var(--_l) * -0.375); }
+  .calm-backdrop[data-name="meadow"] b { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 50% 100%; will-change: transform; --_k: 0.22; --_lag: 0s;
+    animation: calm-pattern-bend var(--_gust) ease-in-out calc((var(--_wait) + var(--_lag)) * var(--calm-pattern-pace)) infinite; }
+  .calm-backdrop[data-name="meadow"] b > b { bottom: 100%; --_k: 0.33; --_lag: 0.09s; } .calm-backdrop[data-name="meadow"] b > b > b { --_k: 0.45; --_lag: 0.2s; }
+  .calm-backdrop[data-name="meadow"] b::before { content: ""; position: absolute; inset: -0.5px 0; background: var(--_c); -webkit-mask: var(--_plant) 0 100% / 100% 300% no-repeat; mask: var(--_plant) 0 100% / 100% 300% no-repeat; }
+  .calm-backdrop[data-name="meadow"] b > b::before { -webkit-mask-position: 0 50%; mask-position: 0 50%; } .calm-backdrop[data-name="meadow"] b > b > b::before { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  .calm-backdrop > i[data-k="herb"] { --_plant: var(--calm-pattern-meadow-1); } .calm-backdrop > i[data-k="wheat"] { --_plant: var(--calm-pattern-meadow-2); }
+  .calm-backdrop > i[data-k="dandelion"] { --_plant: var(--calm-pattern-meadow-3); } .calm-backdrop > i[data-k="blade"] { --_plant: var(--calm-pattern-meadow-4); }
+  .calm-backdrop[data-name="meadow"] > i[data-k="seeds"] { --_tile: 1200px; --_time: 40s; inset: 0 0 0 calc(-1 * var(--_tile)); background: var(--_c); -webkit-mask: var(--calm-pattern-meadow-6) 0 0 / 1200px 760px; mask: var(--calm-pattern-meadow-6) 0 0 / 1200px 760px; will-change: transform; animation: calm-pattern-drift calc(var(--_time) * var(--calm-pattern-pace)) linear infinite; }
+  /* With a bottom bar, the ground is the top of the bar. */
+  :has(> .calm-bottomnav:not([data-float])) > .calm-backdrop[data-name="meadow"] { bottom: calc(var(--calm-tap) + 18px + env(safe-area-inset-bottom, 0px)); }
+  /* One gust: pushed over, shivering while it blows, then let go: past upright, back, and still. The wind only ever blows one way. */
+  @keyframes calm-pattern-bend {
+    0%, 86%, 100% { transform: rotate(calc(var(--_lean) * var(--_k))); }
+    14% { transform: rotate(calc((var(--_lean) + var(--_bend) * 3deg) * var(--_k))); }
+    21% { transform: rotate(calc((var(--_lean) + var(--_bend) * 2.1deg) * var(--_k))); }
+    28% { transform: rotate(calc((var(--_lean) + var(--_bend) * 2.7deg) * var(--_k))); }
+    35% { transform: rotate(calc((var(--_lean) + var(--_bend) * 2.2deg) * var(--_k))); }
+    50% { transform: rotate(calc((var(--_lean) - var(--_bend) * 0.55deg) * var(--_k))); }
+    60% { transform: rotate(calc((var(--_lean) + var(--_bend) * 0.3deg) * var(--_k))); }
+    70% { transform: rotate(calc((var(--_lean) - var(--_bend) * 0.14deg) * var(--_k))); }
+    78% { transform: rotate(calc((var(--_lean) + var(--_bend) * 0.05deg) * var(--_k))); }
+  }
+  /* A tuft is short and stiff: it shears from the root, and gets a little lower as it leans. */
+  @keyframes calm-pattern-press {
+    0%, 74%, 100% { transform: skewX(0deg) scaleY(1); }
+    12% { transform: skewX(calc(var(--_bend) * -1.7deg)) scaleY(0.93); }
+    19% { transform: skewX(calc(var(--_bend) * -1.1deg)) scaleY(0.96); }
+    26% { transform: skewX(calc(var(--_bend) * -1.5deg)) scaleY(0.94); }
+    33% { transform: skewX(calc(var(--_bend) * -1.2deg)) scaleY(0.96); }
+    46% { transform: skewX(calc(var(--_bend) * 0.3deg)) scaleY(1); }
+    56% { transform: skewX(calc(var(--_bend) * -0.15deg)) scaleY(1); }
+    65% { transform: skewX(calc(var(--_bend) * 0.06deg)) scaleY(1); }
+  }
+
+  /* Lines: they fade towards the bottom, where the reading is. */
+  .calm-backdrop:is([data-name="waves"], [data-name="ribbon"], [data-name="contours"]) > i {
+    -webkit-mask: var(--_shape) 0 0 / var(--_size, var(--_tile) 760px) var(--_rep, repeat), linear-gradient(#000 35%, transparent 96%); -webkit-mask-composite: source-in;
+    mask: var(--_shape) 0 0 / var(--_size, var(--_tile) 760px) var(--_rep, repeat), linear-gradient(#000 35%, transparent 96%); mask-composite: intersect;
+  }
+  .calm-backdrop[data-name="waves"] { --_strength: var(--calm-pattern-waves-strength); } .calm-backdrop[data-name="waves"] > i { --_shape: var(--calm-pattern-waves-1); --_tile: 1080px; --_size: 1080px 648px; --_time: 54s; }
+  .calm-backdrop[data-name="contours"] { --_strength: var(--calm-pattern-contours-strength); } .calm-backdrop[data-name="contours"] > i { --_shape: var(--calm-pattern-contours-1); --_tile: 960px; --_size: 960px 760px; --_time: 60s; }
+  .calm-backdrop[data-name="ribbon"] { --_strength: var(--calm-pattern-ribbon-strength); } .calm-backdrop[data-name="ribbon"] > i { --_rep: repeat-x; }
+  .calm-backdrop[data-name="ribbon"] > i:nth-child(1) { --_shape: var(--calm-pattern-ribbon-1); --_tile: 1600px; --_time: 80s; }
+  .calm-backdrop[data-name="ribbon"] > i:nth-child(2) { --_shape: var(--calm-pattern-ribbon-2); --_tile: 1250px; --_time: 42s; }
+
+  /* Star trails: one big disc round a point near the top, always turning the same way. */
+  .calm-backdrop[data-name="startrails"] { --_strength: var(--calm-pattern-startrails-strength); }
+  .calm-backdrop[data-name="startrails"] > i {
+    --_d: max(2600px, 220vmax); --_time: 240s; inset: calc(10% - var(--_d) / 2) auto auto calc(34% - var(--_d) / 2); width: var(--_d); height: var(--_d); animation-name: calm-pattern-turn;
+    -webkit-mask: var(--calm-pattern-startrails-1) center / 100% 100%; mask: var(--calm-pattern-startrails-1) center / 100% 100%;
+  }
+
+  /* Dots and seigaiha: the shape, then a veil of page colour with soft holes in it that passes over, so light seems to move through. */
+  .calm-backdrop[data-name="seigaiha"] { --_strength: var(--calm-pattern-seigaiha-strength); } .calm-backdrop[data-name="dots"] { --_strength: var(--calm-pattern-dots-strength); }
+  .calm-backdrop[data-name="seigaiha"] > i:nth-child(1) { --_tile: 80px; --_time: 12s; -webkit-mask: var(--calm-pattern-seigaiha-1) 0 0 / 80px 40px; mask: var(--calm-pattern-seigaiha-1) 0 0 / 80px 40px; }
+  .calm-backdrop[data-name="dots"] > i:nth-child(1) { --_tile: 0px; --_time: 60s; animation: none; will-change: auto; -webkit-mask: var(--calm-pattern-dots-1) 0 0 / 18px 18px; mask: var(--calm-pattern-dots-1) 0 0 / 18px 18px; }
+  .calm-backdrop:is([data-name="seigaiha"], [data-name="dots"]) > i:nth-child(2) {
+    --_tile: 1200px; --_time: 34s; opacity: 1; -webkit-mask: none; mask: none;
+    background: linear-gradient(transparent 30%, var(--calm-page)), radial-gradient(600px 90% at 600px 30%, transparent 30%, var(--calm-page) 100%) 0 0 / 1200px 100% repeat-x;
+  }
+
+  /* Off: it stops where it is. Reduce Motion always wins. */
+  [data-pattern-motion="off"] > .calm-backdrop :is(i, b, s), html[data-pattern-motion="off"] > body > .calm-backdrop[data-page] :is(i, b, s) { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { .calm-backdrop :is(i, b, s) { animation-play-state: paused !important; will-change: auto !important; } }
 
   /* On a pattern, cards are the raised surface with a clearer edge, so they never blend into it. */
   [data-pattern] :is(.calm-card:not([data-tone]), .calm-table-wrap) { background: var(--calm-surface-2); border-color: var(--calm-line); }
@@ -72,13 +158,13 @@
     .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
   }
   @media (prefers-contrast: more) {
-    [data-pattern]::before, [data-pattern]::after { content: none; }
+    .calm-backdrop { display: none; }
     [data-glass]:is(.calm-card, .calm-menu, .calm-sidenav) { background: var(--calm-surface-2) !important; }
     .calm-header { background: var(--calm-page); backdrop-filter: none; -webkit-backdrop-filter: none; }
     .calm-bottomnav:not([data-float]) { background: var(--calm-surface-1); backdrop-filter: none; }
     :is(.calm-card, .calm-tile, .calm-table-wrap, [data-glass]) { border-color: var(--calm-line-control) !important; }
     .calm-field__control, .calm-search { border-color: var(--calm-ink-muted); }
   }
-  @media (forced-colors: active) { [data-pattern]::before, [data-pattern]::after { content: none; } }
-  @media print { [data-pattern]::before, [data-pattern]::after { content: none; } }
+  @media (forced-colors: active) { .calm-backdrop { display: none; } }
+  @media print { .calm-backdrop { display: none; } }
 }

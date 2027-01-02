@@ -6,7 +6,7 @@ A whole page you can copy, then the five choices that matter.
 
 ```html
 <!doctype html>
-<html lang="en-AU" data-app="sous" data-pattern="waves">
+<html lang="en-AU" data-app="sous" data-pattern="meadow">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,11 +14,12 @@ A whole page you can copy, then the five choices that matter.
   <link rel="stylesheet" href="packages/css/dist/calmness.css">
 </head>
 <body class="calm-screen">
+  <a class="calm-skip" href="#main">Skip to content</a>
   <header class="calm-header" data-lean>
     <div class="calm-search calm-header__ask" data-standalone data-placeholder="Ask, for example: what expires this week"></div>
   </header>
 
-  <main class="calm-content">
+  <main class="calm-content" id="main">
     <h1 class="calm-title-1">Today</h1>
     <div class="calm-board">
       <section class="calm-card" data-glass>
@@ -53,7 +54,7 @@ A whole page you can copy, then the five choices that matter.
 1. **Accent:** `data-app` (`calm`, `fintuition`, `sous`, `pip`). One per app. See [AppAccents](components/AppAccents.md).
 2. **Density:** leave `data-density` out and it follows the device. On the Pi set `data-density="kiosk" data-kiosk`. See [Density](components/Density.md).
 3. **Theme:** leave `data-theme` out to follow the system. The Pi uses `dark`.
-4. **Background:** `data-pattern`, or nothing. Give people a way to turn its motion off. See [Patterns](components/Patterns.md).
+4. **Background:** `data-pattern`, or nothing. Fintuition has `money` and Sous has `meadow`. Give people a way to turn its motion off. See [Patterns](components/Patterns.md).
 5. **One hero:** the number the screen is about gets `data-size="lg"`, and the only `data-glass`.
 
 ## What the script does

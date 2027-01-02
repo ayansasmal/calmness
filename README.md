@@ -16,7 +16,7 @@ One calm design system for every screen at home: iPhone, 12.9" iPad, the 7" Rasp
 |---|---|
 | `packages/tokens/tokens.json` | **Source of truth** — W3C DTCG tokens: colours in light and dark (with the 7-colour chart palette), background patterns, glass, spacing, radius, shadow, duration, easing, type |
 | `packages/tokens/dist/` | Generated `tokens.css` (CSS variables, `--calm-*`) and `tokens.ts` |
-| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`, `calmness-pattern.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`) and pins (`calmness-pins.js`), joined into `dist/calmness.js` |
+| `packages/css/src/` | Core styles (`calmness.css`, `calmness-layout.css`, `calmness-charts.css`, `calmness-talk.css`, `calmness-pattern.css`, `calmness-form.css`), candidates (`candidates.css`), behaviours (`calmness.js`) charts (`calmness-charts.js`) voice (`calmness-voice.js`) and the talk button (`calmness-talk.js`) and pins (`calmness-pins.js`), joined into `dist/calmness.js` |
 | `packages/css/dist/` | `calmness.css` (fonts + tokens + core components, self-contained), `calmness.candidates.css` (Hero, Footer, MediaCard), `calmness.components.css` (components only), `fonts.css`, `calmness.js` |
 | `packages/css/fonts/` | Atkinson Hyperlegible Next, Source Sans 3, Nunito (all SIL OFL 1.1) |
 | `demo/index.html` | Every component, with live app / accent / pattern / theme / density switches |
@@ -42,7 +42,7 @@ These attributes do the heavy lifting, on `<html>` or any container:
 
 - `data-app` — re-points `--calm-accent-1…12` (indigo, tide, sage, ember)
 - `data-accent` — `purple` or `orange`; re-tints the CALMness default only (ignored inside an app, so each app keeps one accent)
-- `data-pattern` — a background pattern in the app's accent (`waves`, `ridges`, `contours`, `ribbon`, `seigaiha`, `startrails`, `dots`, or `wash`); off by default. See [Patterns](docs/components/Patterns.md)
+- `data-pattern` — a background pattern in the app's accent (`money` for Fintuition, `meadow` for Sous, and `clouds`, `ridges`, `waves`, `ribbon`, `contours`, `startrails`, `seigaiha`, `dots` or `wash` for any); off by default. See [Patterns](docs/components/Patterns.md)
 - `data-density` — `compact` (MacBook, default), `comfortable` (iPhone/iPad, automatic on touch), `kiosk` (Pi)
 - `data-theme` — `light` / `dark`; omit to follow the OS. Add `data-kiosk` on the Pi to hide the cursor.
 
@@ -60,6 +60,7 @@ Charts: `Calm.chart(el, { type, data, options })` draws line, area, bar (grouped
 npm install
 npm run build      # tokens.json -> tokens.css / tokens.ts, then dist/calmness.css + calmness.js
 npm run demo       # serves the repo; open /demo/
+npm run test:visual   # compares how things look with tests/pictures
 npm run check      # types, bundle and changelog, accessibility (every control speakable), chart colours
 npm test           # behaviour tests in Chrome
 ```

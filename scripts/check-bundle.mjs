@@ -26,6 +26,7 @@ const MARKERS = {
   sidebar: ['Calm.__sideMenu = ', 'calm-menu__find', 'calm-menu__edge', "'calm:fold'", 'Calm.fold = ', 'calm-menu__grip'],
   board: ['Calm.board = board', 'calm-board__tools', 'calm-board__pick', "'layout'", 'data-board-arrange', "=== 'fill'"],
   patterns: ['setPattern: setPattern', "'seigaiha'", 'setPatternMotion: setPatternMotion', 'setPatternSpeed: setPatternSpeed', 'patterns: patternList'],
+  forms: ['Calm.form = form', 'data-calm-offline', 'calm-form__summary', 'calm-upload__file', 'calm-field__reveal'],
   version: ["version: '" + pkg.version + "'"],
 };
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
@@ -36,7 +37,7 @@ for (const f of ['packages/css/package.json', 'packages/tokens/package.json']) {
 }
 for (const [what, marks] of Object.entries(MARKERS))
   for (const m of marks) if (!js.includes(m)) problems.push(`build is missing ${what} (${m})`);
-for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest', 'CalmTalkOptions', 'CalmPins', 'CalmSideEvents', 'CalmBoardEvents', "'calm:listenstart'"])
+for (const t of ['CalmChartType', 'CalmChartSeries', 'CalmChartFormat', 'CalmChartColor', 'CalmCombo', 'privacy(on?: boolean)', 'CalmMeterOptions', 'CalmSuggest', 'CalmTalkOptions', 'CalmPins', 'CalmSideEvents', 'CalmBoardEvents', 'CalmForm', "'calm:listenstart'"])
   if (!dts.includes(t)) problems.push(`types are missing ${t}`);
 
 const ds = process.argv[2];

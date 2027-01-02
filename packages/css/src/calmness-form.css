@@ -1,0 +1,71 @@
+/* Notices, forms, links, failed states, upload --------------------------- */
+@layer calm.components {
+  /* Notice: a message that stays in the page until it is no longer true. */
+  .calm-notice {
+    --_ink: var(--calm-accent-11); --_bg: var(--calm-accent-2); --_bd: var(--calm-accent-6);
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--calm-space-2) var(--calm-space-3); padding: var(--calm-space-3) var(--calm-space-4);
+    border: 1px solid var(--_bd); border-radius: var(--calm-radius-md); background: var(--_bg); color: var(--calm-ink); animation: calm-fade-up var(--calm-dur-base) var(--calm-ease-out);
+  }
+  .calm-notice[hidden] { display: none; }
+  .calm-notice[data-tone="success"] { --_ink: var(--calm-success-ink); --_bg: var(--calm-green-2); --_bd: var(--calm-green-6); }
+  .calm-notice[data-tone="warning"] { --_ink: var(--calm-warning-ink); --_bg: var(--calm-amber-2); --_bd: var(--calm-amber-6); }
+  .calm-notice[data-tone="danger"] { --_ink: var(--calm-danger-ink); --_bg: var(--calm-red-2); --_bd: var(--calm-red-6); }
+  .calm-notice > .calm-icon { width: 20px; height: 20px; margin-top: 1px; color: var(--_ink); }
+  .calm-notice__text { flex: 1 1 200px; min-width: 0; }
+  .calm-notice__title { display: block; font-weight: 600; }
+  .calm-notice__body { display: block; color: var(--calm-ink-muted); }
+  .calm-notice__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--calm-space-2); margin-left: auto; }
+  .calm-notice ul { margin: var(--calm-space-1) 0 0; padding-left: 1.2em; }
+  .calm-notice[data-size="sm"] { padding: var(--calm-space-1) var(--calm-space-3); align-items: center; border-radius: var(--calm-radius-sm); font: var(--calm-caption); }
+  .calm-notice[data-size="sm"] > .calm-icon { width: 16px; height: 16px; margin: 0; }
+
+  /* Links in text, and the one that jumps past the navigation. */
+  .calm-link { color: var(--calm-accent-11); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; border-radius: var(--calm-radius-xs); }
+  .calm-link:hover { text-decoration-thickness: 2px; color: var(--calm-accent-12); }
+  .calm-link:is(button) { display: inline; text-align: start; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+  .calm-skip { position: fixed; z-index: var(--calm-layer-toast); top: 8px; left: 8px; padding: var(--calm-space-3) var(--calm-space-4); border-radius: var(--calm-radius-sm); background: var(--calm-accent-9); color: var(--calm-on-accent); font: var(--calm-label); text-decoration: none; translate: 0 -200%; }
+  .calm-skip:focus { translate: 0 0; }
+
+  /* Form: one column, a summary of what needs fixing, and a bar while there are unsaved changes. */
+  .calm-form { display: flex; flex-direction: column; gap: var(--calm-space-5); max-width: 560px; }
+  .calm-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--calm-space-4); align-items: start; }
+  .calm-form__actions { display: flex; flex-wrap: wrap; gap: var(--calm-space-3); }
+  .calm-field__label > .calm-field__optional { font-weight: 400; color: var(--calm-ink-muted); }
+  .calm-savebar {
+    position: sticky; z-index: var(--calm-layer-bar); bottom: max(var(--calm-space-3), env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--calm-space-3); padding: var(--calm-space-2) var(--calm-space-2) var(--calm-space-2) var(--calm-space-4);
+    border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-md); background: var(--calm-surface-2); box-shadow: var(--calm-shadow-3); animation: calm-fade-up var(--calm-dur-base) var(--calm-ease-out);
+  }
+  .calm-savebar[hidden] { display: none; }
+  .calm-savebar > :first-child { margin-right: auto; }
+
+  /* Password: an eye at the end of the field. */
+  .calm-field__reveal { display: grid; place-items: center; flex: none; width: max(28px, calc(var(--calm-control-h) - 8px)); height: max(28px, calc(var(--calm-control-h) - 8px)); margin-right: calc(-1 * var(--calm-control-px) + 4px); padding: 0; border: 0; border-radius: var(--calm-radius-sm); background: none; color: var(--calm-ink-muted); cursor: pointer; }
+  .calm-field__reveal:hover { background: var(--calm-fill-hover); color: var(--calm-ink); }
+  .calm-field__reveal .calm-icon { width: 18px; height: 18px; }
+  /* Time and the browser's own pickers */
+  .calm-field__control > input::-webkit-calendar-picker-indicator { opacity: 0.65; cursor: pointer; }
+  .calm-field__control > input:is([type="time"], [type="datetime-local"]) { font-variant-numeric: tabular-nums; }
+
+  /* Failed: the same shape as empty, saying what broke and how to try again. */
+  .calm-empty[data-tone="danger"] .calm-empty__icon { background: var(--calm-danger-soft); color: var(--calm-danger-ink); }
+  .calm-empty[data-tone="warning"] .calm-empty__icon { background: var(--calm-warning-soft); color: var(--calm-warning-ink); }
+
+  /* Upload: a place to drop files that is also a button. */
+  .calm-upload { display: flex; flex-direction: column; gap: var(--calm-space-2); }
+  .calm-upload__drop {
+    position: relative; display: grid; justify-items: center; gap: var(--calm-space-1); padding: var(--calm-space-6) var(--calm-space-4); border: 1.5px dashed var(--calm-line-control); border-radius: var(--calm-radius-md); background: var(--calm-surface-1); text-align: center; cursor: pointer;
+    transition: background-color var(--calm-dur-fast) linear, border-color var(--calm-dur-fast) linear;
+  }
+  .calm-upload__drop:hover, .calm-upload[data-over] .calm-upload__drop { border-color: var(--calm-accent-9); background: var(--calm-accent-2); }
+  .calm-upload__drop > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .calm-upload__drop:has(> input:focus-visible) { outline: 2px solid var(--calm-focus); outline-offset: 2px; }
+  .calm-upload__drop > .calm-icon { width: 24px; height: 24px; color: var(--calm-accent-11); }
+  .calm-upload__title { font-weight: 600; }
+  .calm-upload__hint { font: var(--calm-caption); color: var(--calm-ink-muted); }
+  .calm-upload__list { display: flex; flex-direction: column; gap: var(--calm-space-1); margin: 0; padding: 0; list-style: none; }
+  .calm-upload__file { display: flex; align-items: center; gap: var(--calm-space-3); min-height: var(--calm-row-h); }
+  .calm-upload__thumb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: var(--calm-radius-sm); background: var(--calm-surface-sunken); color: var(--calm-ink-muted); }
+  .calm-upload__thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .calm-upload__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .calm-upload__size { font: var(--calm-caption); color: var(--calm-ink-muted); font-variant-numeric: tabular-nums; }
+}

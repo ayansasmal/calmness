@@ -76,7 +76,7 @@
   .calm-talk[data-placement="top"] .calm-talk__rail { left: calc(var(--_h) / 2); bottom: auto; top: calc(100% + 10px); }
 
   /* floating: the same mic over the page, in the middle of the space beside a sidebar, with no name under it */
-  .calm-talk[data-placement="float"] { position: fixed; z-index: 50; inset-block-end: calc(20px + env(safe-area-inset-bottom)); inset-inline-start: calc((100vw + var(--calm-dock-w, 0px)) / 2); translate: -50% 0; min-width: 0; }
+  .calm-talk[data-placement="float"] { position: fixed; z-index: var(--calm-layer-bar); inset-block-end: calc(20px + env(safe-area-inset-bottom)); inset-inline-start: calc((100vw + var(--calm-dock-w, 0px)) / 2); translate: -50% 0; min-width: 0; }
   :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) { --_ring: var(--calm-page); }
   :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__button { margin-top: 0; min-width: 0; gap: 0; }
   :is(.calm-talk[data-placement="float"], html[data-calm-docked] .calm-bottomnav[data-float] > .calm-talk) .calm-talk__disc { box-shadow: 0 0 0 5px var(--_ring), var(--calm-shadow-3); }

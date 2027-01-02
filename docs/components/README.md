@@ -9,16 +9,19 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | Component | What it is |
 | --- | --- |
 | [Button](Button.md) | The one control for doing things: press-in feedback, five variants, three sizes, and a busy state. |
+| [Link](Link.md) | Text that goes somewhere, and the link that skips past the navigation. |
 | [Menu](Menu.md) | A dropdown built on the native popover attribute: opens with a soft scale-in, closes on outside click or Escape, arrow keys move between items. |
 
 ## Inputs
 
 | Component | What it is |
 | --- | --- |
+| [Form](Form.md) | Fields in one column, a clear answer when something is missing, and no lost changes. |
 | [TextField](TextField.md) | Label above, control, then a hint or an error: the same stack for text inputs, long text and native selects. |
 | [Checkbox](Checkbox.md) | Tick one or more things, or pick exactly one with radios. |
 | [Slider](Slider.md) | A value on a range where close is good enough, with the number always printed. |
 | [Stepper](Stepper.md) | A small whole number with minus and plus, which can also be typed. |
+| [Upload](Upload.md) | Adding files by pressing, dropping or pasting, with a list and clear limits. |
 | [Switch](Switch.md) | An instant on/off setting. |
 | [SegmentedControl](SegmentedControl.md) | Two to five mutually exclusive views or modes, with a thumb that glides between them (calm-dur-base, calm-ease-in-out). |
 | [DatePicker](DatePicker.md) | A calendar that opens from a TextField (<input data-calm-date>), or sits inline (<div class="calm-calendar" data-inline>). |
@@ -76,6 +79,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | --- | --- |
 | [Badge](Badge.md) | One or two words of status. |
 | [Avatar](Avatar.md) | Initials or a photo in a circle, tinted with the app accent. |
+| [Notice](Notice.md) | A message that stays in the page until it stops being true. |
 | [Toast](Toast.md) | Short messages that appear and go away on their own: confirmations, progress, warnings, and alerts that need an answer. |
 | [ToastGallery](ToastGallery.md) | Every kind of toast at once, drawn in place so they can be compared. |
 | [Skeleton](Skeleton.md) | Placeholder shapes with a slow shimmer (1.6s) while content loads. |
@@ -108,7 +112,7 @@ Every CALMness component, with when to use it, its markup and its behaviour. Eac
 | Component | What it is |
 | --- | --- |
 | [AppAccents](AppAccents.md) | Every app shares the same components and swaps one accent: set data-app on <html> (or any container) and --calm-accent-1…12 plus --calm-on-accent re-point. |
-| [Patterns](Patterns.md) | Backgrounds in the app's accent: data-pattern on <html>, and data-glass for a card that shows them. |
+| [Patterns](Patterns.md) | A living background in the app's accent: falling money, a meadow, clouds and more, with data-glass for a card that shows it. |
 | [ChartPalette](ChartPalette.md) | Seven colours for categories in charts: Fintuition's spending split, budgets by category, anything where series are named rather than ranked. |
 | [Density](Density.md) | One attribute per device changes control heights, tap targets, row heights, card padding and body size together. |
 

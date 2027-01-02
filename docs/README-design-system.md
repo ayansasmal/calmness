@@ -57,7 +57,7 @@ Every colour comes from a 12-step scale, and each step has one job (adapted from
 
 **Accent themes (default only).** Two extra themes re-tint the CALMness default, for shared tools that are not one of the apps: **purple** (`calm-iris-*`) and **orange** (`calm-tangerine-*`). Set `data-accent="purple" | "orange"` where there is no `data-app` or `data-app="calm"`, or call `Calm.setAccent('purple')`; `Calm.setAccent(null)` removes it. Inside an app (`fintuition`, `sous`, `pip`) `data-accent` is ignored, so every app keeps exactly one accent. Both pass the same contrast checks. Orange takes dark text on its solid fill in both themes.
 
-**Patterns.** `data-pattern` on `<html>` adds a soft glow and a pattern behind the page, in the app's accent: `contours`, `waves`, `ribbon`, `ridges`, `seigaiha`, `startrails`, `dots`, or `wash` for the glow alone. Off by default, and any app can use any of them: `Calm.setPattern('ridges')`. They drift slowly; `Calm.setPatternMotion(false)` stops them, and so does Reduce Motion. Each is a token (`--calm-pattern-ridges`, `-size`, `-strength`). `data-glass` lets a summary card or the docked menu show it; charts, tables and forms stay solid. See Patterns.
+**Patterns.** `data-pattern` on `<html>` puts a living background behind the page, in the app's accent. Fintuition has `money` (coins and notes falling), Sous has `meadow` (plants in a breeze), Pip has none. Any app can also use `clouds`, `ridges`, `waves`, `ribbon`, `contours`, `startrails`, `seigaiha`, `dots` or `wash`. Everything moves one way for ever, slowly, the way the real thing would; `Calm.setPatternMotion(false)` stops it, and so does Reduce Motion. Each is a set of tokens (`--calm-pattern-money-1`…, `-strength`). `data-glass` lets a summary card or the docked menu show it; tables, detailed charts and forms stay solid. See Patterns.
 
 **Status**: `calm-success*` (green), `calm-warning*` (amber), `calm-danger*` (red), each as a solid fill, a `-soft` tint and an `-ink` text colour. **Money**: `calm-gain` and `calm-loss`, always paired with ▲/▼ or +/−, so colour is never the only signal. Colour follows the meaning, the arrow follows the direction: spending that falls is a down arrow in gain (`data-good="down"` on a [Stat](components/Stat.md)).
 
@@ -142,6 +142,7 @@ Every style is a CSS shorthand token (`font: var(--calm-title-2)`), with letter-
 
 - **Spacing** is a 4px grid: `calm-space-1` (4) to `calm-space-16` (64). Card padding, gaps and control sizes come from the density layer, not hard-coded numbers.
 - **Corners are soft**: `radius-sm` 8px for controls, `radius-md` 12px for cards and tiles, `radius-lg` 16px for dialogs, sheets and slides, `radius-xl` 24px for Pi panels, and `radius-full` for pills, switches and rings.
+- **Layers** have names, low to high: `calm-layer-raised`, `bar`, `menu`, `drawer`, `over`, `toast`. Dialogs, sheets and popovers sit above all of them, in the browser's top layer. Never write a bare `z-index` for anything that floats.
 - **Depth** is mostly borders. `shadow-1` lifts a card off a busy page, `shadow-2` is for hover and popovers, `shadow-3` for dialogs and sheets. Dark mode shadows add a faint white rim so edges stay visible.
 
 ## Density: one attribute per device

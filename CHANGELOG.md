@@ -6,6 +6,31 @@ Every version of CALMness, newest first. The format follows [Keep a Changelog](h
 
 How to add an entry: bump the version in `package.json`, `packages/css/package.json` and `packages/tokens/package.json`, then add a section below. `npm run check` fails if the current version has no entry.
 
+## [0.16.0] - 2027-01-03
+
+Build `1798895284-0d1a`
+
+Backgrounds that feel alive, and the basics every app needs.
+
+### Added
+- **Falling money** (`data-pattern="money"`, for Fintuition): line-art coins that flip with a visible rim, and notes that flutter down at about half the speed.
+- **Meadow** (`data-pattern="meadow"`, for Sous): herbs, wheat, dandelions and grass that bend from the root as gusts cross from the left, and seeds on the wind.
+- **Clouds** (`data-pattern="clouds"`): three distances, drifting one way.
+- **[Notice](docs/components/Notice.md)** (`.calm-notice`): a message that stays until it stops being true. `data-calm-offline` follows the connection.
+- **[Form](docs/components/Form.md)** (`form.calm-form`, `Calm.form`): plain messages beside each field and one summary, errors from a server, unsaved changes with a save bar, and a guard before leaving.
+- **[Upload](docs/components/Upload.md)** (`.calm-upload`): press, drop or paste, with a list, and limits explained in words.
+- **[Link](docs/components/Link.md)** (`.calm-link`) and a skip link (`.calm-skip`).
+- **Failed states:** `data-tone="danger"` on an [EmptyState](docs/components/EmptyState.md).
+- **Show and hide** on every password field, and styled time fields.
+- **Layer tokens** (`--calm-layer-bar`, `-menu`, `-drawer`, `-over`, `-toast`…), used for everything that floats.
+- **Pictures as tests:** `npm run test:visual` compares how components and patterns look with `tests/pictures`, in light and dark.
+
+### Changed
+- **Patterns move one way for ever.** Nothing swings back or visibly starts again: layers at different speeds give depth, star trails turn, contours are a map you cross, and light passes through dots and seigaiha. Turning motion off now stops it where it is.
+- Pattern tokens are now numbered layers: `--calm-pattern-waves-1` (was `--calm-pattern-waves`). `-size` is gone. In TypeScript, `pattern.waves.layers` (was `.image` and `.size`).
+- The script draws the pattern as a hidden `.calm-backdrop`, so it needs `calmness.js`.
+- The demos: falling money on the dashboard, the meadow in Sous, and a plain background for Pip.
+
 ## [0.15.0] - 2027-01-02
 
 Build `1798893705-fe0b`

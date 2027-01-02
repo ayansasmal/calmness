@@ -25,6 +25,7 @@
   .demo-kiosk .demo-slide { height: 240px; padding: 32px; }
   .demo-pattern { display: flex; align-items: flex-end; height: 132px; padding: 12px; border: 1px solid var(--calm-line-control); border-radius: var(--calm-radius-md); background: none; cursor: pointer; overflow: hidden; }
   .demo-pattern[aria-pressed="true"] { outline: 2px solid var(--calm-focus); outline-offset: 2px; }
+  .demo-pattern > .calm-backdrop { zoom: 0.42; } /* a small window on the whole thing */
   .demo-pattern > span { padding: 4px 10px; border-radius: var(--calm-radius-full); background: var(--calm-surface-2); color: var(--calm-ink); font: var(--calm-label); }
   .demo-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
   .demo-swatches span { aspect-ratio: 1; border-radius: var(--calm-radius-xs); }
@@ -33,6 +34,7 @@
 <script src="site-nav.js" defer></script>
 </head>
 <body>
+<a class="calm-skip" href="#hero">Skip to content</a>
 <div class="calm-shell">
 
   <!-- Side nav -->
@@ -44,6 +46,7 @@
     <a class="calm-sidenav__item" href="#patterns"><i data-icon="layers"></i><span class="calm-sidenav__text">Patterns</span></a>
     <div class="calm-sidenav__section">Components</div>
     <a class="calm-sidenav__item" href="#actions"><i data-icon="check"></i><span class="calm-sidenav__text">Actions &amp; inputs</span></a>
+    <a class="calm-sidenav__item" href="#forms"><i data-icon="info"></i><span class="calm-sidenav__text">Messages &amp; forms</span></a>
     <a class="calm-sidenav__item" href="#data"><i data-icon="wallet"></i><span class="calm-sidenav__text">Money &amp; data</span><span class="calm-sidenav__count">6</span></a>
     <a class="calm-sidenav__item" href="#charts"><i data-icon="trending-up"></i><span class="calm-sidenav__text">Charts</span><span class="calm-sidenav__count">10</span></a>
     <a class="calm-sidenav__item" href="#voice"><i data-icon="mic"></i><span class="calm-sidenav__text">Voice commands</span></a>
@@ -160,7 +163,7 @@
 
       <!-- Patterns -->
       <section class="demo-section" id="patterns">
-        <header><h2 class="calm-title-1">Patterns</h2><p class="calm-muted">A soft glow and a slowly drifting pattern behind the page, in the app's accent. Off unless you choose one. Press one to put it behind this page.</p></header>
+        <header><h2 class="calm-title-1">Patterns</h2><p class="calm-muted">A soft glow and a slowly drifting pattern behind the page, in the app's accent. Off unless you choose one. Each one moves one way and never visibly loops. Press one to put it behind this page.</p></header>
         <div class="calm-grid demo-patterns" id="pattern-tiles" style="--_min: 200px"></div>
       </section>
 
@@ -252,6 +255,32 @@
           </div>
           <details class="calm-accordion"><summary>How is "unusual spend" worked out? <i data-icon="chevron-down"></i></summary><div class="calm-accordion__body">Each category gets a rolling 90-day baseline. A transaction more than two standard deviations above it, or a card used while you're at home, raises an alert.</div></details>
           <details class="calm-accordion"><summary>Where does my data live? <i data-icon="chevron-down"></i></summary><div class="calm-accordion__body">On your MacBook today, on the home NAS later. Nothing leaves the house except anonymised category totals.</div></details>
+        </div>
+      </section>
+
+      <!-- Messages & forms -->
+      <section class="demo-section" id="forms">
+        <header><h2 class="calm-title-1">Messages &amp; forms</h2><p class="calm-muted">Messages that stay until they stop being true, and a form that says what to fix in one place. Press Save with something missing.</p></header>
+        <div class="calm-stack">
+          <div class="calm-notice"><div class="calm-notice__text"><strong class="calm-notice__title">December is ready</strong><span class="calm-notice__body">See what changed since November.</span></div><div class="calm-notice__actions"><button class="calm-btn" data-size="sm">Open December</button><button class="calm-btn" data-size="sm" data-variant="ghost" data-calm-dismiss>Dismiss</button></div></div>
+          <div class="calm-notice" data-tone="danger" role="status"><div class="calm-notice__text"><strong class="calm-notice__title">Northbank didn't sync</strong><span class="calm-notice__body">You're seeing numbers from 9:42 am yesterday.</span></div><div class="calm-notice__actions"><button class="calm-btn" data-size="sm">Try again</button></div></div>
+          <div class="calm-notice" data-tone="warning" data-calm-offline hidden><div class="calm-notice__text">You're offline. Changes are kept and sent when you're back.</div></div>
+        </div>
+        <div class="demo-two">
+          <form class="calm-card calm-form" id="demo-form" aria-label="New bill">
+            <label class="calm-field"><span class="calm-field__label">Bill name</span><span class="calm-field__control"><input name="bill" required></span></label>
+            <div class="calm-form__row">
+              <label class="calm-field"><span class="calm-field__label">Amount</span><span class="calm-field__control"><span class="calm-field__affix">$</span><input name="amount" type="number" inputmode="decimal" min="1" step="0.01" required></span></label>
+              <label class="calm-field"><span class="calm-field__label">Remind me at <span class="calm-field__optional">(optional)</span></span><span class="calm-field__control"><input name="time" type="time"></span></label>
+            </div>
+            <label class="calm-field"><span class="calm-field__label">Bank password</span><span class="calm-field__control"><input name="secret" type="password" autocomplete="off" required></span><span class="calm-field__hint">A demo: nothing is sent or kept.</span></label>
+            <div class="calm-form__actions"><button class="calm-btn" data-variant="primary">Save bill</button><button class="calm-btn" type="reset" data-variant="ghost">Clear</button></div>
+          </form>
+          <div class="calm-stack">
+            <div class="calm-card"><div class="calm-upload" data-max-mb="10"><label class="calm-upload__drop"><span class="calm-upload__title">Add receipts</span><span class="calm-upload__hint">Photos or PDFs, up to 10 MB each</span><input type="file" accept="image/*,.pdf" multiple></label></div></div>
+            <div class="calm-card"><div class="calm-empty" data-tone="danger" role="status"><span class="calm-empty__icon"><i data-icon="wifi-off"></i></span><span class="calm-title-3">Couldn't load your bills</span><p class="calm-empty__body">The bank didn't answer. Your other cards are up to date.</p><button class="calm-btn" data-variant="soft"><i data-icon="rotate-cw"></i>Try again</button></div></div>
+            <p>Links look like this: <a class="calm-link" href="#forms">how reminders work</a>.</p>
+          </div>
         </div>
       </section>
 
@@ -557,6 +586,7 @@
   document.getElementById('pattern-pick').addEventListener('change', function () { showPattern(this.value); });
   document.getElementById('drift-range').addEventListener('input', function () { Calm.setPatternSpeed(+this.value); });
   document.getElementById('drift-seg').addEventListener('calm:change', function (e) { Calm.setPatternMotion(e.detail.value === 'on'); });
+  document.getElementById('demo-form').addEventListener('calm:submit', function () { Calm.form(this).saved(); Calm.toast({ title: 'Bill saved', body: 'Only in this demo.', tone: 'success' }); });
   document.getElementById('theme-seg').addEventListener('calm:change', function (e) { Calm.setTheme(e.detail.value); });
   document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.addEventListener('click', function () { Calm.setTheme(b.dataset.themeSet); }); });
   document.getElementById('calm-version').textContent = Calm.version;
