@@ -10,7 +10,7 @@ How to add an entry: bump the version in `package.json`, `packages/css/package.j
 
 ### Added
 - **[Licence](LICENSE.md)**: free for personal, not-for-profit use, unmodified. [Third-party notices](THIRD-PARTY-NOTICES.md) cover the icons, neutral colours and fonts.
-- **[Reference](docs/reference.md)**: the research papers, industry studies and standards behind CALMness, and where the evidence is thin. Linked from the README.
+- **[Reference](docs/reference.md)**: the research papers, industry studies and standards behind CALMness, and where the evidence is thin. Linked from the README. Now also covers navigation by touch, voice, mouse and keyboard.
 
 ## [0.12.0] - 2026-12-27
 
